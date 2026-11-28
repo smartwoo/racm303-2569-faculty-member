@@ -47040,6 +47040,7 @@ html[data-theme="dark"] .hs-unified-mod-strip.is-beyond-strip .hs-seg-pill.is-ac
 .classic-a4-booklet-reader .diagram-box { margin: 10px 0 14px 0; background: #ffffff; border-radius: 10px; padding: 6px; }
 .classic-a4-booklet-reader .scen-figure, .classic-a4-booklet-reader .fw-figure { margin: 12px auto 16px auto; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; text-align: center; }
 .classic-a4-booklet-reader .scen-figure img, .classic-a4-booklet-reader .fw-figure img { max-width: 100%; max-height: 420px; width: auto; height: auto; display: block; margin: 0 auto; cursor: zoom-in; }
+.classic-a4-booklet-reader .fw-figure.fw-wide img { width: 100%; max-height: none; }
 .classic-a4-booklet-reader .scen-figure figcaption, .classic-a4-booklet-reader .fw-figure figcaption { margin-top: 8px; font-size: 0.9em; line-height: 1.45; color: #334155; text-align: justify; text-justify: inter-character; }
 .classic-a4-booklet-reader .ans-main-head { font-family: 'Anuphan', var(--font-display), sans-serif; font-size: 1.15em; font-weight: 700; color: #991b1b; border-bottom: 2px solid #b91c1c; padding-bottom: 4px; margin: 0 0 12px 0; }
 .classic-a4-booklet-reader em.ans-fill, .classic-a4-booklet-reader em.ans-fill u { color: #b91c1c; text-decoration: underline; text-decoration-color: #b91c1c; text-underline-offset: 2px; }
