@@ -1977,7 +1977,77 @@ window.RACM_HS_DISCUSSION_DATA = {
             "caseBridge": "ผู้ป่วยคนเดียวกันเมื่อเปลี่ยนจากภาวะวิกฤตเฉียบพลันสู่ระยะควบคุมโรคเรื้อรัง ระบบบริการต้องเปลี่ยนทั้ง WHAT, WHY และ HOW ให้สอดคล้องกัน",
             "docId": "HS2-CONCISE",
             "docSec": "5.3",
-            "docLabel": "อ่านเพิ่มเติม HS2 (5.3)"
+            "docLabel": "อ่านเพิ่มเติม HS2 (5.3)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs2-s2-fw-1",
+                "kicker": "Key Takeaway · Acute Care Conceptual Framework (1/3)",
+                "badge": "ขั้น ⑤ กรอบแนวคิด Acute Care & การเปรียบเทียบ (1/3)",
+                "studentBadge": "Key Takeaway · Acute Care Framework (1/3)",
+                "shortLabel": "⑤ กรอบ Acute Care",
+                "studentShortLabel": "Acute Care Framework",
+                "stageBtnLabel": "⑤ กรอบ Acute Care",
+                "studentStageBtnLabel": "🖼 กรอบ Acute Care",
+                "title": "กรอบแนวคิดการดูแลผู้ป่วยระยะเฉียบพลัน (Acute Care) มิติบริการ 6 ด้าน และการเปรียบเทียบกับระยะเรื้อรัง",
+                "enTitle": "Acute Care Conceptual Framework: 6 Time-Sensitive Domains, Inpatient Stabilization & Contrast with Chronic Care",
+                "sourceNote": "Hirshon et al. (2013 — WHO Bulletin) · RACM 303 Models of Care (WHAT · WHY · HOW)",
+                "imageSrc": "assets/images/hs2_acute_care_framework_nanobanana.png?v=20261128nb2",
+                "imageAlt": "Acute Care Conceptual Framework: Six Domains of Acute Care, Inpatient Acute Care Episode Logic, and Contrasting Acute vs Chronic/Rehabilitative Care",
+                "caption": "แม้สัญญาณชีพคงที่ (stable vital signs) แต่หากเกิดภาวะเจ็บป่วยเฉียบพลันหรือละเลยการดูแลตนเองอย่างรุนแรง (severe self-neglect) เกินขีดความสามารถที่บ้าน ย่อมมีข้อบ่งชี้รับไว้ดูแลแบบผู้ป่วยใน 24 ชั่วโมง (Inpatient Acute Care) เพื่อคงสภาพให้พ้นรอบวิกฤต ก่อนส่งต่อสู่การดูแลระยะเรื้อรังและฟื้นฟูสมรรถภาพในชุมชน",
+                "nextBtnLabel": "ต้นแบบ Chronic Care Model (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs2-s2-fw-2",
+                "kicker": "Key Takeaway · Chronic Care Model & WHO ICCC (2/3)",
+                "badge": "ขั้น ⑥ ต้นแบบการดูแลโรคเรื้อรัง CCM & ICCC (2/3)",
+                "studentBadge": "Key Takeaway · Chronic Care Model (2/3)",
+                "shortLabel": "⑥ กรอบ Chronic Care",
+                "studentShortLabel": "Chronic Care Model",
+                "stageBtnLabel": "⑥ กรอบ Chronic Care",
+                "studentStageBtnLabel": "🖼 กรอบ Chronic Care",
+                "title": "ต้นแบบการดูแลผู้ป่วยระยะเรื้อรัง: Wagner CCM · Expanded CCM · WHO ICCC",
+                "enTitle": "Evolution of Chronic Care Models: Supporting Activated Patients & Proactive Teams in Community",
+                "sourceNote": "Wagner (1998) · Barr et al. (2003) · WHO (2002)",
+                "imageSrc": "assets/images/hs2-concise-fig11.png?v=20261128nb2",
+                "imageAlt": "Chronic Care Model, Expanded Chronic Care Model, and WHO Innovative Care for Chronic Conditions",
+                "caption": "สำหรับผู้ป่วยระยะอาการคงที่ในชุมชน (เช่น สถานการณ์ที่ 2.2) เป้าหมายเปลี่ยนเป็นการเสริมพลังจัดการตนเอง (Self-Management Support) ฟื้นฟูสมรรถภาพทางสังคม/อาชีพ และทำงานแบบหุ้นส่วนระหว่างผู้ป่วย ครอบครัว ชุมชน และทีมสหวิชาชีพ",
+                "nextBtnLabel": "ความต่อเนื่องของรูปแบบการดูแล (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs2-s2-fw-3",
+                "kicker": "Key Takeaway · Cyclic Continuum of Care Models (3/3)",
+                "badge": "ขั้น ⑦ ความต่อเนื่องของรูปแบบการดูแล (3/3)",
+                "studentBadge": "Key Takeaway · Care Continuum (3/3)",
+                "shortLabel": "⑦ วัฏจักรการดูแล",
+                "studentShortLabel": "Care Continuum",
+                "stageBtnLabel": "⑦ วัฏจักรการดูแล",
+                "studentStageBtnLabel": "🖼 วัฏจักรการดูแล",
+                "title": "ความต่อเนื่องของรูปแบบการดูแลและสถานบริการตามระยะการเปลี่ยนแปลงของสุขภาวะ",
+                "enTitle": "Cyclic Continuum of Care Models & Facilities Across Episodes (Adapted from Hasegawa, 2014)",
+                "sourceNote": "Hasegawa (2014) · RACM 303 Health Systems",
+                "imageSrc": "assets/images/hs2-concise-fig15.png?v=20261128nb2",
+                "imageAlt": "Cyclic Continuum of Care Models and Facilities",
+                "caption": "เชื่อมโยงการเปลี่ยนผ่านไป–กลับอย่างไร้รอยต่อระหว่างโรงพยาบาลเฉียบพลัน (Acute Hospital) บริการฟื้นฟู/ระยะกลาง (IMC & Rehabilitation) คลินิกผู้ป่วยนอก/โรคเรื้อรัง (Ambulatory & Chronic Care) และการดูแลในชุมชน โดยมีปฐมภูมิเป็นศูนย์กลางประสานงาน",
+                "nextBtnLabel": "สรุปหลักการเปรียบเทียบ (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs2-s2-fw-1",
+              "kicker": "Key Takeaway · Acute Care Conceptual Framework (1/3)",
+              "badge": "ขั้น ⑤ กรอบแนวคิด Acute Care & การเปรียบเทียบ (1/3)",
+              "studentBadge": "Key Takeaway · Acute Care Framework (1/3)",
+              "shortLabel": "⑤ กรอบ Acute Care",
+              "studentShortLabel": "Acute Care Framework",
+              "stageBtnLabel": "⑤ กรอบ Acute Care",
+              "studentStageBtnLabel": "🖼 กรอบ Acute Care",
+              "title": "กรอบแนวคิดการดูแลผู้ป่วยระยะเฉียบพลัน (Acute Care) มิติบริการ 6 ด้าน และการเปรียบเทียบกับระยะเรื้อรัง",
+              "enTitle": "Acute Care Conceptual Framework: 6 Time-Sensitive Domains, Inpatient Stabilization & Contrast with Chronic Care",
+              "sourceNote": "Hirshon et al. (2013 — WHO Bulletin) · RACM 303 Models of Care (WHAT · WHY · HOW)",
+              "imageSrc": "assets/images/hs2_acute_care_framework_nanobanana.png?v=20261128nb2",
+              "imageAlt": "Acute Care Conceptual Framework: Six Domains of Acute Care, Inpatient Acute Care Episode Logic, and Contrasting Acute vs Chronic/Rehabilitative Care",
+              "caption": "แม้สัญญาณชีพคงที่ (stable vital signs) แต่หากเกิดภาวะเจ็บป่วยเฉียบพลันหรือละเลยการดูแลตนเองอย่างรุนแรง (severe self-neglect) เกินขีดความสามารถที่บ้าน ย่อมมีข้อบ่งชี้รับไว้ดูแลแบบผู้ป่วยใน 24 ชั่วโมง (Inpatient Acute Care) เพื่อคงสภาพให้พ้นรอบวิกฤต ก่อนส่งต่อสู่การดูแลระยะเรื้อรังและฟื้นฟูสมรรถภาพในชุมชน",
+              "nextBtnLabel": "ต้นแบบ Chronic Care Model (Slide ถัดไป)"
+            }
           }
         }
       ],
@@ -2451,7 +2521,7 @@ window.RACM_HS_DISCUSSION_DATA = {
                 "title": "ความเป็นธรรมทางสุขภาพ: จาก Equality & Equity สู่ Systemic Justice และมิติการเข้าถึง 4 ด้าน",
                 "enTitle": "From Equality & Equity to Systemic Justice, Horizontal/Vertical Equity & 4D Access",
                 "sourceNote": "Whitehead (1992) · Wagstaff & van Doorslaer (1992) · Tudor Hart (1971) · Levesque et al. (2013)",
-                "imageSrc": "assets/images/hs3_fig02_equity_nanobanana.png?v=20261128nb1",
+                "imageSrc": "assets/images/hs3_fig02_equity_nanobanana.png?v=20261128nb2",
                 "imageAlt": "Health Equity Nano Banana Synthesis: Reality, Equality, Equity, Justice, Horizontal vs Vertical Equity, and 4 Dimensions of Accessibility",
                 "caption": "ก้าวพ้นการแจกเท่ากัน (Equality) สู่การจัดสรรตามความจำเป็น (Equity) และการรื้อถอนกำแพงเชิงโครงสร้างของระบบ (Justice) ครบทั้งมิติการเข้าถึงทางกายภาพ การเงิน วัฒนธรรม และข้อมูลข่าวสาร",
                 "nextBtnLabel": "Horizontal vs Vertical Equity (Slide ถัดไป)"
@@ -2503,7 +2573,7 @@ window.RACM_HS_DISCUSSION_DATA = {
               "title": "ความเป็นธรรมทางสุขภาพ: จาก Equality & Equity สู่ Systemic Justice และมิติการเข้าถึง 4 ด้าน",
               "enTitle": "From Equality & Equity to Systemic Justice, Horizontal/Vertical Equity & 4D Access",
               "sourceNote": "Whitehead (1992) · Wagstaff & van Doorslaer (1992) · Tudor Hart (1971) · Levesque et al. (2013)",
-              "imageSrc": "assets/images/hs3_fig02_equity_nanobanana.png?v=20261128nb1",
+              "imageSrc": "assets/images/hs3_fig02_equity_nanobanana.png?v=20261128nb2",
               "imageAlt": "Health Equity Nano Banana Synthesis: Reality, Equality, Equity, Justice, Horizontal vs Vertical Equity, and 4 Dimensions of Accessibility",
               "caption": "ก้าวพ้นการแจกเท่ากัน (Equality) สู่การจัดสรรตามความจำเป็น (Equity) และการรื้อถอนกำแพงเชิงโครงสร้างของระบบ (Justice) ครบทั้งมิติการเข้าถึงทางกายภาพ การเงิน วัฒนธรรม และข้อมูลข่าวสาร",
               "nextBtnLabel": "Horizontal vs Vertical Equity (Slide ถัดไป)"
