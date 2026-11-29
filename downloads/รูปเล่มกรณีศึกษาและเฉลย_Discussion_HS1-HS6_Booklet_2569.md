@@ -919,6 +919,9 @@
 ![กรอบแนวคิดประกอบการเฉลยข้อ 1 (ข): โครงสร้างระบบสุขภาพปฐมภูมิและคุณลักษณะหลัก 5 ประการของบริการปฐมภูมิ (First contact · Continuity of care · Comprehensiveness · Coordination · Patient centeredness) ที่บูรณาการกับงานสาธารณสุขที่จำเป็น (EPHFs) ภายใต้เสาหลักที่ 1 ของ PHC (WHO, 2018)](../assets/images/hs5_fw_phc_3pillars_who2018.png)
 *กรอบแนวคิดประกอบการเฉลยข้อ 1 (ข): โครงสร้างระบบสุขภาพปฐมภูมิและคุณลักษณะหลัก 5 ประการของบริการปฐมภูมิ (First contact · Continuity of care · Comprehensiveness · Coordination · Patient centeredness) ที่บูรณาการกับงานสาธารณสุขที่จำเป็น (EPHFs) ภายใต้เสาหลักที่ 1 ของ PHC (WHO, 2018)*
 
+![กรอบแนวคิดประกอบการเฉลยข้อ 1 (ค): แผนผัง 5S–5M–5C การแปรเปลี่ยนปัจจัยนำเข้า 5 ด้าน (Five Ss: Space, Systems, Staff, Stuff, Surveillance) ผ่านกลไกการจัดบริการ 5 ด้าน (Five Ms: Multidisciplinary teams, Motivation, Measurement, Monitoring, Management) สู่คุณลักษณะบริการปฐมภูมิคุณภาพสูงทั้ง 5 ด้าน (Five Cs — Bitton et al., 2018, BMJ Global Health)](../assets/images/hs5_fw_5s_5m_5c_bitton2018.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 1 (ค): แผนผัง 5S–5M–5C การแปรเปลี่ยนปัจจัยนำเข้า 5 ด้าน (Five Ss: Space, Systems, Staff, Stuff, Surveillance) ผ่านกลไกการจัดบริการ 5 ด้าน (Five Ms: Multidisciplinary teams, Motivation, Measurement, Monitoring, Management) สู่คุณลักษณะบริการปฐมภูมิคุณภาพสูงทั้ง 5 ด้าน (Five Cs — Bitton et al., 2018, BMJ Global Health)*
+
 2. ความสอดคล้องกับองค์ประกอบหลักอีก 2 เสาหลักของระบบสุขภาพปฐมภูมิ (Primary Health Care ตามปฏิญญา Astana ค.ศ. 2018) (รวม 6 คะแนนสุทธิ)
 
 ***เกณฑ์และวิธีคิดคะแนนข้อ 2 (รวม 6 คะแนนสุทธิ): เสาหลักละ 3 คะแนน [ชื่อองค์ประกอบหลัก 1 คะแนน + ตัวอย่างและเหตุผล 1+1 คะแนน] × 2 เสาหลัก = 6 คะแนน***

@@ -1356,10 +1356,10 @@ window.RACM_HS_DISCUSSION_KEY = {
         "ให้คะแนนตามความถูกต้องของการจับคู่คุณลักษณะทั้ง 5 ประการเข้ากับกิจกรรมรูปธรรมในบทความและคำอธิบายเหตุผลที่ตรงนิยาม (2 + 2 + 2 + 2 + 1 = 9 คะแนน)"
       ],
       "hsBridge": {
-        "ref": "HS5 หัวข้อที่ 5.1–5.3 · Essential Frameworks: Primary Care as Hub of Coordination (WHO WHR 2008) & Primary Health Care 3-Pillar Taxonomy (WHO 2018)",
+        "ref": "HS5 หัวข้อที่ 5.1–5.3 · Essential Frameworks: Primary Care Hub (WHR 2008), PHC 3-Pillar Taxonomy (WHO 2018) & 5S–5M–5C Schematic (Bitton et al., 2018)",
         "insights": [
-          "เชื่อมโยง Essential Framework แผ่นที่ 1 (Primary Care as Hub of Coordination — WHO WHR 2008): บ้านพักพิงทางการแพทย์ชั่วคราว (Medical Respite Care) และ Mobile Clinic ทำหน้าที่เป็นศูนย์กลาง (Hub) ในชุมชนที่ประสานการดูแลต่อเนื่องทั้งกับโรงพยาบาล สุขภาพจิต และองค์กรภาคประชาสังคม (NGOs / สวัสดิการสังคม)",
-          "เชื่อมโยง Essential Framework แผ่นที่ 2 (Primary Health Care — WHO 2018) และ Continuity 3 มิติใน HS5 หัวข้อ 5.2: คุณลักษณะทั้ง 5 ของ Primary care (First contact, Continuity, Comprehensiveness, Coordination, Patient centeredness) ทำงานร่วมกับ EPHFs เป็นเสาหลักที่ 1 ของ PHC โดยกรณีนี้เห็นครบทั้ง Relational, Management และ Informational continuity"
+          "เชื่อมโยง Essential Framework แผ่นที่ 1–2 (Primary Care as Hub of Coordination & WHO 2018 PHC Structure): Mobile Clinic และบ้านพักพิงทางการแพทย์ชั่วคราว (Medical Respite Care) ทำหน้าที่เป็นศูนย์กลาง (Hub) ในชุมชนที่ส่งมอบคุณลักษณะทั้ง 5 ของ Primary care (First contact, Continuity, Comprehensiveness, Coordination, Person-centeredness) ควบคู่กับงานสาธารณสุขที่จำเป็น (EPHFs)",
+          "เชื่อมโยง Essential Framework แผ่นที่ 3 (แผนผัง 5S–5M–5C — Bitton et al., 2018): ชี้ให้เห็นว่าโครงการ ‘สุขภาวะข้างถนน’ เปลี่ยนทรัพยากรตั้งต้น (5Ss: จุดบริการตรอกสาเก/บ้านพักพิง [Space], การเชื่อมสิทธิบัตรประชาชน [Systems], แพทย์–พยาบาล–เภสัชกร–นักดนตรีบำบัดอาสา [Staff], ยาและเวชภัณฑ์ [Stuff], การสำรวจปัญหาคนไร้บ้าน [Surveillance]) ให้กลายเป็นบริการปฐมภูมิครบทั้ง 5Cs ได้จริง เพราะมีฟันเฟืองกลไกจัดบริการ (5Ms) โดยเฉพาะการทำงานเป็นทีมสหวิชาชีพ (Multidisciplinary teams) แรงจูงใจเชิงจิตอาสาที่ไม่ตีตรา (Motivation) การติดตามอาการช่วงพักฟื้น 2–4 สัปดาห์ (Measurement & Monitoring) และการบริหารจัดการรายกรณีเชื่อมกับมูลนิธิอิสรชน กระจกเงา และ สสส. (Management)"
         ]
       },
       "conceptLinks": [
