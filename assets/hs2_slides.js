@@ -8,7 +8,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261129hs2final";
+  const ASSET_VER = "20261129hs2autofit";
   const PPTX_HREF = `exports/pptx/RACM303_2569_HS2_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_HS2_Slides.pdf?v=${ASSET_VER}`;
   const IMG_BASE = "assets/images";
@@ -2255,7 +2255,7 @@
     { id: "stage5", labelTh: `Stage 5 · สรุป Key Takeaways & ส่งต่อห้องย่อย (${countSec("stage5")})`, labelEn: `Stage 5 · Key Takeaways & Handoff (${countSec("stage5")})` }
   ];
 
-  /* ---------- Per-Frame Bidirectional Binary-Search Auto-Fit Typography (--fit-scale) ---------- */
+  /* ---------- Case-Discussion Per-Frame Bidirectional Binary-Search Auto-Fit Typography (--fit-scale) ---------- */
   function isPhoneReflowMode() {
     const w = window.innerWidth || 1024, h = window.innerHeight || 768;
     return w <= 700 && w <= h;
@@ -2283,7 +2283,7 @@
     return bounded;
   }
   function singleBoxFitsCleanly(el) {
-    if (el.clientHeight <= 0 || el.clientWidth <= 0) return true;
+    if (!el || el.clientHeight <= 0 || el.clientWidth <= 0) return true;
     if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) return false;
     const cs = window.getComputedStyle(el);
     const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0, padR = parseFloat(cs.paddingRight) || 0;
@@ -2294,6 +2294,7 @@
       const kid = el.children[k];
       const kcs = window.getComputedStyle(kid);
       if (kcs.display === "none" || kcs.position === "absolute") continue;
+      if (kid.scrollHeight > kid.clientHeight + 2 || kid.scrollWidth > kid.clientWidth + 2) return false;
       const kr = kid.getBoundingClientRect();
       if (kr.height <= 0 && kr.width <= 0) continue;
       if (kr.top < innerTop || kr.bottom > innerBot || kr.right > innerRight) return false;
@@ -2314,11 +2315,17 @@
   }
   function findMaxScaleForBox(el, checkFn, minS, maxS, safetyFactor) {
     let lo = minS, hi = maxS;
-    for (let step = 0; step < 12; step += 1) {
-      const mid = (lo + hi) * 0.5;
-      el.style.setProperty("--fit-scale", mid.toFixed(4));
-      if (checkFn([el])) lo = mid;
-      else hi = mid;
+    const prevOv = el.style.overflow;
+    el.style.overflow = "hidden";
+    try {
+      for (let step = 0; step < 14; step += 1) {
+        const mid = (lo + hi) * 0.5;
+        el.style.setProperty("--fit-scale", mid.toFixed(4));
+        if (checkFn([el])) lo = mid;
+        else hi = mid;
+      }
+    } finally {
+      el.style.overflow = prevOv;
     }
     return Math.max(minS, lo * safetyFactor);
   }
@@ -2329,7 +2336,7 @@
     if (!bounded.length) return;
     const rawScales = bounded.map((el) => findMaxScaleForBox(el, boxesFitCleanly, minS, maxS, safetyFactor));
     const minGroupScale = Math.min.apply(null, rawScales);
-    const cap = minGroupScale * (maxSiblingSpread || 1.26);
+    const cap = minGroupScale * (maxSiblingSpread || 1.24);
     for (let i = 0; i < bounded.length; i += 1) bounded[i].style.setProperty("--fit-scale", Math.min(rawScales[i], cap).toFixed(4));
   }
   function verifyPostMeasureFit(els, checkFn, minS) {
@@ -2338,8 +2345,8 @@
       if (!el.style.getPropertyValue("--fit-scale")) continue;
       let s = parseFloat(el.style.getPropertyValue("--fit-scale")) || 1;
       let guard = 0;
-      while (!checkFn(el) && s > minS && guard < 12) {
-        s = Math.max(minS, s * 0.96);
+      while (!checkFn(el) && s > minS && guard < 14) {
+        s = Math.max(minS, s * 0.965);
         el.style.setProperty("--fit-scale", s.toFixed(4));
         guard += 1;
       }
@@ -2348,7 +2355,6 @@
   function fitSingleSlideCanvas(canvas) {
     if (!canvas || canvas.offsetWidth <= 0 || canvas.offsetHeight <= 0) return;
     if (
-      canvas.classList.contains("is-cover-canvas") ||
       canvas.classList.contains("is-fw-overview-canvas") ||
       canvas.classList.contains("is-quiz-slide-canvas") ||
       (isPhoneReflowMode() && !isExportOrHandout())
@@ -2357,21 +2363,21 @@
       return;
     }
     canvas.setAttribute("data-measuring", "1");
-    const allScaled = Array.from(canvas.querySelectorAll(".or-card, .or-table-wrap"));
+    const allScaled = Array.from(canvas.querySelectorAll(".or-card, .or-table-wrap, [data-fit-solo]"));
     allScaled.forEach((el) => el.style.removeProperty("--fit-scale"));
     canvas.querySelectorAll("[data-fit-group]").forEach((grp) => {
       const targets = Array.from(grp.querySelectorAll(":scope > .or-card"));
-      if (targets.length) fitHarmonizedCardGroup(targets, 0.46, 2.35, 0.96, 1.26);
+      if (targets.length) fitHarmonizedCardGroup(targets, 0.46, 2.35, 0.96, 1.24);
     });
     canvas.querySelectorAll("[data-fit-solo]").forEach((box) => {
       if (isAutoHeightBox(box)) return;
-      const maxAttr = parseFloat(box.getAttribute("data-fit-max")) || 2.30;
-      box.style.setProperty("--fit-scale", findMaxScaleForBox(box, boxesFitCleanly, 0.46, maxAttr, 0.955).toFixed(4));
+      const maxAttr = parseFloat(box.getAttribute("data-fit-max")) || 2.25;
+      box.style.setProperty("--fit-scale", findMaxScaleForBox(box, boxesFitCleanly, 0.46, maxAttr, 0.962).toFixed(4));
     });
     const tableWraps = Array.from(canvas.querySelectorAll("[data-fit-table]"));
     tableWraps.forEach((tw) => {
       if (isAutoHeightBox(tw)) return;
-      tw.style.setProperty("--fit-scale", findMaxScaleForBox(tw, tablesFitCleanly, 0.46, 2.10, 0.965).toFixed(4));
+      tw.style.setProperty("--fit-scale", findMaxScaleForBox(tw, tablesFitCleanly, 0.46, 2.15, 0.965).toFixed(4));
     });
     canvas.removeAttribute("data-measuring");
     verifyPostMeasureFit(allScaled.filter((el) => !el.hasAttribute("data-fit-table")), singleBoxFitsCleanly, 0.44);
@@ -2394,6 +2400,12 @@
     rootEl.querySelectorAll("img").forEach((img) => {
       if (!img.complete) img.addEventListener("load", scheduleFitOnResize, { once: true });
     });
+    const vp = rootEl.querySelector("#hs2DeckViewport");
+    if (vp && !vp._hs2RoWired && typeof ResizeObserver === "function") {
+      vp._hs2RoWired = true;
+      const ro = new ResizeObserver(() => scheduleFitOnResize());
+      ro.observe(vp);
+    }
   }
 
   function formatTimer(sec) {
@@ -2527,7 +2539,7 @@
               </div>
             </div>
 
-            <div class="hs2-cover-lo-box">
+            <div class="hs2-cover-lo-box" data-fit-solo="1" data-fit-max="1.85">
               <div class="hs2-cover-lo-head">
                 <span class="hs2-cover-lo-kicker">LEARNING OBJECTIVES · ALIGNED WITH TABLE SPEC &amp; CASE DISCUSSION</span>
               </div>
@@ -2611,17 +2623,28 @@
     }
     if (slide.fwMode === "vdo_trigger" && slide.vdoPoster) {
       const clips = slide.clips || [];
+      const isStaticLinkMode = Boolean(isHandout || window.__RACM_EXPORTING_DECK);
       const activeIdx = Math.max(0, Math.min(clips.length - 1, Number(state.vdoClipMap[slide.id]) || 0));
       const curClip = clips[activeIdx] || clips[0] || { ytId: "", start: 0, end: 30, tabLabel: "", caption: "" };
-      const isPlayingLive = !isHandout && !window.__RACM_EXPORTING_DECK && state.vdoPlayingSlideId === slide.id && curClip.ytId;
+      const isPlayingLive = !isStaticLinkMode && state.vdoPlayingSlideId === slide.id && curClip.ytId;
       const ytWatchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(curClip.ytId)}&t=${Number(curClip.start) || 0}s`;
       const ytEmbedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(curClip.ytId)}?start=${Number(curClip.start) || 0}&end=${Number(curClip.end) || 45}&autoplay=1&rel=0&modestbranding=1&playsinline=1`;
       const tabsHtml = clips
-        .map(
-          (c, cIdx) =>
-            `<button type="button" class="hs2-vdo-tab-btn${cIdx === activeIdx ? " is-active" : ""}" data-hs2-vdo-tab="${cIdx}" data-hs2-vdo-sid="${esc(slide.id)}">🎬 ${esc(c.tabLabel)}</button>`
-        )
+        .map((c, cIdx) => {
+          const clipUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(c.ytId)}&t=${Number(c.start) || 0}s`;
+          if (isStaticLinkMode) {
+            return `<a class="hs2-vdo-tab-link${cIdx === activeIdx ? " is-active" : ""}" href="${clipUrl}" target="_blank" rel="noopener noreferrer">🔗 ${esc(c.tabLabel)}</a>`;
+          }
+          return `<button type="button" class="hs2-vdo-tab-btn${cIdx === activeIdx ? " is-active" : ""}" data-hs2-vdo-tab="${cIdx}" data-hs2-vdo-sid="${esc(slide.id)}">🎬 ${esc(c.tabLabel)}</button>`;
+        })
         .join("");
+      const pdfStudyLinksHtml = clips
+        .map((c, cIdx) => {
+          const shortTag = clips.length > 1 ? `คลิป ${String.fromCharCode(65 + cIdx)}` : "เปิดดูคลิป";
+          const shortUrl = `https://youtu.be/${encodeURIComponent(c.ytId)}?t=${Number(c.start) || 0}`;
+          return `<a href="${shortUrl}" target="_blank" rel="noopener noreferrer">▶ ${shortTag}: youtu.be/${esc(c.ytId)}?t=${Number(c.start) || 0}s</a>`;
+        })
+        .join(" &nbsp;&middot;&nbsp; ");
       const promptItemsHtml = (slide.prompts || [])
         .map((p) => `<li><strong>${esc(p.lead)}</strong> ${esc(p.body)}</li>`)
         .join("");
@@ -2644,21 +2667,28 @@
                 ${
                   isPlayingLive
                     ? `<iframe class="hs2-vdo-iframe" src="${ytEmbedUrl}" title="${esc(curClip.caption || slide.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+                    : isStaticLinkMode
+                    ? `<a class="hs2-vdo-poster-link" href="${ytWatchUrl}" target="_blank" rel="noopener noreferrer" title="คลิกเพื่อเปิดศึกษาคลิปบน YouTube">
+                         <img class="hs2-fw-fitted-img" data-base-img="${esc(slide.vdoPoster)}" src="${IMG_BASE}/${esc(slide.vdoPoster)}?v=${ASSET_VER}" alt="${esc(slide.title)}" loading="eager" decoding="sync" />
+                       </a>`
                     : `<button type="button" class="hs2-vdo-poster-btn" data-hs2-vdo-play="${esc(slide.id)}" title="คลิกเพื่อเล่นคลิปช่วงสำคัญทันที">
                          <img class="hs2-fw-fitted-img" data-base-img="${esc(slide.vdoPoster)}" src="${IMG_BASE}/${esc(slide.vdoPoster)}?v=${ASSET_VER}" alt="${esc(slide.title)}" loading="eager" decoding="sync" />
                        </button>`
                 }
               </div>
-              <div class="hs2-vdo-foot-bar">
-                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>ช่วงที่ตัดมา:</strong> ${esc(curClip.caption)}</span>
-                ${
-                  !isHandout && !window.__RACM_EXPORTING_DECK
-                    ? `<button type="button" class="hs2-vdo-play-cta" data-hs2-vdo-play="${esc(slide.id)}">${isPlayingLive ? "⏹ ปิดตัวเล่น" : "▶ เล่นคลิปช่วงนี้"}</button>`
-                    : ""
-                }
-              </div>
+              ${
+                isStaticLinkMode
+                  ? `<div class="hs2-vdo-pdf-links-row">
+                       <span><strong>🔗 ลิงก์คลิกศึกษาคลิปเพิ่มเติม:</strong></span>
+                       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pdfStudyLinksHtml}</span>
+                     </div>`
+                  : `<div class="hs2-vdo-foot-bar">
+                       <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>ช่วงที่ตัดมา:</strong> ${esc(curClip.caption)}</span>
+                       <button type="button" class="hs2-vdo-play-cta" data-hs2-vdo-play="${esc(slide.id)}">${isPlayingLive ? "⏹ ปิดตัวเล่น" : "▶ เล่นคลิปช่วงนี้"}</button>
+                     </div>`
+              }
             </div>
-            <div class="hs2-vdo-right or-card" data-fit-solo="1" data-fit-max="1.05">
+            <div class="hs2-vdo-right or-card" data-fit-solo="1" data-fit-max="2.10">
               <h3 class="hs2-vdo-heading">จุดสังเกตก่อนเข้าเนื้อหา (Clinical Observation Prompts)</h3>
               <ul class="hs2-kp-list">${promptItemsHtml}</ul>
               ${slide.bridgeText ? `<div class="hs2-vdo-bridge-note">${slide.bridgeText}</div>` : ""}
@@ -2710,7 +2740,7 @@
               </div>
               ${slide.anchorHtml ? `<div class="hs2-fw-kp-anchor">${slide.anchorHtml}</div>` : ""}
             </div>
-            <div class="hs2-fw-kp-right or-card" data-fit-solo="1" data-fit-max="1.08">
+            <div class="hs2-fw-kp-right or-card" data-fit-solo="1" data-fit-max="2.20">
               <h3 class="hs2-kp-heading">ประเด็นสำคัญ (Key Points)</h3>
               <ul class="hs2-kp-list">${kpItemsHtml}</ul>
             </div>
@@ -2910,12 +2940,19 @@
     canvas.addEventListener("mouseleave", () => { dot.hidden = true; });
   }
 
-  function printHandout() {
+  function mountWidescreenPdfPrintDOM() {
     state.autoPlay = false;
     state.toolsMenuOpen = false;
+    state.vdoPlayingSlideId = null;
     clearAutoPlayTimer();
     const prevMode = state.viewMode;
+    const prevTheme = state.ioStageTheme;
+    const prevManual = state.hasManualIoTheme;
+    const prevDocTitle = document.title;
+    document.title = "RACM 303 (ปีการศึกษา 2569) — HS2: Structure of Health Systems & Models of Care (94 Slides · 16:9)";
     state.viewMode = "handout";
+    state.ioStageTheme = "light";
+    state.hasManualIoTheme = true;
     document.body.classList.add("is-printing-hs2-deck");
     let pageRule = document.getElementById("hs2WidescreenPrintRule");
     if (!pageRule) {
@@ -2924,29 +2961,43 @@
       document.head.appendChild(pageRule);
     }
     pageRule.textContent = `
-      @page { size: 13.333in 7.5in !important; margin: 0 !important; }
+      @page { size: 1280px 720px; margin: 0; }
+      html, body { width: 1280px !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+      body.is-printing-hs2-deck > *:not(#hs2DeckModal) { display: none !important; }
       @media print {
-        html, body { width: 13.333in !important; height: 7.5in !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        html, body { width: 1280px !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         body.is-printing-hs2-deck > *:not(#hs2DeckModal) { display: none !important; }
-        body.is-printing-hs2-deck #hs2DeckModal { position: static !important; background: #ffffff !important; }
-        body.is-printing-hs2-deck .or-deck-topbar,
-        body.is-printing-hs2-deck .or-deck-bottombar,
-        body.is-printing-hs2-deck .or-notes-dock { display: none !important; }
-        body.is-printing-hs2-deck .or-slide-canvas { width: 13.333in !important; height: 7.5in !important; max-width: 13.333in !important; max-height: 7.5in !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; break-after: page; page-break-after: always; }
-        body.is-printing-hs2-deck .or-slide-canvas:last-child { break-after: auto; page-break-after: auto; }
+        body.is-printing-hs2-deck #hs2DeckModal { position: static !important; width: 1280px !important; background: #ffffff !important; }
       }
     `;
     renderModal();
-    setTimeout(() => {
-      fitAllVisibleCanvases();
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove("is-printing-hs2-deck");
-        if (pageRule && pageRule.parentNode) pageRule.parentNode.removeChild(pageRule);
-        state.viewMode = prevMode;
-        renderModal();
-      }, 300);
-    }, 180);
+    fitAllVisibleCanvases();
+    return function restoreFromWidescreenPrint() {
+      document.body.classList.remove("is-printing-hs2-deck");
+      if (pageRule && pageRule.parentNode) pageRule.parentNode.removeChild(pageRule);
+      document.title = prevDocTitle;
+      state.viewMode = prevMode;
+      state.ioStageTheme = prevTheme;
+      state.hasManualIoTheme = prevManual;
+      renderModal();
+    };
+  }
+
+  function printHandout() {
+    const restore = mountWidescreenPdfPrintDOM();
+    const waitFonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+    waitFonts.then(() => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          fitAllVisibleCanvases();
+          setTimeout(() => {
+            fitAllVisibleCanvases();
+            window.print();
+            setTimeout(restore, 300);
+          }, 120);
+        });
+      });
+    });
   }
 
   function ensureModalElement() {
@@ -3491,6 +3542,7 @@
     goToSlideById,
     stepSlide,
     fitAllVisibleCanvases,
+    mountWidescreenPdfPrintDOM,
     getSlides: () => SLIDES,
     getQuizItems: () => QUIZ_ITEMS,
     pptxHref: PPTX_HREF,
