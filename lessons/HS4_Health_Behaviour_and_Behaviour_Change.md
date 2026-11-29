@@ -364,6 +364,11 @@
 
 ### 4.4 บทสรุปและทิศทางการสร้างเสริมสุขภาพระดับโลก
 
+![ภาพที่ 8จ กรอบแนวคิดปัจจัยกำหนดสุขภาพเชิงพาณิชย์ (Commercial Determinants of Health) แสดงแรงขับเคลื่อน ช่องทางอิทธิพล 4 ด้าน และผลกระทบต่อสิ่งแวดล้อม ผู้บริโภค และสุขภาพ](../assets/images/hs4_kickbusch_2016_cdoh.png)
+
+**ภาพที่ 8จ กรอบแนวคิดปัจจัยกำหนดสุขภาพเชิงพาณิชย์ (Commercial Determinants of Health: CDoH)** แสดงกลไกที่แรงขับเคลื่อนทางเศรษฐกิจของบรรษัทข้ามชาติ (`Drivers`: การค้าและทุนข้ามพรมแดน การขยายอิทธิพลของบรรษัท และแรงกดดันด้านการเติบโตของกำไร) ส่งผลกระทบผ่าน **4 ช่องทางหลัก (`Channels`)** ได้แก่ **(1) การตลาด (`Marketing`)** เช่น การจัดวางสุราและยาสูบให้สะดุดตาหลังแคชเชียร์ในลักษณะแรงสะกิดเชิงลบ (`negative nudge`) **(2) ห่วงโซ่อุปทาน (`Supply chain`)** เช่น อำนาจต่อรองของเครือข่ายค้าปลีกหรือผู้รับซื้อผลผลิต **(3) การล็อบบี้แทรกแซงนโยบาย (`Lobbying`)** เพื่อคัดค้านหรือชะลอกฎหมายคุ้มครองสุขภาพ และ **(4) กิจกรรมภาพลักษณ์องค์กรและเวทีสาธารณะ (`Corporate citizenship`)** เพื่อชี้นำวาทกรรมสังคม อันส่งผลต่อสิ่งแวดล้อม (`Environment`) พฤติกรรมผู้บริโภค (`Consumers`) และผลลัพธ์ทางสุขภาพ (`Health`) (*ที่มา: [Kickbusch, Allen & Franz, 2016](https://doi.org/10.1016/S2214-109X(16)30217-0)*)
+
+
 การสร้างเสริมสุขภาพระดับโลกพัฒนาต่อเนื่องจากกฎบัตรออตตาวาสู่การบรรลุเป้าหมายการพัฒนาที่ยั่งยืน (`SDGs`) และการสร้างสังคมสุขภาวะในศตวรรษที่ 21 ดังนี้
 
 - **ปัจจัยพื้นฐานของสุขภาพ (prerequisites for health):** การสร้างเสริมสุขภาพมุ่งยกระดับสุขภาวะ (`well-being`) ของประชากรทุกกลุ่ม (คนทั่วไป กลุ่มเสี่ยง ผู้ป่วย และผู้พิการ) โดยพัฒนาปัจจัยพื้นฐานครบทุกด้าน ได้แก่ สันติภาพ ที่อยู่อาศัย การศึกษา อาหาร รายได้ ระบบนิเวศที่มั่นคง ทรัพยากรที่ยั่งยืน ความยุติธรรมทางสังคม และความเป็นธรรม ([Honkala, 2014](https://doi.org/10.1159/000357916); [Public Health Agency of Canada, 1986](https://www.canada.ca/en/public-health/services/health-promotion/population-health/ottawa-charter-health-promotion-international-conference-on-health-promotion.html); [WHO, 1986](https://www.who.int/teams/health-promotion/enhanced-wellbeing/first-global-conference))
@@ -664,3 +669,5 @@ World Health Organization. (2026f, November 4). *Physical activity* [Fact sheet]
 World Health Organization. (2026g, July 20). *Road traffic injuries* [Fact sheet]. [https://www.who.int/news-room/fact-sheets/detail/road-traffic-injuries](https://www.who.int/news-room/fact-sheets/detail/road-traffic-injuries)
 
 World Health Organization. (n.d.). *Health promotion* [Health topic]. [https://www.who.int/health-topics/health-promotion](https://www.who.int/health-topics/health-promotion)
+
+Kickbusch, I., Allen, L., & Franz, C. (2016). The commercial determinants of health. *The Lancet Global Health, 4*(12), e895–e896. https://doi.org/10.1016/S2214-109X(16)30217-0

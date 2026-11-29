@@ -1,8 +1,8 @@
 window.RACM_HS_DISCUSSION_DATA = {
   "updatedAt": "2026-11-28",
   "totalModules": 6,
-  "totalCases": 13,
-  "totalSubQuestions": 24,
+  "totalCases": 15,
+  "totalSubQuestions": 30,
   "modules": [
     {
       "id": "HS1",
@@ -50,7 +50,7 @@ window.RACM_HS_DISCUSSION_DATA = {
       "docId": "HS3",
       "conciseDocId": "HS3-CONCISE",
       "wbDocId": "",
-      "summaryFocus": "ประเมินจุดแข็งและช่องว่างของนโยบายและระบบบริการสุขภาพด้วยกรอบคุณลักษณะอันพึงประสงค์ของระบบบริการสุขภาพ (EQESaRR) ทั้งคุณลักษณะหลักและคุณลักษณะย่อยอย่างมีหลักฐานจากสถานการณ์รองรับ (2 กรณีศึกษา)",
+      "summaryFocus": "ประเมินนโยบายสุขภาพและการกระจายอำนาจ (Cancer Anywhere, Palliative Care และการถ่ายโอน รพ.สต. สู่ อบจ.) ด้วยกรอบ Six Building Blocks, คุณลักษณะอันพึงประสงค์ EQESaRR และความยืดหยุ่นของระบบ (Resilience)",
       "unlockAfterIso": "2026-11-30T17:00:00+07:00",
       "unlockAfterLabel": "วันจันทร์ที่ 30 พฤศจิกายน 2569 เวลา 17.00 น.",
       "unlockShortLabel": "จ. 30 พ.ย. · 17.00 น."
@@ -67,7 +67,7 @@ window.RACM_HS_DISCUSSION_DATA = {
       "docId": "HS4",
       "conciseDocId": "HS4-CONCISE",
       "wbDocId": "",
-      "summaryFocus": "วิเคราะห์พฤติกรรมสุขภาพ กลไกการปรับเปลี่ยนพฤติกรรมตามตัวแบบ COM-B และกลยุทธ์การสร้างเสริมสุขภาพ 5 ด้านตามกฎบัตรออตตาวา (Ottawa Charter) จากกรณีศึกษาเกษตรกรไทย",
+      "summaryFocus": "วิเคราะห์พฤติกรรมสุขภาพ ตัวแบบ COM-B ปัจจัยกำหนดสุขภาพเชิงพาณิชย์ (CDoH) ทฤษฎีสะกิดเชิงลบ (Negative Nudge) และกลยุทธ์กฎบัตรออตตาวา (Ottawa Charter) จาก 2 กรณีศึกษา",
       "unlockAfterIso": "2026-12-01T12:00:00+07:00",
       "unlockAfterLabel": "วันอังคารที่ 1 ธันวาคม 2569 เวลา 12.00 น.",
       "unlockShortLabel": "อ. 1 ธ.ค. · 12.00 น."
@@ -2972,6 +2972,584 @@ window.RACM_HS_DISCUSSION_DATA = {
       "coverTitle": "ช่องว่างระบบบริการดูแลแบบประคับประคอง (Palliative Care)"
     },
     {
+      "id": "case-hs3-3",
+      "caseNumber": 3,
+      "module": "HS3",
+      "title": "กรณีศึกษาที่ 3: การถ่ายโอนโรงพยาบาลส่งเสริมสุขภาพตำบล (รพ.สต.) ไปยังองค์การบริหารส่วนจังหวัด (อบจ.)",
+      "subtitle": "การวิเคราะห์ผลกระทบเชิงระบบด้วยกรอบ Six Building Blocks คุณลักษณะอันพึงประสงค์ (EQESaRR) และความยืดหยุ่นของระบบ (Resilience)",
+      "frameworks": [
+        "กรอบองค์ประกอบของระบบสุขภาพ 6 ด้าน (WHO Six Building Blocks)",
+        "คุณลักษณะอันพึงประสงค์ของระบบบริการสุขภาพ (Equity · Quality · Efficiency · Good Governance · Resilience)"
+      ],
+      "scenarioBlocks": [
+        {
+          "type": "p",
+          "text": "ตาม พ.ร.บ. กำหนดแผนและขั้นตอนการกระจายอำนาจให้แก่องค์กรปกครองส่วนท้องถิ่น พ.ศ. 2542 กำหนดให้มีการถ่ายโอนสถานีอนามัย/โรงพยาบาลส่งเสริมสุขภาพตำบล (รพ.สต.) ไปให้แก่เทศบาลหรือองค์การบริหารส่วนตำบล ซึ่งกว่าสองทศวรรษของการถ่ายโอนพบว่าเป็นไปอย่างล่าช้า ซึ่งในปี 2565 พบว่ามีจำนวนสถานีอนามัย/รพ.สต. ถ่ายโอนเพียง 84 แห่งจากจำนวนทั้งหมด 9,787 แห่งทั่วประเทศ คิดเป็นร้อยละ 0.85 เท่านั้น ดังนั้นคณะกรรมการกระจายอำนาจจึงมีมติให้เปลี่ยนการถ่ายโอน รพ.สต. ไปยังองค์การบริหารส่วนจังหวัด (อบจ.) แทน โดยสอบถามความสมัครใจในการถ่ายโอนไปยัง รพ.สต. โดยตรงไม่ผ่านทางกระทรวงสาธารณสุข ซึ่งพบว่าการถ่ายโอนเป็นไปอย่างรวดเร็วขึ้น ในปี 2566 มี รพ.สต. ถ่ายโอนรวม 3,263 แห่ง และในปี 2567 ถ่ายโอนไปอีก 934 แห่ง สรุป ณ 5 ตุลาคม 2567 มี รพ.สต. ถ่ายโอนไปเรียบร้อยแล้ว 4,537 แห่ง หรือคิดเป็นร้อยละ 46 ของ รพ.สต. ทั่วประเทศ และมีแผนถ่ายโอนในปี 2568 อีกจำนวน 256 แห่ง"
+        },
+        {
+          "type": "image",
+          "src": "assets/images/hs3_case3_rphst_transfer_roadmap.png?v=20261128nb5",
+          "alt": "เส้นทางถ่ายโอนภารกิจ สอน./รพ.สต. สู่ อปท. จากปีงบประมาณ 2542 ถึง 2568 (สวรส. & IHPP)",
+          "caption": "เส้นทางถ่ายโอนภารกิจ สอน./รพ.สต. สู่ อปท. จากปีงบประมาณ 2542 – 2568 (ข้อมูล ณ 5 ต.ค. 2567 โดย สวรส. และ IHPP Thailand)"
+        },
+        {
+          "type": "p",
+          "text": "ทั้งนี้ภายหลังการถ่ายโอน รพ.สต. ไปยัง อบจ. ในช่วงที่ผ่านมาพบว่ามีผลกระทบทั้งด้านบวกและลบซึ่งแตกต่างกันไปในแต่ละพื้นที่ ปัญหาแรกที่พบคือบางแห่งมีความขัดแย้งกันในการจัดสรรงบประมาณเหมาจ่ายรายหัวของระบบหลักประกันสุขภาพแห่งชาติ เนื่องจากปกติ รพ.สต. ถือเป็นเครือข่ายร่วมให้บริการภายใต้โรงพยาบาลคู่สัญญาหลักในระบบหลักประกันสุขภาพแห่งชาติ (Contracting Unit for Primary Care: CUP) และในการจัดสรรงบประมาณ สปสช. จัดสรรงบเหมาจ่ายรายหัวไปยัง รพ.คู่สัญญาหลัก ส่วนการจัดสรรภายในเครือข่ายขึ้นกับข้อตกลงกันภายในระดับจังหวัด ซึ่งเดิม รพ.สต. และโรงพยาบาลอยู่ภายใต้กระทรวงสาธารณสุข สำนักงานสาธารณสุขจังหวัด (สสจ.) มักเป็นคนกลางในการกำหนดหลักเกณฑ์ในการจัดสรรงบประมาณให้ แต่พอถ่ายโอนไปยัง อบจ. ก็อยู่กันคนละหน่วยงาน หากสาธารณสุขและ อบจ. ตกลงกันได้ปัญหาอุปสรรคก็อาจน้อย ในกรณีที่มีข้อขัดแย้งกันก็มีปัญหาอื่น ๆ ตามมา คือ ระบบสนับสนุนของโรงพยาบาลที่จัดให้กับ รพ.สต. เช่น การมีทีมสหวิชาชีพออกไปให้บริการที่ รพ.สต. (แพทย์ ทันตแพทย์ เภสัชกร พยาบาล นักกายภาพ) การสนับสนุนยา เวชภัณฑ์ หน่วยจ่ายกลาง (central supply) การตรวจทางห้องปฏิบัติการ และการส่งต่อผู้ป่วยระหว่างกัน เป็นต้น บาง รพ.สต. ประสบปัญหาว่าเจ้าหน้าที่สาธารณสุขเดิมไม่ประสงค์จะถ่ายโอนไปยัง อบจ. ทำให้มีปัญหาการขาดบุคลากร บางจังหวัดทาง อบจ. ต้องจัดซื้อยาและเวชภัณฑ์ให้กับ รพ.สต. เองเนื่องจากทางโรงพยาบาลงดสนับสนุน เป็นต้น นอกจากนั้นยังมีบางพื้นที่ที่ทาง รพ.สต. ขอจำกัดบทบาทไว้เพียงเรื่องส่งเสริมสุขภาพป้องกันโรคและลดบทบาทการรักษาพยาบาลลงโดยส่งผู้ป่วยเบาหวานความดันโลหิตสูงที่เคยรับส่งต่อจาก รพ. มาให้บริการที่ รพ.สต. กลับไปยัง รพ. รวมถึงงดส่งข้อมูลตามตัวชี้วัดของกระทรวงสาธารณสุขที่กำหนดให้ รพ.สต. ส่ง เป็นต้น อย่างไรก็ดีก็พบว่าหลายพื้นที่ที่สามารถประสานการทำงานร่วมกันเพื่อประชาชนเป็นหลักก็ยังสามารถทำงานร่วมกันและสนับสนุนการดำเนินงานร่วมกันได้ดี ขณะเดียวกันการถ่ายโอนไปยัง อบจ. ก็ทำให้มีแหล่งทุนในการสนับสนุนและพัฒนา รพ.สต. ได้มากขึ้น ขณะเดียวกันท้องถิ่นมาจากการเลือกตั้งทำให้ต้องตอบสนองต่อความคาดหวังของประชาชนในพื้นที่ การมีสายบังคับบัญชาที่สั้นและท้องถิ่นมีงบประมาณของตนเองทำให้สามารถตอบสนองต่อความต้องการและความจำเป็นด้านสุขภาพของประชาชนได้ตรงและรวดเร็วขึ้น เช่น กลุ่มด้อยโอกาสในชุมชน"
+        }
+      ],
+      "coverTitle": "การถ่ายโอน รพ.สต. ไปยัง อบจ. กับผลกระทบเชิงระบบและความยืดหยุ่น",
+      "questions": [
+        {
+          "id": "q-hs3-3-1",
+          "label": "ประเด็นอภิปรายที่ 3.1 (6 คะแนน)",
+          "shortLabel": "ข้อ 3.1 · 6 Building Blocks",
+          "title": "ความเกี่ยวข้องและผลกระทบต่อองค์ประกอบของระบบสุขภาพ 6 ด้าน (WHO Six Building Blocks)",
+          "prompt": "การถ่ายโอนโรงพยาบาลส่งเสริมสุขภาพตำบลไปยังองค์การบริหารส่วนจังหวัดนั้น เกี่ยวข้องกับองค์ประกอบหลักตั้งต้นใดใน Six Building Blocks และส่งผลกระทบต่อองค์ประกอบอื่น ๆ ใน Six Building Blocks อย่างไรบ้าง จงอธิบาย (6 คะแนน)",
+          "worksheet": {
+            "type": "table",
+            "headers": [
+              "องค์ประกอบใน Six Building Blocks",
+              "ความเกี่ยวข้องและผลกระทบจากการถ่ายโอน รพ.สต. ไปยัง อบจ. (ด้านละ 1 คะแนน)"
+            ],
+            "colWidths": [
+              "30%",
+              "70%"
+            ],
+            "rows": [
+              {
+                "rowId": "gov",
+                "cells": [
+                  {
+                    "static": "1. การอภิบาลระบบสุขภาพ (Leadership / Governance)"
+                  },
+                  {
+                    "inputId": "c3_3_q1_gov",
+                    "placeholder": "อธิบายความเกี่ยวข้องหรือผลกระทบที่เกิดขึ้นจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "fin",
+                "cells": [
+                  {
+                    "static": "2. กลไกการคลังด้านสุขภาพ (Health Financing)"
+                  },
+                  {
+                    "inputId": "c3_3_q1_fin",
+                    "placeholder": "อธิบายความเกี่ยวข้องหรือผลกระทบที่เกิดขึ้นจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "hrh",
+                "cells": [
+                  {
+                    "static": "3. ระบบกำลังคนด้านสุขภาพ (Health Workforce)"
+                  },
+                  {
+                    "inputId": "c3_3_q1_hrh",
+                    "placeholder": "อธิบายความเกี่ยวข้องหรือผลกระทบที่เกิดขึ้นจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "med",
+                "cells": [
+                  {
+                    "static": "4. ระบบยาและเวชภัณฑ์ (Medical Products & Tech)"
+                  },
+                  {
+                    "inputId": "c3_3_q1_med",
+                    "placeholder": "อธิบายความเกี่ยวข้องหรือผลกระทบที่เกิดขึ้นจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "his",
+                "cells": [
+                  {
+                    "static": "5. ระบบข้อมูลสารสนเทศสุขภาพ (Health Information)"
+                  },
+                  {
+                    "inputId": "c3_3_q1_his",
+                    "placeholder": "อธิบายความเกี่ยวข้องหรือผลกระทบที่เกิดขึ้นจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "svc",
+                "cells": [
+                  {
+                    "static": "6. การจัดบริการสุขภาพ (Service Delivery)"
+                  },
+                  {
+                    "inputId": "c3_3_q1_svc",
+                    "placeholder": "อธิบายความเกี่ยวข้องหรือผลกระทบที่เกิดขึ้นจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              }
+            ]
+          },
+          "conceptSummarySlide": {
+            "id": "cs-hs3-3-1",
+            "takeawayNumber": 4,
+            "badge": "ขั้น ⑤ Key Takeaway #4",
+            "studentBadge": "Key Takeaway #4",
+            "shortLabel": "⑤ Key Takeaway #4",
+            "studentShortLabel": "Key Takeaway #4",
+            "kicker": "Key Takeaway #4 · Six Building Blocks Interdependence",
+            "title": "การเปลี่ยนโครงสร้างการอภิบาล (Governance) ส่งผลกระทบลูกโซ่ครบทั้ง 6 Building Blocks",
+            "enTitle": "Systemic Interdependence Across WHO's Six Health System Building Blocks",
+            "sourceNote": "World Health Organization (2007) — Everybody's Business: Strengthening Health Systems",
+            "coreTerm": "“ความเชื่อมโยงพึ่งพาอาศัยกันของ 6 Building Blocks”",
+            "coreDefinitionLead": "คือหลักคิดเชิงระบบที่ชี้ว่าการปฏิรูปองค์ประกอบหนึ่ง (โดยเฉพาะการอภิบาลและการกระจายอำนาจ)",
+            "coreDefinitionQualifier": "ย่อมส่งผลกระทบเชื่อมโยงเป็นลูกโซ่ต่อการคลัง กำลังคน ยา ข้อมูล และการจัดบริการปฐมภูมิหน้างานเสมอ",
+            "coreDefinition": "คือหลักคิดเชิงระบบที่ชี้ว่าการปฏิรูปองค์ประกอบหนึ่ง (โดยเฉพาะการอภิบาลและการกระจายอำนาจ) ย่อมส่งผลกระทบเชื่อมโยงเป็นลูกโซ่ต่อการคลัง กำลังคน ยา ข้อมูล และการจัดบริการปฐมภูมิหน้างานเสมอ",
+            "dimensions": [
+              {
+                "num": "01",
+                "thTitle": "จุดตั้งต้น: การอภิบาลระบบ",
+                "enTitle": "Leadership & Governance",
+                "definition": "การโอนย้ายสังกัด รพ.สต. จากกระทรวงสาธารณสุขสู่ อบจ. เป็นการเปลี่ยนโครงสร้างอำนาจตัดสินใจและสายบังคับบัญชา",
+                "anchor": "ต้องมีกลไกอภิบาลร่วมระดับจังหวัด (สสจ.–รพ.–อบจ.) มารองรับ"
+              },
+              {
+                "num": "02",
+                "thTitle": "ผลต่อการคลังและกำลังคน",
+                "enTitle": "Financing & Workforce",
+                "definition": "ได้งบท้องถิ่นเพิ่มแต่เสี่ยงขัดแย้งงบเหมาจ่าย CUP ขณะที่บุคลากรบางส่วนไม่ถ่ายโอนและขาดทีมสหวิชาชีพจาก รพ.",
+                "anchor": "กระทบขีดความสามารถในการดูแลผู้ป่วยต่อเนื่องทันที"
+              },
+              {
+                "num": "03",
+                "thTitle": "ผลต่อระบบยาและสารสนเทศ",
+                "enTitle": "Medicines & Information",
+                "definition": "เมื่อ รพ.แม่ข่ายลดการสนับสนุนยา/เวชภัณฑ์ และ รพ.สต. งดส่งข้อมูลตัวชี้วัดกระทรวง ย่อมเกิดช่องว่างห่วงโซ่อุปทานและข้อมูล",
+                "anchor": "ต้องวางข้อตกลงจัดซื้อจัดหายาและเชื่อมโยงข้อมูลกลางเพื่อผู้ป่วย"
+              },
+              {
+                "num": "04",
+                "thTitle": "ผลปลายทางต่อการจัดบริการ",
+                "enTitle": "Service Delivery",
+                "definition": "บางแห่งลดบทบาทรักษาโรคเรื้อรังส่งคนไข้กลับ รพ. ขณะที่พื้นที่ซึ่งประสานกันดีตอบสนองชุมชนได้เร็วขึ้น",
+                "anchor": "ประชาชนคือผู้รับผลกระทบโดยตรงจากรอยต่อของ Building Blocks"
+              }
+            ],
+            "caseBridgeLabel": "เชื่อมโยงโจทย์ HS3 กรณีที่ 3 · ข้อ 3.1",
+            "caseBridge": "ระบุ Governance เป็นองค์ประกอบตั้งต้น แล้วไล่เรียงผลกระทบต่ออีก 5 Building Blocks จากหลักฐานในบทความให้ครบทั้ง 6 ด้าน",
+            "docId": "HS2-CONCISE",
+            "docSec": "1.2",
+            "docLabel": "ทบทวน 6 Building Blocks",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs3-c3-fw-1",
+                "kicker": "Key Takeaway · Decentralization, 6 Building Blocks, EQESaRR & Resilience (1/2)",
+                "badge": "ขั้น ⑤ ภาพสังเคราะห์ 6 Building Blocks · EQESaRR · Resilience (1/2)",
+                "studentBadge": "Key Takeaway · 6BB, EQESaRR & Resilience (1/2)",
+                "shortLabel": "⑤ กรอบสังเคราะห์รวม",
+                "studentShortLabel": "Synthesis (1/2)",
+                "stageBtnLabel": "⑤ กรอบสังเคราะห์รวม",
+                "studentStageBtnLabel": "🖼 กรอบสังเคราะห์รวม",
+                "title": "ผลกระทบเชิงระบบของการถ่ายโอน รพ.สต. สู่ อบจ.: 6 Building Blocks · คุณลักษณะพึงประสงค์ (+/-) · Resilience",
+                "enTitle": "Primary Care Decentralization: 6 Building Blocks Ripple Effects, EQESaRR (+/-) & System Resilience",
+                "sourceNote": "WHO (2007) · กรอบ EQESaRR · Thomas et al. (2020 — WHO European Observatory Resilience Curve)",
+                "imageSrc": "assets/images/hs3_case3_decentralization_eqesarr_resilience_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Decentralization Transition: Six Building Blocks Ripple Effects, Desirable Characteristics (+/-), and Health System Resilience Curve",
+                "caption": "สรุปครบทั้ง 3 คำถามในภาพเดียว: (A) การเปลี่ยน Governance กระทบลูกโซ่ครบ 6 Building Blocks (B) ผลทั้งบวกและลบต่อ Equity, Quality, Efficiency, Good Governance และ (C) กราฟสมรรถนะการรับมือและปรับตัว (Resilience)",
+                "nextBtnLabel": "กราฟ Resilience ต้นฉบับ (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs3-c3-fw-2",
+                "kicker": "Key Takeaway · Health System Resilience Curve (2/2)",
+                "badge": "ขั้น ⑥ กราฟสมรรถนะการรับมือและปรับตัว Resilience (2/2)",
+                "studentBadge": "Key Takeaway · Resilience Curve (2/2)",
+                "shortLabel": "⑥ กราฟ Resilience",
+                "studentShortLabel": "Resilience Curve (2/2)",
+                "stageBtnLabel": "⑥ กราฟ Resilience",
+                "studentStageBtnLabel": "🖼 กราฟ Resilience",
+                "title": "สมรรถนะความยืดหยุ่นและการปรับตัวของระบบบริการสุขภาพ (Prepare → Absorb → Recover → Adapt)",
+                "enTitle": "Health System Performance Across Disruption Stages: Minimise Disruption & Improve During Adaptation",
+                "sourceNote": "Thomas et al. (2020) — Strengthening Health Systems Resilience (WHO)",
+                "imageSrc": "assets/images/hs3_resilience_shock_curve.png?v=20261128nb5",
+                "imageAlt": "Health system performance resilience curve across Prepare, Absorb, Recover, and Adapt stages",
+                "caption": "เมื่อเกิดการเปลี่ยนแปลงเชิงโครงสร้าง (Onset of disruption) ระบบที่มี Resilience จะลดขนาดความเสียหายในช่วง Absorb & Recover และประสานความร่วมมือเพื่อยกระดับสมรรถนะให้สูงกว่าเดิมในช่วง Adapt",
+                "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs3-c3-fw-1",
+              "kicker": "Key Takeaway · Decentralization, 6 Building Blocks, EQESaRR & Resilience (1/2)",
+              "badge": "ขั้น ⑤ ภาพสังเคราะห์ 6 Building Blocks · EQESaRR · Resilience (1/2)",
+              "studentBadge": "Key Takeaway · 6BB, EQESaRR & Resilience (1/2)",
+              "shortLabel": "⑤ กรอบสังเคราะห์รวม",
+              "studentShortLabel": "Synthesis (1/2)",
+              "stageBtnLabel": "⑤ กรอบสังเคราะห์รวม",
+              "studentStageBtnLabel": "🖼 กรอบสังเคราะห์รวม",
+              "title": "ผลกระทบเชิงระบบของการถ่ายโอน รพ.สต. สู่ อบจ.: 6 Building Blocks · คุณลักษณะพึงประสงค์ (+/-) · Resilience",
+              "enTitle": "Primary Care Decentralization: 6 Building Blocks Ripple Effects, EQESaRR (+/-) & System Resilience",
+              "sourceNote": "WHO (2007) · กรอบ EQESaRR · Thomas et al. (2020 — WHO European Observatory Resilience Curve)",
+              "imageSrc": "assets/images/hs3_case3_decentralization_eqesarr_resilience_nanobanana.png?v=20261128nb5",
+              "imageAlt": "Decentralization Transition: Six Building Blocks Ripple Effects, Desirable Characteristics (+/-), and Health System Resilience Curve",
+              "caption": "สรุปครบทั้ง 3 คำถามในภาพเดียว: (A) การเปลี่ยน Governance กระทบลูกโซ่ครบ 6 Building Blocks (B) ผลทั้งบวกและลบต่อ Equity, Quality, Efficiency, Good Governance และ (C) กราฟสมรรถนะการรับมือและปรับตัว (Resilience)",
+              "nextBtnLabel": "กราฟ Resilience ต้นฉบับ (Slide ถัดไป)"
+            }
+          }
+        },
+        {
+          "id": "q-hs3-3-2",
+          "label": "ประเด็นอภิปรายที่ 3.2 (8 คะแนน)",
+          "shortLabel": "ข้อ 3.2 · EQESaRR (+/-)",
+          "title": "ผลกระทบทั้งด้านบวกและด้านลบต่อคุณลักษณะที่พึงประสงค์ของระบบบริการสุขภาพ (Desirable Characteristics)",
+          "prompt": "การถ่ายโอนโรงพยาบาลส่งเสริมสุขภาพตำบลไปยังองค์การบริหารส่วนจังหวัดนั้น ส่งผลกระทบต่อคุณลักษณะที่พึงประสงค์ของระบบบริการสุขภาพมิติต่าง ๆ อย่างไรบ้าง (desirable characteristics of health service systems) ให้อธิบายทั้งด้านบวกและด้านลบ (8 คะแนน)",
+          "worksheet": {
+            "type": "table",
+            "headers": [
+              "คุณลักษณะที่พึงประสงค์ (Desirable Characteristics)",
+              "ผลกระทบทั้งด้านบวก (+) และด้านลบ (-) จากการถ่ายโอน รพ.สต. (หมวดละ 2 คะแนน)"
+            ],
+            "colWidths": [
+              "32%",
+              "68%"
+            ],
+            "rows": [
+              {
+                "rowId": "eq",
+                "cells": [
+                  {
+                    "static": "1. ความเป็นธรรม (Equity)"
+                  },
+                  {
+                    "inputId": "c3_3_q2_eq",
+                    "placeholder": "ระบุผลกระทบด้านบวก (+) และ/หรือด้านลบ (-) พร้อมเหตุผลจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 60,
+                    "maxChars": 320,
+                    "maxLines": 4,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (2 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "qu",
+                "cells": [
+                  {
+                    "static": "2. คุณภาพบริการ (Quality: Safety · Timeliness · Effectiveness · Patient-centeredness)"
+                  },
+                  {
+                    "inputId": "c3_3_q2_qu",
+                    "placeholder": "ระบุผลกระทบด้านบวก (+) และ/หรือด้านลบ (-) พร้อมเหตุผลจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 60,
+                    "maxChars": 320,
+                    "maxLines": 4,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (2 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "ef",
+                "cells": [
+                  {
+                    "static": "3. ประสิทธิภาพ (Efficiency)"
+                  },
+                  {
+                    "inputId": "c3_3_q2_ef",
+                    "placeholder": "ระบุผลกระทบด้านบวก (+) และ/หรือด้านลบ (-) พร้อมเหตุผลจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 60,
+                    "maxChars": 320,
+                    "maxLines": 4,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (2 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "gg",
+                "cells": [
+                  {
+                    "static": "4. ธรรมาภิบาล (Good Governance: Social Accountability & Relevancy)"
+                  },
+                  {
+                    "inputId": "c3_3_q2_gg",
+                    "placeholder": "ระบุผลกระทบด้านบวก (+) และ/หรือด้านลบ (-) พร้อมเหตุผลจากสถานการณ์…",
+                    "compact": false,
+                    "maxWords": 60,
+                    "maxChars": 320,
+                    "maxLines": 4,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (2 คะแนน)"
+                  }
+                ]
+              }
+            ]
+          },
+          "conceptSummarySlide": {
+            "id": "cs-hs3-3-2",
+            "takeawayNumber": 5,
+            "badge": "ขั้น ⑤ Key Takeaway #5",
+            "studentBadge": "Key Takeaway #5",
+            "shortLabel": "⑤ Key Takeaway #5",
+            "studentShortLabel": "Key Takeaway #5",
+            "kicker": "Key Takeaway #5 · Multi-Dimensional Trade-offs in EQESaRR",
+            "title": "การประเมินผลกระทบสองด้าน (+/-) ของการกระจายอำนาจด้วยกรอบคุณลักษณะอันพึงประสงค์",
+            "enTitle": "Evaluating Decentralization Trade-offs Across Equity, Quality (STEP), Efficiency & Governance",
+            "sourceNote": "กรอบคุณลักษณะอันพึงประสงค์ EQESaRR · RACM 303 Health Systems",
+            "coreTerm": "“การวิเคราะห์ผลกระทบสองด้านตามกรอบ EQESaRR”",
+            "coreDefinitionLead": "คือการประเมินการปฏิรูประบบบริการสุขภาพอย่างรอบด้านโดยไม่มองด้านเดียว",
+            "coreDefinitionQualifier": "ชี้ให้เห็นทั้งโอกาสยกระดับความรับผิดชอบต่อสังคม/ความตรงปัญหาพื้นที่ และความเสี่ยงต่อคุณภาพ ความปลอดภัย และความเหลื่อมล้ำระหว่างพื้นที่",
+            "coreDefinition": "คือการประเมินการปฏิรูประบบบริการสุขภาพอย่างรอบด้านโดยไม่มองด้านเดียว ชี้ให้เห็นทั้งโอกาสยกระดับความรับผิดชอบต่อสังคม/ความตรงปัญหาพื้นที่ และความเสี่ยงต่อคุณภาพ ความปลอดภัย และความเหลื่อมล้ำระหว่างพื้นที่",
+            "dimensions": [
+              {
+                "num": "01",
+                "thTitle": "ความเป็นธรรม (Equity +/-)",
+                "enTitle": "Targeted Reach vs. Inter-Area Gap",
+                "definition": "(+) เข้าถึงกลุ่มด้อยโอกาสในชุมชนได้ดีขึ้น แต่ (-) เกิดความเหลื่อมล้ำด้านงบสนับสนุนระหว่าง รพ.สต. ที่ถ่ายโอนกับไม่ถ่ายโอน",
+                "anchor": "ต้องมีกลไกเกลี่ยงบประมาณไม่ให้พื้นที่รายได้น้อยเสียเปรียบ"
+              },
+              {
+                "num": "02",
+                "thTitle": "คุณภาพตามกรอบ STEP (- / +/-)",
+                "enTitle": "Safety, Timeliness, Effectiveness, PC",
+                "definition": "(-) เสี่ยงความปลอดภัยด้านยาเมื่อไร้เภสัชกร กระทบประสิทธิผลโรคเรื้อรังและความไร้รอยต่อที่ยึดผู้ป่วยเป็นศูนย์กลาง",
+                "anchor": "คุณภาพทางคลินิกปฐมภูมิยังต้องพึ่งพาเครือข่ายวิชาชีพกับ รพ.แม่ข่าย"
+              },
+              {
+                "num": "03",
+                "thTitle": "ประสิทธิภาพ (Efficiency +/-)",
+                "enTitle": "Pooled Purchasing vs. Fragmentation",
+                "definition": "(+) จัดซื้อยาระดับจังหวัดได้ประหยัดขนาด แต่ (-) เสี่ยงคอร์รัปชันและสูญเสียประสิทธิภาพการใช้ทรัพยากรร่วมในเครือข่ายเดิม",
+                "anchor": "เชื่อมโยงทั้งประสิทธิภาพเชิงเทคนิคและประสิทธิภาพการจัดสรรทรัพยากร"
+              },
+              {
+                "num": "04",
+                "thTitle": "ธรรมาภิบาล (Governance +)",
+                "enTitle": "Social Accountability & Relevancy",
+                "definition": "(+) ท้องถิ่นมาจากการเลือกตั้งจึงโปร่งใสรับฟังประชาชน และสายบังคับบัญชาสั้นทำให้จัดบริการสอดคล้องปัญหาพื้นที่จริง",
+                "anchor": "เป็นจุดแข็งสำคัญที่สุดตามเจตนารมณ์การกระจายอำนาจ"
+              }
+            ],
+            "caseBridgeLabel": "เชื่อมโยงโจทย์ HS3 กรณีที่ 3 · ข้อ 3.2",
+            "caseBridge": "แจกแจงทั้งผลบวก (+) และผลลบ (-) ให้ครบทั้ง Equity, Quality (STEP), Efficiency และ Good Governance (Social Accountability & Relevancy)",
+            "docId": "HS3-CONCISE",
+            "docSec": "1.2",
+            "docLabel": "อ่านเพิ่มเติม HS3 (1.2–5.2)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs3-c3-fw-1",
+                "kicker": "Key Takeaway · Decentralization, 6 Building Blocks, EQESaRR & Resilience (1/2)",
+                "badge": "ขั้น ⑤ ภาพสังเคราะห์ 6 Building Blocks · EQESaRR · Resilience (1/2)",
+                "studentBadge": "Key Takeaway · 6BB, EQESaRR & Resilience (1/2)",
+                "shortLabel": "⑤ กรอบสังเคราะห์รวม",
+                "studentShortLabel": "Synthesis (1/2)",
+                "stageBtnLabel": "⑤ กรอบสังเคราะห์รวม",
+                "studentStageBtnLabel": "🖼 กรอบสังเคราะห์รวม",
+                "title": "ผลกระทบเชิงระบบของการถ่ายโอน รพ.สต. สู่ อบจ.: 6 Building Blocks · คุณลักษณะพึงประสงค์ (+/-) · Resilience",
+                "enTitle": "Primary Care Decentralization: 6 Building Blocks Ripple Effects, EQESaRR (+/-) & System Resilience",
+                "sourceNote": "WHO (2007) · กรอบ EQESaRR · Thomas et al. (2020 — WHO European Observatory Resilience Curve)",
+                "imageSrc": "assets/images/hs3_case3_decentralization_eqesarr_resilience_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Decentralization Transition: Six Building Blocks Ripple Effects, Desirable Characteristics (+/-), and Health System Resilience Curve",
+                "caption": "สรุปครบทั้ง 3 คำถามในภาพเดียว: (A) การเปลี่ยน Governance กระทบลูกโซ่ครบ 6 Building Blocks (B) ผลทั้งบวกและลบต่อ Equity, Quality, Efficiency, Good Governance และ (C) กราฟสมรรถนะการรับมือและปรับตัว (Resilience)",
+                "nextBtnLabel": "กราฟ Resilience ต้นฉบับ (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs3-c3-fw-1",
+              "kicker": "Key Takeaway · Decentralization, 6 Building Blocks, EQESaRR & Resilience (1/2)",
+              "badge": "ขั้น ⑤ ภาพสังเคราะห์ 6 Building Blocks · EQESaRR · Resilience (1/2)",
+              "studentBadge": "Key Takeaway · 6BB, EQESaRR & Resilience (1/2)",
+              "shortLabel": "⑤ กรอบสังเคราะห์รวม",
+              "studentShortLabel": "Synthesis (1/2)",
+              "stageBtnLabel": "⑤ กรอบสังเคราะห์รวม",
+              "studentStageBtnLabel": "🖼 กรอบสังเคราะห์รวม",
+              "title": "ผลกระทบเชิงระบบของการถ่ายโอน รพ.สต. สู่ อบจ.: 6 Building Blocks · คุณลักษณะพึงประสงค์ (+/-) · Resilience",
+              "enTitle": "Primary Care Decentralization: 6 Building Blocks Ripple Effects, EQESaRR (+/-) & System Resilience",
+              "sourceNote": "WHO (2007) · กรอบ EQESaRR · Thomas et al. (2020 — WHO European Observatory Resilience Curve)",
+              "imageSrc": "assets/images/hs3_case3_decentralization_eqesarr_resilience_nanobanana.png?v=20261128nb5",
+              "imageAlt": "Decentralization Transition: Six Building Blocks Ripple Effects, Desirable Characteristics (+/-), and Health System Resilience Curve",
+              "caption": "สรุปครบทั้ง 3 คำถามในภาพเดียว: (A) การเปลี่ยน Governance กระทบลูกโซ่ครบ 6 Building Blocks (B) ผลทั้งบวกและลบต่อ Equity, Quality, Efficiency, Good Governance และ (C) กราฟสมรรถนะการรับมือและปรับตัว (Resilience)",
+              "nextBtnLabel": "กราฟ Resilience ต้นฉบับ (Slide ถัดไป)"
+            }
+          }
+        },
+        {
+          "id": "q-hs3-3-3",
+          "label": "ประเด็นอภิปรายที่ 3.3 (2 คะแนน)",
+          "shortLabel": "ข้อ 3.3 · Resilience",
+          "title": "การวิเคราะห์ข้อจำกัดด้านสมรรถนะของระบบบริการสุขภาพจากความขัดแย้งในระยะเปลี่ยนผ่าน",
+          "prompt": "ความขัดแย้งในการบริหารจัดการระบบในบางพื้นที่ที่ยกตัวอย่างมานั้น สะท้อนถึงข้อจำกัดของสมรรถนะใดของระบบบริการสุขภาพ จงอธิบาย (2 คะแนน)",
+          "worksheet": {
+            "type": "table",
+            "headers": [
+              "สมรรถนะของระบบบริการสุขภาพที่มีข้อจำกัด (1 คะแนน)",
+              "คำอธิบายเหตุผลเชื่อมโยงกับสถานการณ์ (1 คะแนน)"
+            ],
+            "colWidths": [
+              "36%",
+              "64%"
+            ],
+            "rows": [
+              {
+                "rowId": "resil",
+                "cells": [
+                  {
+                    "inputId": "c3_3_q3_cap",
+                    "placeholder": "ระบุสมรรถนะหรือคุณลักษณะของระบบบริการสุขภาพที่ขาดไป…",
+                    "compact": true,
+                    "maxWords": 20,
+                    "maxChars": 120,
+                    "maxLines": 2,
+                    "a4BoxLabel": "ระบุสมรรถนะ (1 คะแนน)"
+                  },
+                  {
+                    "inputId": "c3_3_q3_why",
+                    "placeholder": "อธิบายว่าการขาดสมรรถนะดังกล่าวส่งผลต่อการรับมือการเปลี่ยนแปลงและการจัดบริการอย่างไร…",
+                    "compact": false,
+                    "maxWords": 50,
+                    "maxChars": 280,
+                    "maxLines": 3,
+                    "a4BoxLabel": "อธิบายเหตุผล (1 คะแนน)"
+                  }
+                ]
+              }
+            ]
+          },
+          "conceptSummarySlide": {
+            "id": "cs-hs3-3-3",
+            "takeawayNumber": 6,
+            "badge": "ขั้น ⑤ Key Takeaway #6",
+            "studentBadge": "Key Takeaway #6",
+            "shortLabel": "⑤ Key Takeaway #6",
+            "studentShortLabel": "Key Takeaway #6",
+            "kicker": "Key Takeaway #6 · Health System Resilience",
+            "title": "ความยืดหยุ่นของระบบบริการสุขภาพ (Resilience): สมรรถนะในการรับมือและปรับตัวต่อการเปลี่ยนแปลง",
+            "enTitle": "Health System Resilience: Prepare → Absorb → Recover → Adapt",
+            "sourceNote": "Thomas et al. (2020) · Blanchet et al. (2017) · HS3 Section 6",
+            "coreTerm": "“ความยืดหยุ่นของระบบบริการสุขภาพ” (Health System Resilience)",
+            "coreDefinitionLead": "คือสมรรถนะของระบบสุขภาพและผู้เกี่ยวข้องในการเตรียมพร้อม ดูดซับผลกระทบ ฟื้นตัว และปรับตัวต่อวิกฤตหรือการเปลี่ยนแปลงเชิงโครงสร้าง",
+            "coreDefinitionQualifier": "โดยยังคงส่งมอบบริการสุขภาพที่จำเป็นแก่ประชาชนได้อย่างต่อเนื่องไม่สะดุด และเรียนรู้ยกระดับระบบให้ดียิ่งขึ้น",
+            "coreDefinition": "คือสมรรถนะของระบบสุขภาพและผู้เกี่ยวข้องในการเตรียมพร้อม ดูดซับผลกระทบ ฟื้นตัว และปรับตัวต่อวิกฤตหรือการเปลี่ยนแปลงเชิงโครงสร้าง โดยยังคงส่งมอบบริการสุขภาพที่จำเป็นแก่ประชาชนได้อย่างต่อเนื่องไม่สะดุด และเรียนรู้ยกระดับระบบให้ดียิ่งขึ้น",
+            "dimensions": [
+              {
+                "num": "01",
+                "thTitle": "เตรียมพร้อมก่อนเปลี่ยนผ่าน (Prepare)",
+                "enTitle": "Pre-Transition Readiness",
+                "definition": "วางกติกากลางด้านงบเหมาจ่าย บุคลากร ยา และการส่งต่อร่วมกันก่อนถ่ายโอนจริง",
+                "anchor": "ลดความตื่นตระหนกและช่องว่างทางกฎหมาย/ธุรการ"
+              },
+              {
+                "num": "02",
+                "thTitle": "ดูดซับแรงกระแทก (Absorb)",
+                "enTitle": "Minimising Service Disruption",
+                "definition": "ประคับประคองไม่ให้การดูแลผู้ป่วยโรคเรื้อรังในชุมชนหยุดชะงักแม้กำลังเปลี่ยนสังกัด",
+                "anchor": "พื้นที่ที่ขัดแย้งเกิดหลุมสมรรถนะตกต่ำสีแดง (service drop) ลึกและยาวนาน"
+              },
+              {
+                "num": "03",
+                "thTitle": "ฟื้นตัวคืนสู่ระดับปกติ (Recover)",
+                "enTitle": "Restoring Care Continuity",
+                "definition": "ไกล่เกลี่ยข้อตกลงภายใน CUP และจัดหาทรัพยากรทดแทนให้ระบบสนับสนุนกลับมาทำงานได้",
+                "anchor": "ยึดประโยชน์ของผู้ป่วยและประชาชนในพื้นที่เป็นศูนย์กลาง"
+              },
+              {
+                "num": "04",
+                "thTitle": "ปรับตัวและยกระดับให้ดีกว่าเดิม (Adapt)",
+                "enTitle": "Transformative Improvement",
+                "definition": "ผสานจุดแข็งงบและความคล่องตัวของ อบจ. เข้ากับมาตรฐานวิชาชีพของสาธารณสุข",
+                "anchor": "ยกระดับกราฟสมรรถนะเข้าสู่พื้นที่สีเขียวเหนือเส้นฐานเดิม"
+              }
+            ],
+            "caseBridgeLabel": "เชื่อมโยงโจทย์ HS3 กรณีที่ 3 · ข้อ 3.3",
+            "caseBridge": "ความขัดแย้งจนบริการสะดุดในบางพื้นที่สะท้อน ‘การขาดสมรรถนะในการปรับตัวเพื่อตอบสนองต่อการเปลี่ยนแปลงที่เกิดขึ้น (Resilience)’",
+            "docId": "HS3-CONCISE",
+            "docSec": "6.1",
+            "docLabel": "อ่านเพิ่มเติม HS3 (6.1)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs3-c3-fw-2",
+                "kicker": "Key Takeaway · Health System Resilience Curve (2/2)",
+                "badge": "ขั้น ⑥ กราฟสมรรถนะการรับมือและปรับตัว Resilience (2/2)",
+                "studentBadge": "Key Takeaway · Resilience Curve (2/2)",
+                "shortLabel": "⑥ กราฟ Resilience",
+                "studentShortLabel": "Resilience Curve (2/2)",
+                "stageBtnLabel": "⑥ กราฟ Resilience",
+                "studentStageBtnLabel": "🖼 กราฟ Resilience",
+                "title": "สมรรถนะความยืดหยุ่นและการปรับตัวของระบบบริการสุขภาพ (Prepare → Absorb → Recover → Adapt)",
+                "enTitle": "Health System Performance Across Disruption Stages: Minimise Disruption & Improve During Adaptation",
+                "sourceNote": "Thomas et al. (2020) — Strengthening Health Systems Resilience (WHO)",
+                "imageSrc": "assets/images/hs3_resilience_shock_curve.png?v=20261128nb5",
+                "imageAlt": "Health system performance resilience curve across Prepare, Absorb, Recover, and Adapt stages",
+                "caption": "เมื่อเกิดการเปลี่ยนแปลงเชิงโครงสร้าง (Onset of disruption) ระบบที่มี Resilience จะลดขนาดความเสียหายในช่วง Absorb & Recover และประสานความร่วมมือเพื่อยกระดับสมรรถนะให้สูงกว่าเดิมในช่วง Adapt",
+                "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs3-c3-fw-1",
+                "kicker": "Key Takeaway · Decentralization, 6 Building Blocks, EQESaRR & Resilience (1/2)",
+                "badge": "ขั้น ⑤ ภาพสังเคราะห์ 6 Building Blocks · EQESaRR · Resilience (1/2)",
+                "studentBadge": "Key Takeaway · 6BB, EQESaRR & Resilience (1/2)",
+                "shortLabel": "⑤ กรอบสังเคราะห์รวม",
+                "studentShortLabel": "Synthesis (1/2)",
+                "stageBtnLabel": "⑤ กรอบสังเคราะห์รวม",
+                "studentStageBtnLabel": "🖼 กรอบสังเคราะห์รวม",
+                "title": "ผลกระทบเชิงระบบของการถ่ายโอน รพ.สต. สู่ อบจ.: 6 Building Blocks · คุณลักษณะพึงประสงค์ (+/-) · Resilience",
+                "enTitle": "Primary Care Decentralization: 6 Building Blocks Ripple Effects, EQESaRR (+/-) & System Resilience",
+                "sourceNote": "WHO (2007) · กรอบ EQESaRR · Thomas et al. (2020 — WHO European Observatory Resilience Curve)",
+                "imageSrc": "assets/images/hs3_case3_decentralization_eqesarr_resilience_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Decentralization Transition: Six Building Blocks Ripple Effects, Desirable Characteristics (+/-), and Health System Resilience Curve",
+                "caption": "สรุปครบทั้ง 3 คำถามในภาพเดียว: (A) การเปลี่ยน Governance กระทบลูกโซ่ครบ 6 Building Blocks (B) ผลทั้งบวกและลบต่อ Equity, Quality, Efficiency, Good Governance และ (C) กราฟสมรรถนะการรับมือและปรับตัว (Resilience)",
+                "nextBtnLabel": "กราฟ Resilience ต้นฉบับ (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs3-c3-fw-2",
+              "kicker": "Key Takeaway · Health System Resilience Curve (2/2)",
+              "badge": "ขั้น ⑥ กราฟสมรรถนะการรับมือและปรับตัว Resilience (2/2)",
+              "studentBadge": "Key Takeaway · Resilience Curve (2/2)",
+              "shortLabel": "⑥ กราฟ Resilience",
+              "studentShortLabel": "Resilience Curve (2/2)",
+              "stageBtnLabel": "⑥ กราฟ Resilience",
+              "studentStageBtnLabel": "🖼 กราฟ Resilience",
+              "title": "สมรรถนะความยืดหยุ่นและการปรับตัวของระบบบริการสุขภาพ (Prepare → Absorb → Recover → Adapt)",
+              "enTitle": "Health System Performance Across Disruption Stages: Minimise Disruption & Improve During Adaptation",
+              "sourceNote": "Thomas et al. (2020) — Strengthening Health Systems Resilience (WHO)",
+              "imageSrc": "assets/images/hs3_resilience_shock_curve.png?v=20261128nb5",
+              "imageAlt": "Health system performance resilience curve across Prepare, Absorb, Recover, and Adapt stages",
+              "caption": "เมื่อเกิดการเปลี่ยนแปลงเชิงโครงสร้าง (Onset of disruption) ระบบที่มี Resilience จะลดขนาดความเสียหายในช่วง Absorb & Recover และประสานความร่วมมือเพื่อยกระดับสมรรถนะให้สูงกว่าเดิมในช่วง Adapt",
+              "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "case-6",
       "caseNumber": 1,
       "module": "HS4",
@@ -3702,6 +4280,518 @@ window.RACM_HS_DISCUSSION_DATA = {
         }
       ],
       "coverTitle": "กับดักสารเคมีและทางออกที่ยั่งยืนของเกษตรกรไทย"
+    },
+    {
+      "id": "case-hs4-2",
+      "caseNumber": 2,
+      "module": "HS4",
+      "title": "กรณีศึกษาที่ 2: การวางผลิตภัณฑ์สุราและยาสูบด้านหลังแคชเชียร์ในร้านสะดวกซื้อกับมาตรการห้ามแสดงบุหรี่ ณ จุดขาย",
+      "subtitle": "การวิเคราะห์ปัจจัยกำหนดสุขภาพเชิงพาณิชย์ (CDoH) ทฤษฎีสะกิดเชิงลบ (Negative Nudge) และกลยุทธ์การสร้างเสริมสุขภาพ",
+      "frameworks": [
+        "ปัจจัยกำหนดสุขภาพเชิงพาณิชย์ (Commercial Determinants of Health: CDoH) ทั้งด้านการตลาดและการแทรกแซงนโยบาย",
+        "ทฤษฎีผลักดัน/โครงสร้างทางเลือก (Nudge Theory & Negative Nudge) และกลยุทธ์กฎบัตรออตตาวา (Ottawa Charter)"
+      ],
+      "scenarioBlocks": [
+        {
+          "type": "p",
+          "text": "การวางสินค้าที่ด้านหลังแคชเชียร์ของผลิตภัณฑ์สุรา ยาสูบ เป็นสิ่งที่พบเห็นได้ในแทบทุกร้านสะดวกซื้อ สำหรับประเทศไทย กระทรวงสาธารณสุขกำหนดแนวทาง ห้ามตั้งโชว์ หรือ แสดง ผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย (ให้ผู้ซื้อหรือประชาชนมองเห็น) เมื่อปี พ.ศ. 2548 ซึ่งหลังจากมีประกาศก็เกิดเสียงคัดค้านจากบริษัทบุหรี่ข้ามชาติ และโรงงานยาสูบ ร้องเรียนไปถึงสำนักงานคณะกรรมการคุ้มครองผู้บริโภค (สคบ.) คณะกรรมาธิการสาธารณสุข วุฒิสภา และสำนักงานคณะกรรมการกฤษฎีกา อ้างถึงสิทธิของผู้บริโภคในการรับรู้ข้อมูล ควรมีโอกาสเลือกสิ่งที่ต้องการ และอ้างเสรีภาพและสิทธิของผู้ประกอบการ นอกจากนี้ร้านสะดวกซื้อรายใหญ่เพิกเฉยไม่ปฏิบัติตาม อ้างว่ายังไม่มีหนังสือแจ้งจากกระทรวงสาธารณสุข รวมทั้งสมาคมผู้ค้าผู้ขายส่งยาสูบจัดสัมมนาค้านการห้ามแสดงบุหรี่ ณ จุดขาย ในที่สุดมีคำวินิจฉัยจากกฤษฎีกาว่าการแสดงบุหรี่ ณ จุดขาย ถือว่าผิดกฎหมายเพราะเข้าข่ายการโฆษณาผลิตภัณฑ์ยาสูบรูปแบบหนึ่ง (โดยเฉพาะหากมีการวางผลิตภัณฑ์ในตำแหน่งที่คนทั่วไปสามารถมองเห็นได้ง่าย หรือวางเรียงให้เห็นเป็นที่สะดุดตาเป็นพิเศษ) และให้ทุกฝ่ายปฏิบัติตามแนวทางของกระทรวงสาธารณสุข"
+        },
+        {
+          "type": "image",
+          "src": "assets/images/hs4_case2_counter_tobacco_pos.png?v=20261128nb5",
+          "alt": "การวางผลิตภัณฑ์ยาสูบและสุราด้านหลังแคชเชียร์ ณ จุดขายในร้านสะดวกซื้อ (Counter Tobacco)",
+          "caption": "ภาพแสดงการวางผลิตภัณฑ์ยาสูบด้านหลังแคชเชียร์ ณ จุดขายในร้านสะดวกซื้อในตำแหน่งที่ผู้ซื้อและประชาชนมองเห็นได้เด่นชัด (ที่มา: Counter Tobacco)"
+        }
+      ],
+      "coverTitle": "สุราและยาสูบหลังแคชเชียร์กับมาตรการห้ามแสดง ณ จุดขาย",
+      "questions": [
+        {
+          "id": "q-hs4-2-1",
+          "label": "ประเด็นอภิปรายที่ 2.1 (4 คะแนน)",
+          "shortLabel": "ข้อ 2.1 · CDoH (4 คะแนน)",
+          "title": "การวิเคราะห์ปัจจัยกำหนดสุขภาพเชิงพาณิชย์ (Commercial Determinants of Health)",
+          "prompt": "เหตุการณ์ดังกล่าวเกี่ยวข้องกับ Commercial determinants of health ใดบ้าง จงระบุและอภิปรายให้ครบ 4 ประเด็น (4 คะแนน)",
+          "worksheet": {
+            "type": "table",
+            "headers": [
+              "ประเด็น",
+              "การดำเนินการเชิงพาณิชย์ (Commercial Determinants of Health) ที่ปรากฏในเหตุการณ์และผลกระทบ (ประเด็นละ 1 คะแนน)"
+            ],
+            "colWidths": [
+              "14%",
+              "86%"
+            ],
+            "rows": [
+              {
+                "rowId": "cdoh_a",
+                "cells": [
+                  {
+                    "static": "ประเด็น a)"
+                  },
+                  {
+                    "inputId": "c4_2_q1_a",
+                    "placeholder": "ระบุกลยุทธ์หรือการกระทำเชิงพาณิชย์ประเด็นที่ 1 จากเหตุการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "cdoh_b",
+                "cells": [
+                  {
+                    "static": "ประเด็น b)"
+                  },
+                  {
+                    "inputId": "c4_2_q1_b",
+                    "placeholder": "ระบุกลยุทธ์หรือการกระทำเชิงพาณิชย์ประเด็นที่ 2 จากเหตุการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "cdoh_c",
+                "cells": [
+                  {
+                    "static": "ประเด็น c)"
+                  },
+                  {
+                    "inputId": "c4_2_q1_c",
+                    "placeholder": "ระบุกลยุทธ์หรือการกระทำเชิงพาณิชย์ประเด็นที่ 3 จากเหตุการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              },
+              {
+                "rowId": "cdoh_d",
+                "cells": [
+                  {
+                    "static": "ประเด็น d)"
+                  },
+                  {
+                    "inputId": "c4_2_q1_d",
+                    "placeholder": "ระบุกลยุทธ์หรือการกระทำเชิงพาณิชย์ประเด็นที่ 4 จากเหตุการณ์…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "กรอบ A4 กระชับ (1 คะแนน)"
+                  }
+                ]
+              }
+            ]
+          },
+          "conceptSummarySlide": {
+            "id": "cs-hs4-2-1",
+            "takeawayNumber": 4,
+            "badge": "ขั้น ⑤ Key Takeaway #4",
+            "studentBadge": "Key Takeaway #4",
+            "shortLabel": "⑤ Key Takeaway #4",
+            "studentShortLabel": "Key Takeaway #4",
+            "kicker": "Key Takeaway #4 · Commercial Determinants of Health",
+            "title": "กลยุทธ์ของภาคธุรกิจที่ส่งผลกระทบต่อสุขภาพ (CDoH Playbook)",
+            "enTitle": "Commercial Determinants of Health: Marketing, Lobbying, Non-Compliance & Public Discourse",
+            "sourceNote": "Gilmore et al. (2023, The Lancet) · Kickbusch et al. (2016)",
+            "coreTerm": "“ปัจจัยกำหนดสุขภาพเชิงพาณิชย์” (Commercial Determinants of Health: CDoH)",
+            "coreDefinitionLead": "คือระบบ แนวปฏิบัติ และกลยุทธ์ของภาคธุรกิจเอกชนที่ส่งผลต่อสุขภาพและความเป็นธรรมทางสุขภาพของประชากร",
+            "coreDefinitionQualifier": "ไม่ได้จำกัดเพียงการโฆษณาสินค้า แต่รวมถึงการล็อบบี้คัดค้านกฎหมาย การประวิงเวลาไม่ปฏิบัติตาม และการสร้างวาทกรรมชี้นำสังคม",
+            "coreDefinition": "คือระบบ แนวปฏิบัติ และกลยุทธ์ของภาคธุรกิจเอกชนที่ส่งผลต่อสุขภาพและความเป็นธรรมทางสุขภาพของประชากร ไม่ได้จำกัดเพียงการโฆษณาสินค้า แต่รวมถึงการล็อบบี้คัดค้านกฎหมาย การประวิงเวลาไม่ปฏิบัติตาม และการสร้างวาทกรรมชี้นำสังคม",
+            "dimensions": [
+              {
+                "num": "01",
+                "thTitle": "การตลาดและการจัดวางสินค้า ณ จุดขาย",
+                "enTitle": "Point-of-Sale Marketing & Display",
+                "definition": "ใช้พื้นที่หลังแคชเชียร์ระดับสายตาเป็นป้ายโฆษณาแฝง กระตุ้นความคุ้นชินและการตัดสินใจซื้อฉับพลัน",
+                "anchor": "กฤษฎีกาวินิจฉัยว่าการแสดงบุหรี่ให้เห็นสะดุดตา ณ จุดขายเข้าข่ายการโฆษณาที่ผิดกฎหมาย"
+              },
+              {
+                "num": "02",
+                "thTitle": "การแทรกแซงและร้องเรียนคัดค้านนโยบาย",
+                "enTitle": "Policy Interference & Lobbying",
+                "definition": "ร้องเรียนต่อองค์กรกำกับและนิติบัญญัติ อ้างสิทธิผู้บริโภคในการรับรู้ข้อมูลและเสรีภาพทางธุรกิจเพื่อเพิกถอนกฎหมาย",
+                "anchor": "กลยุทธ์มาตรฐานของบริษัทบุหรี่ข้ามชาติในการชะลอมาตรการควบคุมยาสูบ"
+              },
+              {
+                "num": "03",
+                "thTitle": "การเพิกเฉยประวิงเวลาไม่ปฏิบัติตาม",
+                "enTitle": "Regulatory Non-Compliance & Delay",
+                "definition": "ผู้ประกอบการค้าปลีกรายใหญ่เพิกเฉยต่อประกาศกระทรวงสาธารณสุข โดยอ้างช่องว่างทางธุรการว่ายังไม่ได้รับหนังสือแจ้ง",
+                "anchor": "ยืดเวลาการทำกำไรจากพื้นที่ขายหน้าร้านแม้มีแนวทางคุ้มครองสุขภาพประกาศแล้ว"
+              },
+              {
+                "num": "04",
+                "thTitle": "การจัดเวทีเสวนาสร้างวาทกรรมบิดเบือน",
+                "enTitle": "Shaping Public Discourse & Front Groups",
+                "definition": "ใช้สมาคมการค้าหรือกลุ่มแนวร่วมจัดสัมมนาคัดค้านกฎหมาย เพื่อสร้างกระแสกดดันและให้ข้อมูลเข้าข้างธุรกิจต่อสังคม",
+                "anchor": "บุคลากรสุขภาพต้องรู้เท่าทันกลยุทธ์ CDoH ทั้ง 4 มิติเพื่อสื่อสารความจริงเชิงประจักษ์ต่อสังคม"
+              }
+            ],
+            "caseBridgeLabel": "เชื่อมโยงโจทย์ HS4 กรณีที่ 2 · ข้อ 2.1",
+            "caseBridge": "จำแนกปฏิบัติการของบริษัทบุหรี่ ร้านสะดวกซื้อ และสมาคมผู้ค้ายาสูบในเหตุการณ์ออกเป็น 4 กลยุทธ์ CDoH ได้ครบถ้วน",
+            "docId": "HS4-CONCISE",
+            "docSec": "1.2",
+            "docLabel": "อ่านเพิ่มเติม HS4 (1.2)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs4-c2-fw-1",
+                "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
+                "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
+                "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
+                "shortLabel": "⑤ กรอบ CDoH & Nudge",
+                "studentShortLabel": "CDoH & Nudge (1/2)",
+                "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
+                "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
+                "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
+                "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
+                "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
+                "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
+                "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
+                "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs4-c2-kickbusch",
+                "kicker": "Key Takeaway · Kickbusch et al. (2016) CDoH Model (2/3)",
+                "badge": "ขั้น ⑥ กรอบต้นฉบับ CDoH — Kickbusch et al., 2016 (2/3)",
+                "studentBadge": "Key Takeaway · CDoH Channels (2/3)",
+                "shortLabel": "⑥ Kickbusch CDoH",
+                "studentShortLabel": "Kickbusch CDoH (2/3)",
+                "stageBtnLabel": "⑥ Kickbusch CDoH",
+                "studentStageBtnLabel": "🖼 Kickbusch CDoH",
+                "title": "กรอบแนวคิดปัจจัยกำหนดสุขภาพเชิงพาณิชย์: Drivers → 4 Channels → Outcomes (Kickbusch et al., 2016)",
+                "enTitle": "The Commercial Determinants of Health: Marketing, Supply Chain, Lobbying & Corporate Citizenship",
+                "sourceNote": "Kickbusch, Allen & Franz (2016), The Lancet Global Health 4(12), e895–e896",
+                "imageSrc": "assets/images/hs4_kickbusch_2016_cdoh.png?v=20261128nb5",
+                "imageAlt": "Kickbusch et al. 2016 Commercial Determinants of Health Drivers, 4 Channels, and Outcomes",
+                "caption": "แรงขับเคลื่อนทางเศรษฐกิจของบรรษัทส่งอิทธิพลผ่าน 4 ช่องทางหลัก ได้แก่ Marketing (โฆษณา ณ จุดขาย), Supply chain (เครือข่ายร้านค้าปลีกเพิกเฉย), Lobbying (ร้องเรียนเพิกถอนกฎหมาย) และ Corporate citizenship (จัดเสวนาชี้นำสังคม)",
+                "nextBtnLabel": "ผัง Ottawa Charter 5 ด้าน (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs4-c2-fw-2",
+                "kicker": "Key Takeaway · Ottawa Charter 5 Action Areas (3/3)",
+                "badge": "ขั้น ⑦ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (3/3)",
+                "studentBadge": "Key Takeaway · Ottawa Charter (2/2)",
+                "shortLabel": "⑥ Ottawa Charter",
+                "studentShortLabel": "Ottawa Charter (2/2)",
+                "stageBtnLabel": "⑥ Ottawa Charter",
+                "studentStageBtnLabel": "🖼 Ottawa Charter",
+                "title": "กฎบัตรออตตาวา ค.ศ. 1986: การใช้กฎหมายต้นน้ำขับเคลื่อน Create Supportive Environments ณ จุดขาย",
+                "enTitle": "Ottawa Charter: Removing Point-of-Sale Tobacco Cues to Create Supportive Environments",
+                "sourceNote": "WHO Ottawa Charter (1986) · RACM 303 Community Medicine",
+                "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Ottawa Charter 5 Action Areas and Health Determinants Mapping",
+                "caption": "การห้ามแสดงผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย มุ่งปรับสภาพแวดล้อมทางกายภาพและการค้ารอบตัวประชาชน (Create Supportive Environments) ให้ปราศจากสิ่งเร้ากระตุ้นการสูบบุหรี่",
+                "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs4-c2-fw-1",
+              "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
+              "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
+              "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
+              "shortLabel": "⑤ กรอบ CDoH & Nudge",
+              "studentShortLabel": "CDoH & Nudge (1/2)",
+              "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
+              "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
+              "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
+              "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
+              "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
+              "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
+              "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
+              "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
+              "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
+            }
+          }
+        },
+        {
+          "id": "q-hs4-2-2",
+          "label": "ประเด็นอภิปรายที่ 2.2 (2 คะแนน)",
+          "shortLabel": "ข้อ 2.2 · Nudge Theory (2 คะแนน)",
+          "title": "การวางผลิตภัณฑ์สุราและยาสูบหลังแคชเชียร์กับทฤษฎีสะกิด/ผลักดัน (Nudge Theory)",
+          "prompt": "การวางผลิตภัณฑ์สุรา ยาสูบ ที่ตำแหน่งด้านหลังแคชเชียร์ในร้านสะดวกซื้อ สอดคล้องกับ Nudge theory หรือไม่ จงอภิปราย (2 คะแนน)",
+          "worksheet": {
+            "type": "table",
+            "headers": [
+              "ความสอดคล้องกับ Nudge Theory (1 คะแนน)",
+              "คำอธิบายเหตุผลเชิงโครงสร้างทางเลือกและทิศทางผลกระทบต่อสุขภาพ (1 คะแนน)"
+            ],
+            "colWidths": [
+              "30%",
+              "70%"
+            ],
+            "rows": [
+              {
+                "rowId": "nudge_eval",
+                "cells": [
+                  {
+                    "inputId": "c4_2_q2_yn",
+                    "placeholder": "ระบุว่าสอดคล้องหรือไม่สอดคล้องกับ Nudge theory…",
+                    "compact": true,
+                    "maxWords": 20,
+                    "maxChars": 120,
+                    "maxLines": 2,
+                    "a4BoxLabel": "ระบุคำตอบ (1 คะแนน)"
+                  },
+                  {
+                    "inputId": "c4_2_q2_why",
+                    "placeholder": "อธิบายเหตุผลเรื่องสภาพแวดล้อมการตัดสินใจและระบุว่าเป็น positive หรือ negative nudge เพราะเหตุใด…",
+                    "compact": false,
+                    "maxWords": 60,
+                    "maxChars": 320,
+                    "maxLines": 4,
+                    "a4BoxLabel": "อธิบายเหตุผล (1 คะแนน)"
+                  }
+                ]
+              }
+            ]
+          },
+          "conceptSummarySlide": {
+            "id": "cs-hs4-2-2",
+            "takeawayNumber": 5,
+            "badge": "ขั้น ⑤ Key Takeaway #5",
+            "studentBadge": "Key Takeaway #5",
+            "shortLabel": "⑤ Key Takeaway #5",
+            "studentShortLabel": "Key Takeaway #5",
+            "kicker": "Key Takeaway #5 · Nudge Theory & Negative Nudge",
+            "title": "โครงสร้างทางเลือก (Choice Architecture) กับแรงสะกิดเชิงลบ (Negative / Dark Nudge)",
+            "enTitle": "System 1 Salience & Placement: Health-Promoting Nudge vs. Commercial Negative Nudge",
+            "sourceNote": "Thaler & Sunstein (2008) · Hollands et al. (2013) · Petticrew et al. (2020)",
+            "coreTerm": "“แรงสะกิดเชิงลบ” (Negative Nudge / Dark Nudge)",
+            "coreDefinitionLead": "คือการจัดสภาพแวดล้อมและโครงสร้างทางเลือกที่กระตุ้นระบบคิดอัตโนมัติ (System 1) โดยไม่บังคับและไม่เปลี่ยนราคา",
+            "coreDefinitionQualifier": "แต่บิดทิศทางไปเอื้อกำไรผู้ขายและชักจูงให้ผู้บริโภคตัดสินใจในทางที่ส่งผลเสียต่อสุขภาพของตนเอง",
+            "coreDefinition": "คือการจัดสภาพแวดล้อมและโครงสร้างทางเลือกที่กระตุ้นระบบคิดอัตโนมัติ (System 1) โดยไม่บังคับและไม่เปลี่ยนราคา แต่บิดทิศทางไปเอื้อกำไรผู้ขายและชักจูงให้ผู้บริโภคตัดสินใจในทางที่ส่งผลเสียต่อสุขภาพของตนเอง",
+            "dimensions": [
+              {
+                "num": "01",
+                "thTitle": "กลไก Placement & Salience ต่อ System 1",
+                "enTitle": "Eye-Level Checkout Visibility",
+                "definition": "จุดชำระเงินเป็นตำแหน่งที่ลูกค้าทุกคนต้องหยุดมอง การวางบุหรี่และสุราเด่นชัดจึงกระตุ้นความอยากอัตโนมัติทันที",
+                "anchor": "ทำงานผ่านกลไกการจัดสภาพแวดล้อมการตัดสินใจ (choice architecture) เช่นเดียวกับ Nudge"
+              },
+              {
+                "num": "02",
+                "thTitle": "ไม่บังคับห้ามและไม่เปลี่ยนแรงจูงใจราคา",
+                "enTitle": "Non-Coercive & Non-Price Mechanism",
+                "definition": "ต่างจากโปรโมชันลดแลกแจกแถม (ซื้อ 1 แถม 1 ไม่ใช่ nudge เพราะเปลี่ยนราคา) แต่ใช้เพียงตำแหน่งการมองเห็น",
+                "anchor": "เข้าเกณฑ์กลไกเชิงโครงสร้างทางเลือกของ Nudge theory ในทางพฤติกรรมศาสตร์"
+              },
+              {
+                "num": "03",
+                "thTitle": "ทิศทางตรงข้าม: Negative / Dark Nudge",
+                "enTitle": "Harm-Inducing vs. Welfare-Promoting",
+                "definition": "Nudge ต้นฉบับมุ่งส่งเสริมสวัสดิภาพผู้ตัดสินใจ แต่ผนังบุหรี่หลังแคชเชียร์ชักจูงให้เกิดพฤติกรรมทำลายสุขภาพ",
+                "anchor": "ในทางสาธารณสุขจึงเรียกว่า Negative nudge (หรือ Dark nudge ของภาคธุรกิจ)"
+              },
+              {
+                "num": "04",
+                "thTitle": "การแก้ด้วย Counter-Nudge / กฎหมาย",
+                "enTitle": "POS Display Ban as De-Nudging",
+                "definition": "เมื่อภาคธุรกิจใช้ Negative nudge อย่างหนัก ลำพังการสอนความรู้ไม่เพียงพอ รัฐจึงต้องออกกฎหมายเก็บมิดชิดพ้นสายตา",
+                "anchor": "ตัดวงจรสิ่งเร้าสายตาสำหรับเยาวชนและผู้ที่กำลังพยายามเลิกบุหรี่"
+              }
+            ],
+            "caseBridgeLabel": "เชื่อมโยงโจทย์ HS4 กรณีที่ 2 · ข้อ 2.2",
+            "caseBridge": "ระบุให้ชัดทั้งความสอดคล้องกับกลไก Nudge theory และการชี้ขาดว่าเป็น Negative nudge เพราะสร้างการตัดสินใจที่ส่งผลเสียต่อสุขภาพ",
+            "docId": "HS4-CONCISE",
+            "docSec": "3.2",
+            "docLabel": "อ่านเพิ่มเติม HS4 (3.2)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs4-c2-fw-1",
+                "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
+                "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
+                "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
+                "shortLabel": "⑤ กรอบ CDoH & Nudge",
+                "studentShortLabel": "CDoH & Nudge (1/2)",
+                "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
+                "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
+                "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
+                "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
+                "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
+                "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
+                "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
+                "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs4-c2-fw-1",
+              "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
+              "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
+              "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
+              "shortLabel": "⑤ กรอบ CDoH & Nudge",
+              "studentShortLabel": "CDoH & Nudge (1/2)",
+              "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
+              "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
+              "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
+              "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
+              "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
+              "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
+              "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
+              "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
+              "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
+            }
+          }
+        },
+        {
+          "id": "q-hs4-2-3",
+          "label": "ประเด็นอภิปรายที่ 2.3 (1 คะแนน)",
+          "shortLabel": "ข้อ 2.3 · Ottawa Charter (1 คะแนน)",
+          "title": "ความสอดคล้องของมาตรการห้ามแสดงผลิตภัณฑ์ยาสูบ ณ จุดขาย กับกลยุทธ์การสร้างเสริมสุขภาพ",
+          "prompt": "การห้ามตั้งโชว์ หรือ แสดง ผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย สอดคล้องกับกลยุทธ์สร้างเสริมสุขภาพข้อใด (1 คะแนน)",
+          "worksheet": {
+            "type": "table",
+            "headers": [
+              "กลยุทธ์การสร้างเสริมสุขภาพตามกฎบัตรออตตาวา (1 คะแนน)",
+              "เหตุผลความสอดคล้องโดยสังเขป"
+            ],
+            "colWidths": [
+              "42%",
+              "58%"
+            ],
+            "rows": [
+              {
+                "rowId": "ottawa_pos",
+                "cells": [
+                  {
+                    "inputId": "c4_2_q3_act",
+                    "placeholder": "ระบุชื่อกลยุทธ์จาก 5 Action Areas ของ Ottawa Charter…",
+                    "compact": true,
+                    "maxWords": 20,
+                    "maxChars": 120,
+                    "maxLines": 2,
+                    "a4BoxLabel": "ระบุกลยุทธ์ (1 คะแนน)"
+                  },
+                  {
+                    "inputId": "c4_2_q3_why",
+                    "placeholder": "อธิบายสั้น ๆ ว่าช่วยปรับสภาพแวดล้อมต่อผู้บริโภคและเยาวชนอย่างไร…",
+                    "compact": false,
+                    "maxWords": 45,
+                    "maxChars": 240,
+                    "maxLines": 3,
+                    "a4BoxLabel": "เหตุผลประกอบ"
+                  }
+                ]
+              }
+            ]
+          },
+          "conceptSummarySlide": {
+            "id": "cs-hs4-2-3",
+            "takeawayNumber": 6,
+            "badge": "ขั้น ⑤ Key Takeaway #6",
+            "studentBadge": "Key Takeaway #6",
+            "shortLabel": "⑤ Key Takeaway #6",
+            "studentShortLabel": "Key Takeaway #6",
+            "kicker": "Key Takeaway #6 · Ottawa Charter Action Area",
+            "title": "การห้ามแสดงบุหรี่ ณ จุดขาย = การสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ (Create Supportive Environments)",
+            "enTitle": "Ottawa Charter: Creating Supportive Retail Environments Free from Tobacco Cues",
+            "sourceNote": "WHO Ottawa Charter for Health Promotion (1986)",
+            "coreTerm": "“การสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ” (Create Supportive Environments)",
+            "coreDefinitionLead": "คือการจัดสภาพแวดล้อมทางกายภาพ สังคม เศรษฐกิจ และการค้าในชีวิตประจำวันให้ปลอดภัยและส่งเสริมสุขภาพ",
+            "coreDefinitionQualifier": "โดยขจัดสิ่งเร้าเชิงพาณิชย์ที่ชักจูงพฤติกรรมเสี่ยง ทำให้ทางเลือกที่ดีต่อสุขภาพเป็นทางเลือกที่ทำได้ง่ายขึ้น",
+            "coreDefinition": "คือการจัดสภาพแวดล้อมทางกายภาพ สังคม เศรษฐกิจ และการค้าในชีวิตประจำวันให้ปลอดภัยและส่งเสริมสุขภาพ โดยขจัดสิ่งเร้าเชิงพาณิชย์ที่ชักจูงพฤติกรรมเสี่ยง ทำให้ทางเลือกที่ดีต่อสุขภาพเป็นทางเลือกที่ทำได้ง่ายขึ้น",
+            "dimensions": [
+              {
+                "num": "01",
+                "thTitle": "ปรับสภาพแวดล้อมกายภาพ ณ จุดขาย",
+                "enTitle": "Smoke-Cue-Free Retail Environment",
+                "definition": "เปลี่ยนร้านสะดวกซื้อในชุมชนจากพื้นที่โฆษณาบุหรี่แฝง ให้เป็นพื้นที่ปลอดภัยไร้สิ่งเร้าสายตากระตุ้นการสูบ",
+                "anchor": "ตรงกับหัวใจของ Create Supportive Environments อย่างแม่นยำ"
+              },
+              {
+                "num": "02",
+                "thTitle": "คุ้มครองเยาวชนและผู้กำลังเลิกบุหรี่",
+                "enTitle": "Protecting Youth & Relapse Prevention",
+                "definition": "ลดการรับรู้ว่าบุหรี่เป็นสินค้าปกติทั่วไปในสายตาเด็กและเยาวชน และลดตัวกระตุ้นอาการอยากบุหรี่ซ้ำในผู้พยายามเลิก",
+                "anchor": "Make the healthy choice the easy choice ในวิถีชีวิตประจำวัน"
+              },
+              {
+                "num": "03",
+                "thTitle": "เชื่อมโยงต้นน้ำ Build Healthy Public Policy",
+                "enTitle": "Policy-to-Environment Synergy",
+                "definition": "อาศัยประกาศกระทรวงสาธารณสุขและคำวินิจฉัยกฤษฎีกาเป็นเครื่องมือกฎหมายต้นน้ำเพื่อบังคับปรับสิ่งแวดล้อมปลายทาง",
+                "anchor": "สะท้อนการทำงานร่วมกันของวงกลมนอกสุดและปีกปฏิบัติการของกฎบัตรออตตาวา"
+              },
+              {
+                "num": "04",
+                "thTitle": "บทบาทบุคลากรสุขภาพ: Advocate & Mediate",
+                "enTitle": "Countering Commercial Opposition",
+                "definition": "ใช้หลักฐานวิชาการชี้แนะผลักดัน (Advocate) และประสานภาคส่วนคุ้มครองผู้บริโภคท่ามกลางแรงต้านของกลุ่มทุนยาสูบ",
+                "anchor": "เชื่อมโยง 3 กลยุทธ์พื้นฐาน (Enable · Mediate · Advocate) สู่การปฏิบัติจริง"
+              }
+            ],
+            "caseBridgeLabel": "เชื่อมโยงโจทย์ HS4 กรณีที่ 2 · ข้อ 2.3",
+            "caseBridge": "การห้ามตั้งโชว์หรือแสดงผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย มุ่งปรับสภาพแวดล้อมจุดขายโดยตรง จึงสอดคล้องกับ Create Supportive Environments",
+            "docId": "HS4-CONCISE",
+            "docSec": "1.2",
+            "docLabel": "อ่านเพิ่มเติม HS4 (1.2)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs4-c2-fw-2",
+                "kicker": "Key Takeaway · Ottawa Charter 5 Action Areas (3/3)",
+                "badge": "ขั้น ⑦ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (3/3)",
+                "studentBadge": "Key Takeaway · Ottawa Charter (2/2)",
+                "shortLabel": "⑥ Ottawa Charter",
+                "studentShortLabel": "Ottawa Charter (2/2)",
+                "stageBtnLabel": "⑥ Ottawa Charter",
+                "studentStageBtnLabel": "🖼 Ottawa Charter",
+                "title": "กฎบัตรออตตาวา ค.ศ. 1986: การใช้กฎหมายต้นน้ำขับเคลื่อน Create Supportive Environments ณ จุดขาย",
+                "enTitle": "Ottawa Charter: Removing Point-of-Sale Tobacco Cues to Create Supportive Environments",
+                "sourceNote": "WHO Ottawa Charter (1986) · RACM 303 Community Medicine",
+                "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Ottawa Charter 5 Action Areas and Health Determinants Mapping",
+                "caption": "การห้ามแสดงผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย มุ่งปรับสภาพแวดล้อมทางกายภาพและการค้ารอบตัวประชาชน (Create Supportive Environments) ให้ปราศจากสิ่งเร้ากระตุ้นการสูบบุหรี่",
+                "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs4-c2-fw-1",
+                "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
+                "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
+                "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
+                "shortLabel": "⑤ กรอบ CDoH & Nudge",
+                "studentShortLabel": "CDoH & Nudge (1/2)",
+                "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
+                "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
+                "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
+                "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
+                "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
+                "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
+                "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
+                "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
+                "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs4-c2-fw-2",
+              "kicker": "Key Takeaway · Ottawa Charter 5 Action Areas (3/3)",
+              "badge": "ขั้น ⑦ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (3/3)",
+              "studentBadge": "Key Takeaway · Ottawa Charter (2/2)",
+              "shortLabel": "⑥ Ottawa Charter",
+              "studentShortLabel": "Ottawa Charter (2/2)",
+              "stageBtnLabel": "⑥ Ottawa Charter",
+              "studentStageBtnLabel": "🖼 Ottawa Charter",
+              "title": "กฎบัตรออตตาวา ค.ศ. 1986: การใช้กฎหมายต้นน้ำขับเคลื่อน Create Supportive Environments ณ จุดขาย",
+              "enTitle": "Ottawa Charter: Removing Point-of-Sale Tobacco Cues to Create Supportive Environments",
+              "sourceNote": "WHO Ottawa Charter (1986) · RACM 303 Community Medicine",
+              "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb5",
+              "imageAlt": "Ottawa Charter 5 Action Areas and Health Determinants Mapping",
+              "caption": "การห้ามแสดงผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย มุ่งปรับสภาพแวดล้อมทางกายภาพและการค้ารอบตัวประชาชน (Create Supportive Environments) ให้ปราศจากสิ่งเร้ากระตุ้นการสูบบุหรี่",
+              "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "case-7",
