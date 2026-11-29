@@ -1451,7 +1451,7 @@ window.RACM_HS_DISCUSSION_KEY = {
         "ref": "HS5 หัวข้อที่ 1.2 และ 4.1–4.2 · Essential Frameworks: PHC Components Wheel (Astana 2018) & PHC Theory of Change — 14 Levers (WHO & UNICEF 2020)",
         "insights": [
           "หัวใจสำคัญที่สุดของบทเรียน HS5 (ดู Essential Framework แผ่นที่ 1 — PHC Components): โจทย์ข้อ 1.1 ถามระดับ ‘Primary Care (บริการด่านแรกรายบุคคล 5 คุณลักษณะ)’ ส่วนข้อ 1.2 ขยายสู่ระดับ ‘Primary Health Care (ยุทธศาสตร์ทั้งสังคม 3 องค์ประกอบของ Astana: Integrated health services + Multisectoral policy & action + Empowered people & communities)’",
-          "เชื่อมโยง Essential Framework แผ่นที่ 2 (Figure 2. PHC Theory of Change — WHO & UNICEF 2020): ชี้ให้เห็นว่าทั้ง 3 องค์ประกอบของ PHC Approach ต้องขับเคลื่อนผ่าน Strategic Levers (ข้อ 1–4 เช่น ความมุ่งมั่นเชิงนโยบาย การมีส่วนร่วมของชุมชนและภาคี) และ Operational Levers (ข้อ 5–14 เช่น รูปแบบการจัดบริการ [Models of care] ที่ยืดหยุ่นแบบ Mobile Clinic & Medical Respite Care) จึงจะเกิดผลลัพธ์ด้าน Access, Participation และ Determinants of Health มุ่งสู่ UHC และ SDG 3 บนฐาน Effectiveness, Efficiency, Equity"
+          "เชื่อมโยง Essential Framework แผ่นที่ 2 (PHC Theory of Change — WHO & UNICEF 2020): ชี้ให้เห็นว่าทั้ง 3 องค์ประกอบของ PHC Approach ต้องขับเคลื่อนผ่าน Strategic Levers (ข้อ 1–4 เช่น ความมุ่งมั่นเชิงนโยบาย การมีส่วนร่วมของชุมชนและภาคี) และ Operational Levers (ข้อ 5–14 เช่น รูปแบบการจัดบริการ [Models of care] ที่ยืดหยุ่นแบบ Mobile Clinic & Medical Respite Care) จึงจะเกิดผลลัพธ์ด้าน Access, Participation และ Determinants of Health มุ่งสู่ UHC และ SDG 3 บนฐาน Effectiveness, Efficiency, Equity"
         ]
       },
       "conceptLinks": [
