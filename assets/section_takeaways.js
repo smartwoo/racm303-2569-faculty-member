@@ -915,16 +915,16 @@
       ],
     },
     "HS3:4": {
-      secLabelTH: "หมวดที่ 4 · ประสิทธิภาพของระบบบริการ (Technical · Productive · Allocative Efficiency)",
-      secLabelEN: "Section 4 · Technical, Productive & Allocative Efficiency and HTA",
-      titleTH: "แยกประสิทธิภาพเชิงเทคนิค การผลิต และการจัดสรรทรัพยากร (Allocative Efficiency) ภายใต้ต้นทุนค่าเสียโอกาส",
-      titleEN: "Distinguishing Technical, Productive, and Allocative Efficiency Under Opportunity Cost",
+      secLabelTH: "หมวดที่ 4 · ประสิทธิภาพของระบบบริการ (Technical & Allocative Efficiency)",
+      secLabelEN: "Section 4 · Technical & Allocative Efficiency and HTA",
+      titleTH: "แยกประสิทธิภาพเชิงเทคนิค (Technical) และประสิทธิภาพในการจัดสรรทรัพยากร (Allocative) ภายใต้ต้นทุนค่าเสียโอกาส",
+      titleEN: "Distinguishing Technical and Allocative Efficiency Under Opportunity Cost",
       summaryTH: "ประสิทธิภาพไม่ใช่การตัดงบให้ถูกที่สุด แต่คือการจัดสรรชุดบริการและระดับหน่วยบริการให้สร้างคุณค่าสุขภาพและสวัสดิการสังคมรวมสูงสุดโดยไม่เกิดความสูญเปล่าแยกส่วน",
       summaryEN: "Efficiency is never blind cost-cutting; it eliminates fragmentation and waste so scarce resources generate maximum total health and social value.",
       bullets: [
         {
-          th: "<strong>แยก `Allocative Efficiency` ออกจาก `Technical` และ `Productive Efficiency` ให้ขาด:</strong> <strong>`Allocative efficiency` (ประสิทธิภาพการจัดสรรทรัพยากร)</strong> คือการจัดสรรงบประมาณ ชุดสิทธิประโยชน์ และระดับหน่วยบริการให้เกิดผลลัพธ์สุขภาพและสวัสดิการรวมสูงสุด (รวมต้นทุนเวลาและค่าเดินทางของครัวเรือน) · ส่วน <strong>`Technical efficiency`</strong> คือการลดความสูญเปล่าในกระบวนการ (เช่น เชื่อมเวชระเบียนอิเล็กทรอนิกส์ลดตรวจซ้ำ) และ <strong>`Productive efficiency`</strong> คือการผสมผสานทักษะบุคลากรอย่างเหมาะสม",
-          en: "<strong>Separate Allocative from Technical & Productive Efficiency:</strong> Allocative efficiency designs the right mix of benefits and care levels to maximize overall health and household welfare; Technical efficiency eliminates operational waste (e.g., interoperable EHRs); Productive efficiency optimizes skill mix.",
+          th: "<strong>แยก `Allocative Efficiency` ออกจาก `Technical Efficiency` ให้ชัดเจนตามกรอบ 2 วิธีหลัก:</strong> <strong>`Technical efficiency` (ประสิทธิภาพเชิงเทคนิค)</strong> คือการคิดค้นนวัตกรรม ปรับปรุงกระบวนการทำงาน/เทคโนโลยี และลดความสูญเปล่าซ้ำซ้อน (เช่น เชื่อมเวชระเบียนอิเล็กทรอนิกส์ลดตรวจซ้ำ) · ส่วน <strong>`Allocative efficiency` (ประสิทธิภาพในการจัดสรรทรัพยากร)</strong> คือการจัดสรรทรัพยากรเดิมไปยังหน่วยงานย่อยที่มีประสิทธิภาพสูงสุดในการทำงานเรื่องนั้น ๆ (เช่น จัดระบบงานใหม่ใน รพ. ให้ฝ่ายบริหารทำงานธุรการแทนแพทย์พยาบาล) รวมถึงการจัดสรรชุดสิทธิประโยชน์และงบประมาณให้เกิดอรรถประโยชน์รวมสูงสุด",
+          en: "<strong>Distinguish Technical vs. Allocative Efficiency:</strong> Technical efficiency innovates clinical workflows/technology and eliminates operational waste (e.g., interoperable EHRs); Allocative efficiency allocates resources to the sub-units and benefit programs that generate maximum overall health utility.",
         },
         {
           th: "<strong>สัญญาณความบกพร่องของ `Allocative Efficiency` และต้นทุนค่าเสียโอกาส (`Opportunity Cost`):</strong> เกิดขึ้นเมื่อนโยบายออกแบบสิทธิประโยชน์แบบแยกส่วนเฉพาะโรคเดี่ยว (`Disease-specific silo`) โดยไม่ครอบคลุมโรคร่วมเรื้อรัง (`Comorbidities`) ทำให้ผู้ป่วยต้องตระเวนรับบริการหลายโรงพยาบาล เสียค่าเดินทาง เวลา และรายได้ หรือเมื่อเคสไม่ซับซ้อนไหลไปแออัดในโรงพยาบาลตติยภูมิ",
@@ -944,8 +944,8 @@
           target: "HS6:4",
           labelTH: "HS6 · หมวด 4 (วิธีจ่ายค่าบริการสร้างประสิทธิภาพ)",
           labelEN: "HS6 · Sec 4 (Provider Payment & Efficiency)",
-          whyTH: "การจ่ายแบบเหมาจ่ายรายหัวและ DRGs จูงใจให้หน่วยบริการยกระดับประสิทธิภาพเชิงเทคนิคและการผลิต",
-          whyEN: "Capitation and DRG payments incentivize hospitals to improve technical and productive efficiency.",
+          whyTH: "การจ่ายแบบเหมาจ่ายรายหัวและ DRGs จูงใจให้หน่วยบริการลดความสูญเปล่าและยกระดับประสิทธิภาพเชิงเทคนิคควบคู่การจัดสรรทรัพยากรภายใน",
+          whyEN: "Capitation and DRG payments incentivize hospitals to improve technical and allocative efficiency.",
         },
         {
           target: "HS6:5",
@@ -957,7 +957,7 @@
       ],
       keywords: [
         { th: "ประสิทธิภาพการจัดสรรทรัพยากร", en: "Allocative Efficiency" },
-        { th: "ประสิทธิภาพเชิงเทคนิคและการผลิต", en: "Technical & Productive Efficiency" },
+        { th: "ประสิทธิภาพเชิงเทคนิค", en: "Technical Efficiency" },
         { th: "ต้นทุนค่าเสียโอกาสและปัญหาแยกส่วนโรค", en: "Opportunity Cost & Disease Silos" },
         { th: "การประเมินเทคโนโลยีด้านสุขภาพ", en: "Health Technology Assessment (HTA)" },
       ],

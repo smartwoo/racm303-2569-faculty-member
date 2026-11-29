@@ -70,7 +70,7 @@
           titleTH: "โจทย์หลัก 3 ข้อ: What (Allocative) · How (Technical) · For Whom (Equity)",
           titleEN: "Three Core Questions: Allocative, Technical & Equity",
           noteTH:
-            "ชี้ความเชื่อมโยงตรงกับ HS3 หมวด 4: 'ผลิตบริการอะไร' คือ Allocative efficiency, 'ผลิตอย่างไรให้ไม่สูญเปล่า' คือ Technical/Productive efficiency และ 'ผลิตเพื่อใคร' คือ Equity",
+            "ชี้ความเชื่อมโยงตรงกับ HS3 หมวด 4: 'ผลิตบริการอะไร' คือ Allocative efficiency, 'ผลิตอย่างไรให้ไม่สูญเปล่า' คือ Technical efficiency และ 'ผลิตเพื่อใคร' คือ Equity",
         },
         {
           id: "he01-why",
