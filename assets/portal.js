@@ -16125,7 +16125,7 @@
 
     const sfExtMeta = detectSlideExtMeta(slideRec);
     const isBuiltInInteractiveDeck = Boolean(
-      slideRec && (slideRec.isBuiltInOrientation || slideRec.isBuiltInSt1Deck || slideRec.isBuiltInPanelDeck)
+      slideRec && (slideRec.isBuiltInOrientation || slideRec.isBuiltInSt1Deck || slideRec.isBuiltInHs2Deck || slideRec.isBuiltInPanelDeck)
     );
     const isDirectDl =
       !isBuiltInInteractiveDeck &&
@@ -16146,7 +16146,7 @@
       openSlBtn.type = "button";
       openSlBtn.addEventListener("click", () => openSessionSlide(sess.id, isDirectDl));
       heroActions.appendChild(openSlBtn);
-      if (slideRec.isBuiltInPanelDeck && slideRec.pptxHref) {
+      if ((slideRec.isBuiltInPanelDeck || slideRec.isBuiltInHs2Deck) && slideRec.pptxHref) {
         const dlPptxBtn = make("a", "⬇ ดาวน์โหลด .pptx", "tv-hero-btn is-glass");
         dlPptxBtn.href = slideRec.pptxHref;
         dlPptxBtn.setAttribute("download", slideRec.pptxHref.split("/").pop().split("?")[0]);
@@ -16284,6 +16284,22 @@
         const sPdf = make("a", "⬇ Slide ST1 (PDF)", "btn sm pdf-red");
         sPdf.href = "exports/pdf/RACM303_2569_ST1_Slides.pdf";
         sPdf.setAttribute("download", "RACM303_2569_ST1_Slides.pdf");
+        docBtnRow.appendChild(sPdf);
+      } else if (sess.code === "HS2") {
+        const bs = make("button", "🖥️ ④ เปิด Slide HS2 (28 สไลด์ Interactive · 16:9)", "btn sm slide-ready-btn");
+        bs.type = "button";
+        bs.addEventListener("click", () => {
+          if (window.RACM_HS2_DECK) window.RACM_HS2_DECK.open(0);
+          else openSessionSlide("w2-d1-hs2-lec", false);
+        });
+        docBtnRow.appendChild(bs);
+        const sPptx = make("a", "⬇ Slide HS2 (.pptx)", "btn sm");
+        sPptx.href = "exports/pptx/RACM303_2569_HS2_Slides.pptx";
+        sPptx.setAttribute("download", "RACM303_2569_HS2_Slides.pptx");
+        docBtnRow.appendChild(sPptx);
+        const sPdf = make("a", "⬇ Slide HS2 (PDF)", "btn sm pdf-red");
+        sPdf.href = "exports/pdf/RACM303_2569_HS2_Slides.pdf";
+        sPdf.setAttribute("download", "RACM303_2569_HS2_Slides.pdf");
         docBtnRow.appendChild(sPdf);
       }
       docShelf.appendChild(docBtnRow);
@@ -18201,11 +18217,15 @@
 
     const heroActions = make("div", null, "tv-hero-actions");
     if (sInfo.uploaded) {
-      const isDirectDlOnly = sInfo.extKind === "pptx" || sInfo.extKind === "key" || sInfo.extKind === "docx";
+      const isBuiltInInteractive = Boolean(rec && (rec.isBuiltInHs2Deck || rec.isBuiltInSt1Deck || rec.isBuiltInOrientation));
+      const isDirectDlOnly =
+        !isBuiltInInteractive && (sInfo.extKind === "pptx" || sInfo.extKind === "key" || sInfo.extKind === "docx");
       const btnOpenSlide = make(
         "button",
         isDirectDlOnly
           ? `⬇ ดาวน์โหลด Slide .${sInfo.extBadge} (${curMod.code})`
+          : isBuiltInInteractive
+          ? `🖥️ เปิด Slide Interactive 16:9 (${curMod.code} · ${sInfo.extBadge})`
           : `📊 เปิดดู Slide (${curMod.code})`,
         "tv-hero-btn is-primary"
       );
@@ -18213,7 +18233,21 @@
       btnOpenSlide.addEventListener("click", () => openSessionSlide(sInfo.sessionId, isDirectDlOnly));
       heroActions.appendChild(btnOpenSlide);
 
-      if (sInfo.extKind === "pdf" && rec && !rec.externalUrl) {
+      if (isBuiltInInteractive && rec && rec.pptxHref) {
+        const aPptx = make("a", `⬇ ดาวน์โหลดไฟล์ .PPTX`, "tv-hero-btn is-glass");
+        aPptx.href = rec.pptxHref;
+        aPptx.setAttribute("download", rec.pptxHref.split("/").pop().split("?")[0]);
+        aPptx.style.textDecoration = "none";
+        heroActions.appendChild(aPptx);
+      }
+
+      if (isBuiltInInteractive && rec && rec.pdfHref) {
+        const aPdf = make("a", `⬇ ดาวน์โหลดไฟล์ .PDF`, "tv-hero-btn is-glass");
+        aPdf.href = rec.pdfHref;
+        aPdf.setAttribute("download", rec.pdfHref.split("/").pop().split("?")[0]);
+        aPdf.style.textDecoration = "none";
+        heroActions.appendChild(aPdf);
+      } else if (sInfo.extKind === "pdf" && rec && !rec.externalUrl) {
         const btnDlPdf = make("button", `⬇ ดาวน์โหลดไฟล์ .PDF`, "tv-hero-btn is-glass");
         btnDlPdf.type = "button";
         btnDlPdf.addEventListener("click", () => openSessionSlide(sInfo.sessionId, true));
@@ -18489,12 +18523,20 @@
       stage.appendChild(upCard);
     }
 
-    // Inline Embedded PDF Viewer when a PDF Slide has been uploaded (visible on BOTH Student & Faculty portals)
-    if (sInfo.uploaded && sInfo.extKind === "pdf" && rec && !rec.externalUrl) {
+    // Inline Embedded PDF Viewer when a PDF Slide has been uploaded or built-in PDF exists (visible on BOTH Student & Faculty portals)
+    if (sInfo.uploaded && (sInfo.extKind === "pdf" || (rec && rec.isBuiltInHs2Deck && rec.pdfHref)) && rec && !rec.externalUrl) {
       const pdfCard = make("section", null, "hs-inline-pdf-preview-card");
       const pdfHead = make("div", null, "hs-inline-pdf-head");
       pdfHead.appendChild(make("strong", `📄 ตัวอย่างสไลด์บรรยาย ${curMod.code}: ${rec.fileName}`));
       const pdfActs = make("div", null, "header-actions");
+      if (rec.isBuiltInHs2Deck) {
+        const launchDeckBtn = make("button", "🖥️ เปิดโหมด Interactive 16:9 (Clicker + Live Quiz)", "btn sm primary");
+        launchDeckBtn.type = "button";
+        launchDeckBtn.addEventListener("click", () => {
+          if (window.RACM_HS2_DECK) window.RACM_HS2_DECK.open(0);
+        });
+        pdfActs.appendChild(launchDeckBtn);
+      }
       const fsPdfBtn = make("button", "📺 ฉายสไลด์เต็มจอ", "btn sm ppt-launch-fs-btn");
       fsPdfBtn.type = "button";
       fsPdfBtn.title = "ฉายสไลด์อาจารย์เต็มหน้าจอโดยตัดแถบหัวข้อและปุ่มเปิดหน้าต่างใหม่ออก (กด Esc เพื่อออก)";
@@ -38033,7 +38075,10 @@
       return { extKind: "pptx", extBadge: "20 SLIDES", icoCls: "is-pptx", icoTxt: "P" };
     }
     if (rec.isBuiltInSt1Deck) {
-      return { extKind: "pptx", extBadge: "16 SLIDES", icoCls: "is-pptx", icoTxt: "P" };
+      return { extKind: "pptx", extBadge: "54 SLIDES", icoCls: "is-pptx", icoTxt: "P" };
+    }
+    if (rec.isBuiltInHs2Deck) {
+      return { extKind: "pptx", extBadge: "28 SLIDES", icoCls: "is-pptx", icoTxt: "P" };
     }
     if (rec.isBuiltInPanelDeck) {
       return { extKind: "pptx", extBadge: rec.slideCountBadge || "SCREENSAVER", icoCls: "is-pptx", icoTxt: "🎬" };
@@ -38164,6 +38209,17 @@
         pptxHref: "exports/pptx/RACM303_2569_ST1_Slides.pptx",
         pdfHref: "exports/pdf/RACM303_2569_ST1_Slides.pdf",
         uploadedBy: "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์ · ผศ. นพ.บวรศม ลีระพันธ์",
+        uploadedAt: "ประจำรายวิชา 2569"
+      };
+    }
+    if (sessionId === "w2-d1-hs2-lec" || sessionId === "hs-hs2-lec") {
+      return {
+        sessionId: "w2-d1-hs2-lec",
+        isBuiltInHs2Deck: true,
+        fileName: "Slide HS2: Structure of Health Systems & Models of Care (28 สไลด์ Interactive · 16:9)",
+        pptxHref: "exports/pptx/RACM303_2569_HS2_Slides.pptx",
+        pdfHref: "exports/pdf/RACM303_2569_HS2_Slides.pdf",
+        uploadedBy: "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",
         uploadedAt: "ประจำรายวิชา 2569"
       };
     }
@@ -38409,6 +38465,22 @@
         const a = document.createElement("a");
         a.href = href;
         a.download = href.split("/").pop() || "RACM303_2569_ST1_Slides.pptx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      return;
+    }
+    if (rec.isBuiltInHs2Deck) {
+      if (!forceDownload && window.RACM_HS2_DECK) {
+        window.RACM_HS2_DECK.open(0);
+        return;
+      }
+      const href = rec.pptxHref || rec.pdfHref;
+      if (href) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = href.split("/").pop().split("?")[0] || "RACM303_2569_HS2_Slides.pptx";
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -47834,7 +47906,9 @@
     openFacultyPrintoutHub: () => openFacultyPrintoutHub(),
     openOrientationDeck: (idx, opts) => window.RACM_ORIENTATION_DECK && window.RACM_ORIENTATION_DECK.open(idx, opts),
     openSt1Deck: (idx, opts) => window.RACM_ST1_DECK && window.RACM_ST1_DECK.open(idx, opts),
+    openHs2Deck: (idx, opts) => window.RACM_HS2_DECK && window.RACM_HS2_DECK.open(idx, opts),
     openSpssDeck: (idx, opts) => window.RACM_SPSS_DECK && window.RACM_SPSS_DECK.open(idx, opts),
+    openSelfQuizForModule: (mod, sub) => openSelfQuizForModule(mod, sub),
     openPanelDeck: (id, idx, opts) => window.RACM_PANEL_DECK && window.RACM_PANEL_DECK.open(id, idx, opts),
     mountSlideFieldworkSiteStage: (hostEl, siteId, opts) => mountSlideFieldworkSiteStage(hostEl, siteId, opts),
     openHsDiscussion,
