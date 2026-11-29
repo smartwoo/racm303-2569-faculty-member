@@ -745,11 +745,59 @@
 | ทางเลือก 5 | <u>*Motivation (แรงจูงใจ) / M-Au: Automatic Motivation*</u><br>*(0.5 คะแนน)* | <u>*การที่รัฐและเอกชนหนุนเสริมกลุ่มอย่างจริงจัง ไม่ปล่อยให้สู้โดดเดี่ยว เติมเต็มความรู้สึก ‘มั่นคงทางจิตใจ’*</u><br>*(0.5 คะแนน)* | <u>*คลายความกลัวขาดทุนและความท้อแท้ทางอารมณ์ สร้างความอุ่นใจและแรงขับทางบวกในการก้าวออกจากความเสี่ยงเดิม*</u><br>*(1 คะแนน)* |
 | รวมวิธีคิดคะแนนข้อ 2 (ตรวจให้คะแนนสูงสุด 3 ประเด็นที่สอดคล้อง × ประเด็นละ 2 คะแนน) | *(ต่อเนื่องจากแถวบน)* | คะแนนสุทธิรวมข้อ 2: <u>*2 × 3 = 6*</u> *(6 คะแนนสุทธิ)* | *(ต่อเนื่องจากแถวบน)* |
 
-![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ก): ตัวแบบระบบพฤติกรรม COM-B (Capability · Opportunity · Motivation → Behaviour) และวงล้อการปรับเปลี่ยนพฤติกรรม 3 ชั้น (Michie et al., 2011)](../assets/images/hs4_orig_06_bcw_comb.png)
-*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ก): ตัวแบบระบบพฤติกรรม COM-B (Capability · Opportunity · Motivation → Behaviour) และวงล้อการปรับเปลี่ยนพฤติกรรม 3 ชั้น (Michie et al., 2011)*
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ก): ภาพสังเคราะห์รวมกระบวนการ 3 ระยะ 8 ขั้นตอน เมทริกซ์มาตรการ–นโยบาย และกลไก BCTs → TDF → COM → B (Michie, Atkins & West (2014) · Cane et al. (2012) · Michie et al. (2011, 2013))](../assets/images/hs4_fig06_comb_nanobanana.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ก): ภาพสังเคราะห์รวมกระบวนการ 3 ระยะ 8 ขั้นตอน เมทริกซ์มาตรการ–นโยบาย และกลไก BCTs → TDF → COM → B (Michie, Atkins & West (2014) · Cane et al. (2012) · Michie et al. (2011, 2013))*
 
-![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ข): กระบวนการออกแบบมาตรการ 3 ระยะ 8 ขั้นตอน เมทริกซ์ความเชื่อมโยง COM-B สู่หน้าที่มาตรการ 9 ด้านและนโยบายสนับสนุน 7 ประเภท และกลไกการออกฤทธิ์ BCTs → TDF → COM → Behaviour (B) (Michie, Atkins & West, 2014; Cane et al., 2012)](../assets/images/hs4_fig06_comb_nanobanana.png)
-*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ข): กระบวนการออกแบบมาตรการ 3 ระยะ 8 ขั้นตอน เมทริกซ์ความเชื่อมโยง COM-B สู่หน้าที่มาตรการ 9 ด้านและนโยบายสนับสนุน 7 ประเภท และกลไกการออกฤทธิ์ BCTs → TDF → COM → Behaviour (B) (Michie, Atkins & West, 2014; Cane et al., 2012)*
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ข): ระบบพฤติกรรม COM-B และวงล้อการปรับเปลี่ยนพฤติกรรม 3 ชั้น (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)](../assets/images/hs4_orig_06_bcw_comb.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ข): ระบบพฤติกรรม COM-B และวงล้อการปรับเปลี่ยนพฤติกรรม 3 ชั้น (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ค): นิยามและตัวอย่างขององค์ประกอบย่อยทั้ง 6 ด้านในแบบจำลองพฤติกรรม COM-B (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_comb_components_examples.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ค): นิยามและตัวอย่างขององค์ประกอบย่อยทั้ง 6 ด้านในแบบจำลองพฤติกรรม COM-B (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ง): แบบประเมินตนเองเพื่อค้นหาปัจจัยที่ต้องปรับเปลี่ยนตามกรอบ COM-B (COM-B-Qv1: ข้อ 1–23) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_comb_self_eval_questionnaire.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ง): แบบประเมินตนเองเพื่อค้นหาปัจจัยที่ต้องปรับเปลี่ยนตามกรอบ COM-B (COM-B-Qv1: ข้อ 1–23) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (จ): แบบฟอร์มบันทึกการวินิจฉัยพฤติกรรมระดับบุคคล กลุ่ม หรือประชากร (COM-B-D: ข้อ 1–23) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_comb_behavioural_diagnosis_form.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (จ): แบบฟอร์มบันทึกการวินิจฉัยพฤติกรรมระดับบุคคล กลุ่ม หรือประชากร (COM-B-D: ข้อ 1–23) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฉ): นิยาม องค์ประกอบเชิงทฤษฎี และตัวอย่างคำถามสัมภาษณ์วินิจฉัยพฤติกรรมตามกรอบ TDF ทั้ง 14 โดเมน (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · Michie et al. (2005) · Cane et al. (2012))](../assets/images/hs4_fw_tdf_14domains_constructs_questions.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฉ): นิยาม องค์ประกอบเชิงทฤษฎี และตัวอย่างคำถามสัมภาษณ์วินิจฉัยพฤติกรรมตามกรอบ TDF ทั้ง 14 โดเมน (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · Michie et al. (2005) · Cane et al. (2012))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ช): ตัวอย่างชุดคำถามสัมภาษณ์เชิงวินิจฉัยพฤติกรรมที่พัฒนาจาก COM-B และ TDF (ข้อ 1–19) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_comb_tdf_adaptive_interview_schedule.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ช): ตัวอย่างชุดคำถามสัมภาษณ์เชิงวินิจฉัยพฤติกรรมที่พัฒนาจาก COM-B และ TDF (ข้อ 1–19) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ซ): ขั้นตอนที่ 5 การระบุหน้าที่มาตรการ และหลักการปรับพฤติกรรม 9 ข้อของ NICE ที่เชื่อมกับ COM-B (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · NICE (2007))](../assets/images/hs4_fw_step5_nice_principles_comb.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ซ): ขั้นตอนที่ 5 การระบุหน้าที่มาตรการ และหลักการปรับพฤติกรรม 9 ข้อของ NICE ที่เชื่อมกับ COM-B (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · NICE (2007))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฌ): นิยามและตัวอย่างของหน้าที่มาตรการปรับเปลี่ยนพฤติกรรมทั้ง 9 ด้าน (BCW Intervention Functions) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_bcw_function_definitions_2014.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฌ): นิยามและตัวอย่างของหน้าที่มาตรการปรับเปลี่ยนพฤติกรรมทั้ง 9 ด้าน (BCW Intervention Functions) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ญ): นิยามและตัวอย่างของหน้าที่มาตรการ 9 ด้าน (Interventions) และประเภทนโยบายสนับสนุน 7 ประเภท (Policies) (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)](../assets/images/hs4_fw_bcw_defs_interventions_policies.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ญ): นิยามและตัวอย่างของหน้าที่มาตรการ 9 ด้าน (Interventions) และประเภทนโยบายสนับสนุน 7 ประเภท (Policies) (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฎ): ความเชื่อมโยง 3 ชั้นระหว่างองค์ประกอบ COM-B, โดเมนย่อย TDF ทั้ง 14 โดเมน และหน้าที่มาตรการ (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_comb_tdf_links_functions_2014.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฎ): ความเชื่อมโยง 3 ชั้นระหว่างองค์ประกอบ COM-B, โดเมนย่อย TDF ทั้ง 14 โดเมน และหน้าที่มาตรการ (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฏ): ความเชื่อมโยงระหว่างองค์ประกอบย่อย COM-B (C-Ph · C-Ps · M-Re · M-Au · O-Ph · O-So) กับหน้าที่มาตรการ 9 ด้าน (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)](../assets/images/hs4_fw_comb_links_functions_2011.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฏ): ความเชื่อมโยงระหว่างองค์ประกอบย่อย COM-B (C-Ph · C-Ps · M-Re · M-Au · O-Ph · O-So) กับหน้าที่มาตรการ 9 ด้าน (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฐ): เมทริกซ์จับคู่องค์ประกอบ COM-B ทั้ง 6 ด้าน กับหน้าที่มาตรการปรับเปลี่ยนพฤติกรรม 9 ด้าน (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_comb_matrix_2014.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฐ): เมทริกซ์จับคู่องค์ประกอบ COM-B ทั้ง 6 ด้าน กับหน้าที่มาตรการปรับเปลี่ยนพฤติกรรม 9 ด้าน (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฑ): แนวทางปฏิบัติในการเชื่อมโยงประเด็นย่อยของ Capability · Opportunity · Motivation สู่หน้าที่มาตรการ (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))](../assets/images/hs4_fw_linking_comb_to_functions_2014.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฑ): แนวทางปฏิบัติในการเชื่อมโยงประเด็นย่อยของ Capability · Opportunity · Motivation สู่หน้าที่มาตรการ (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฒ): ความเชื่อมโยงระหว่างประเภทนโยบายสนับสนุน 7 ประเภท กับหน้าที่มาตรการ 9 ด้าน (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)](../assets/images/hs4_fw_policy_links_functions_2011.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ฒ): ความเชื่อมโยงระหว่างประเภทนโยบายสนับสนุน 7 ประเภท กับหน้าที่มาตรการ 9 ด้าน (Michie, van Stralen & West (2011). Implementation Science, 6:42 · https://doi.org/10.1186/1748-5908-6-42)*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ณ): การเชื่อมโยงหน้าที่มาตรการสู่เทคนิคจำเพาะ (BCTs 1/2: Education · Persuasion · Incentivisation) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · BCTTv1 (Michie et al., 2013))](../assets/images/hs4_fw_functions_to_bcts_part1.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ณ): การเชื่อมโยงหน้าที่มาตรการสู่เทคนิคจำเพาะ (BCTs 1/2: Education · Persuasion · Incentivisation) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · BCTTv1 (Michie et al., 2013))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ด): การเชื่อมโยงหน้าที่มาตรการสู่เทคนิค BCTs (2/2: Coercion · Training · Restriction · Env. Restructuring · Modelling · Enablement) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · BCTTv1 (Michie et al., 2013))](../assets/images/hs4_fw_functions_to_bcts_part2.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ด): การเชื่อมโยงหน้าที่มาตรการสู่เทคนิค BCTs (2/2: Coercion · Training · Restriction · Env. Restructuring · Modelling · Enablement) (Michie, Atkins & West (2014). The Behaviour Change Wheel: A Guide to Designing Interventions (Silverback Publishing) · BCTTv1 (Michie et al., 2013))*
+
+![กรอบแนวคิดประกอบการเฉลยข้อ 2 (ต): กลไกการออกฤทธิ์จากเทคนิคจำเพาะสู่พฤติกรรม: BCTs → TDF → COM → Behaviour (B) (Cane et al. (2012) · Michie et al. (2013) · Michie, Atkins & West (2014))](../assets/images/hs4_comb_tdf_bct_linkage.png)
+*กรอบแนวคิดประกอบการเฉลยข้อ 2 (ต): กลไกการออกฤทธิ์จากเทคนิคจำเพาะสู่พฤติกรรม: BCTs → TDF → COM → Behaviour (B) (Cane et al. (2012) · Michie et al. (2013) · Michie, Atkins & West (2014))*
 
 ***การเชื่อมโยงกระบวนการออกแบบมาตรการ 3 ระยะ 8 ขั้นตอน และกลไกการออกฤทธิ์ BCTs → TDF → COM → Behaviour (B)***
 
