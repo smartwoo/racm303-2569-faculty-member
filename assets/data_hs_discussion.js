@@ -4996,7 +4996,60 @@ window.RACM_HS_DISCUSSION_DATA = {
             "caseBridge": "สำหรับกลุ่มเปราะบางที่หลุดจากระบบปกติ บริการปฐมภูมิต้องออกแบบเชิงรุกให้ครบทั้ง 5 คุณลักษณะจึงจะเปลี่ยนสิทธิให้เป็นการเข้าถึงจริง",
             "docId": "HS5-CONCISE",
             "docSec": "5.1",
-            "docLabel": "อ่านเพิ่มเติม HS5 (5.1–5.3)"
+            "docLabel": "อ่านเพิ่มเติม HS5 (5.1–5.3)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs5-q1-fw-1",
+                "kicker": "Key Takeaway #1 · Primary Care as Hub of Coordination (1/2)",
+                "badge": "ขั้น ⑤ บริการปฐมภูมิในฐานะศูนย์กลางประสานงาน (1/2)",
+                "studentBadge": "Key Takeaway #1 · Hub of Coordination (1/2)",
+                "shortLabel": "⑤ Hub of Coordination",
+                "studentShortLabel": "PC Hub (1/2)",
+                "stageBtnLabel": "⑤ Hub of Coordination",
+                "studentStageBtnLabel": "🖼 Hub of Coordination",
+                "title": "บริการปฐมภูมิในฐานะศูนย์กลางการประสานการดูแลในชุมชน (Primary Care as Hub of Coordination)",
+                "enTitle": "Primary Care Team: Continuous, Comprehensive, Person-Centred Care Coordinating Health & Social Sectors",
+                "sourceNote": "World Health Organization (2008) — The World Health Report 2008: Primary Health Care (Now More Than Ever)",
+                "imageSrc": "assets/images/hs5_fw_pc_hub_coordination_whr2008.png?v=20261128nb6",
+                "imageAlt": "Primary Care as Hub of Coordination across Specialized Care, Hospital, Training Centre, NGOs, Specialized Prevention Services, and Diagnostic Services",
+                "caption": "ทีมบริการปฐมภูมิทำหน้าที่เป็นด่านแรกและศูนย์กลางประสานการดูแล (Hub of Coordination) ที่ดูแลต่อเนื่อง รอบด้าน และยึดคนเป็นศูนย์กลางในชุมชน เชื่อมต่อกับโรงพยาบาล คลินิกเฉพาะทาง บริการวินิจฉัย งานป้องกันโรค และองค์กรภาคประชาสังคม (NGOs / สวัสดิการสังคม)",
+                "nextBtnLabel": "โครงสร้าง PHC & 5 คุณลักษณะ PC (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs5-q1-fw-2",
+                "kicker": "Key Takeaway #1 · Primary Care Attributes Within PHC Architecture (2/2)",
+                "badge": "ขั้น ⑥ โครงสร้าง PHC & คุณลักษณะบริการปฐมภูมิ 5 ด้าน (2/2)",
+                "studentBadge": "Key Takeaway #1 · PHC & 5 PC Attributes (2/2)",
+                "shortLabel": "⑥ โครงสร้าง PHC & 5 PC",
+                "studentShortLabel": "PHC Taxonomy (2/2)",
+                "stageBtnLabel": "⑥ โครงสร้าง PHC & 5 PC",
+                "studentStageBtnLabel": "🖼 โครงสร้าง PHC & 5 PC",
+                "title": "โครงสร้างองค์ประกอบของ Primary Health Care และคุณลักษณะหลัก 5 ประการของ Primary Care",
+                "enTitle": "Primary Health Care Structure: Primary Care (5 Core Attributes) & EPHFs, Multisectoral Policies, and Empowered Communities",
+                "sourceNote": "World Health Organization (2018) — A Vision for Primary Health Care in the 21st Century",
+                "imageSrc": "assets/images/hs5_fw_phc_3pillars_who2018.png?v=20261128nb6",
+                "imageAlt": "WHO 2018 Primary Health Care three-column breakdown showing Primary care 5 attributes and EPHFs, Multisectoral policies and actions, and Empowered people and communities",
+                "caption": "ชี้ให้เห็นตำแหน่งของบริการปฐมภูมิ (Primary care: First contact · Continuity of care · Comprehensiveness · Coordination · Patient centeredness) ที่บูรณาการคู่กับหน้าที่สาธารณสุขที่จำเป็น (EPHFs) เป็นเสาหลักที่ 1 ของระบบสุขภาพปฐมภูมิ (PHC)",
+                "nextBtnLabel": "สรุปคุณลักษณะ 5 ประการ (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs5-q1-fw-1",
+              "kicker": "Key Takeaway #1 · Primary Care as Hub of Coordination (1/2)",
+              "badge": "ขั้น ⑤ บริการปฐมภูมิในฐานะศูนย์กลางประสานงาน (1/2)",
+              "studentBadge": "Key Takeaway #1 · Hub of Coordination (1/2)",
+              "shortLabel": "⑤ Hub of Coordination",
+              "studentShortLabel": "PC Hub (1/2)",
+              "stageBtnLabel": "⑤ Hub of Coordination",
+              "studentStageBtnLabel": "🖼 Hub of Coordination",
+              "title": "บริการปฐมภูมิในฐานะศูนย์กลางการประสานการดูแลในชุมชน (Primary Care as Hub of Coordination)",
+              "enTitle": "Primary Care Team: Continuous, Comprehensive, Person-Centred Care Coordinating Health & Social Sectors",
+              "sourceNote": "World Health Organization (2008) — The World Health Report 2008: Primary Health Care (Now More Than Ever)",
+              "imageSrc": "assets/images/hs5_fw_pc_hub_coordination_whr2008.png?v=20261128nb6",
+              "imageAlt": "Primary Care as Hub of Coordination across Specialized Care, Hospital, Training Centre, NGOs, Specialized Prevention Services, and Diagnostic Services",
+              "caption": "ทีมบริการปฐมภูมิทำหน้าที่เป็นด่านแรกและศูนย์กลางประสานการดูแล (Hub of Coordination) ที่ดูแลต่อเนื่อง รอบด้าน และยึดคนเป็นศูนย์กลางในชุมชน เชื่อมต่อกับโรงพยาบาล คลินิกเฉพาะทาง บริการวินิจฉัย งานป้องกันโรค และองค์กรภาคประชาสังคม (NGOs / สวัสดิการสังคม)",
+              "nextBtnLabel": "โครงสร้าง PHC & 5 คุณลักษณะ PC (Slide ถัดไป)"
+            }
           }
         },
         {
@@ -5105,7 +5158,60 @@ window.RACM_HS_DISCUSSION_DATA = {
             "caseBridge": "แยกให้ชัดเจนว่า Primary Care คือองค์ประกอบด้านบริการสุขภาพ ส่วน PHC ต้องอาศัยการทำงานข้ามภาคส่วนและการเสริมพลังชุมชนควบคู่กัน",
             "docId": "HS5-CONCISE",
             "docSec": "4.1",
-            "docLabel": "อ่านเพิ่มเติม HS5 (4.1–4.2)"
+            "docLabel": "อ่านเพิ่มเติม HS5 (4.1–4.2)",
+            "frameworkSynthesisSlides": [
+              {
+                "id": "cs-hs5-q2-fw-1",
+                "kicker": "Key Takeaway #2 · Three Components of Primary Health Care (1/2)",
+                "badge": "ขั้น ⑤ วงล้อองค์ประกอบหลัก 3 ด้านของ PHC (1/2)",
+                "studentBadge": "Key Takeaway #2 · PHC Components (1/2)",
+                "shortLabel": "⑤ PHC Components",
+                "studentShortLabel": "PHC Components (1/2)",
+                "stageBtnLabel": "⑤ PHC Components",
+                "studentStageBtnLabel": "🖼 PHC Components",
+                "title": "องค์ประกอบหลัก 3 ด้านของระบบสุขภาพปฐมภูมิเพื่อสุขภาวะและคุณภาพชีวิต (PHC Components)",
+                "enTitle": "Three Interconnected PHC Components Driving Health & Well-Being (WHO & UNICEF, 2018)",
+                "sourceNote": "WHO & UNICEF (2018) — Declaration of Astana: Three Components of Primary Health Care",
+                "imageSrc": "assets/images/hs5_fw_phc_components_wheel.png?v=20261128nb6",
+                "imageAlt": "PHC Components diagram around Health and Well-Being: Multisectoral policies and action, Empowered people and communities, and Integrated health services",
+                "caption": "ระบบสุขภาพปฐมภูมิ (PHC) ขับเคลื่อนสุขภาวะผ่าน 3 องค์ประกอบที่เกื้อหนุนกัน: (1) บริการสุขภาพบูรณาการทั้งระดับบุคคลและประชากร (2) นโยบายและมาตรการข้ามภาคส่วน (มาตรการการคลัง กฎหมาย สิ่งแวดล้อม การสื่อสาร) และ (3) การเสริมพลังประชาชนและชุมชนในฐานะผู้ผลักดัน ผู้ร่วมพัฒนาบริการ และผู้ดูแลตนเอง",
+                "nextBtnLabel": "PHC Theory of Change & 14 Levers (Slide ถัดไป)"
+              },
+              {
+                "id": "cs-hs5-q2-fw-2",
+                "kicker": "Key Takeaway #2 · PHC Theory of Change & 14 Levers (2/2)",
+                "badge": "ขั้น ⑥ ทฤษฎีการเปลี่ยนแปลงของ PHC & 14 Levers (2/2)",
+                "studentBadge": "Key Takeaway #2 · PHC Theory of Change (2/2)",
+                "shortLabel": "⑥ PHC Theory of Change",
+                "studentShortLabel": "PHC ToC (2/2)",
+                "stageBtnLabel": "⑥ PHC Theory of Change",
+                "studentStageBtnLabel": "🖼 PHC Theory of Change",
+                "title": "ทฤษฎีการเปลี่ยนแปลงของระบบสุขภาพปฐมภูมิ (PHC Theory of Change: Approach → 14 Levers → Results)",
+                "enTitle": "WHO–UNICEF Operational Framework for Primary Health Care: Strategic & Operational Levers Toward UHC & SDGs",
+                "sourceNote": "WHO & UNICEF (2020) — Operational Framework for Primary Health Care: Transforming Vision into Action",
+                "imageSrc": "assets/images/hs5_fw_phc_theory_of_change_who2020.png?v=20261128nb6",
+                "imageAlt": "Figure 2 PHC theory of change: PHC Approach (3 components), PHC Levers (4 Strategic and 10 Operational Levers), and PHC Results across Effectiveness, Efficiency, Equity",
+                "caption": "แปลงวิสัยทัศน์ PHC ทั้ง 3 เสาหลัก (PHC Approach) สู่การปฏิบัติจริงผ่านกลไกเชิงยุทธศาสตร์ 4 ด้าน และเชิงปฏิบัติการ 10 ด้าน (รวม 14 PHC Levers) เพื่อยกระดับการเข้าถึงบริการ การมีส่วนร่วม/ความรอบรู้ด้านสุขภาพ และปัจจัยกำหนดสุขภาพ มุ่งสู่ Health for All, UHC และ SDG 3 บนฐาน Effectiveness, Efficiency และ Equity",
+                "nextBtnLabel": "สรุป 3 เสาหลัก PHC (Slide ถัดไป)"
+              }
+            ],
+            "frameworkVisual": {
+              "id": "cs-hs5-q2-fw-1",
+              "kicker": "Key Takeaway #2 · Three Components of Primary Health Care (1/2)",
+              "badge": "ขั้น ⑤ วงล้อองค์ประกอบหลัก 3 ด้านของ PHC (1/2)",
+              "studentBadge": "Key Takeaway #2 · PHC Components (1/2)",
+              "shortLabel": "⑤ PHC Components",
+              "studentShortLabel": "PHC Components (1/2)",
+              "stageBtnLabel": "⑤ PHC Components",
+              "studentStageBtnLabel": "🖼 PHC Components",
+              "title": "องค์ประกอบหลัก 3 ด้านของระบบสุขภาพปฐมภูมิเพื่อสุขภาวะและคุณภาพชีวิต (PHC Components)",
+              "enTitle": "Three Interconnected PHC Components Driving Health & Well-Being (WHO & UNICEF, 2018)",
+              "sourceNote": "WHO & UNICEF (2018) — Declaration of Astana: Three Components of Primary Health Care",
+              "imageSrc": "assets/images/hs5_fw_phc_components_wheel.png?v=20261128nb6",
+              "imageAlt": "PHC Components diagram around Health and Well-Being: Multisectoral policies and action, Empowered people and communities, and Integrated health services",
+              "caption": "ระบบสุขภาพปฐมภูมิ (PHC) ขับเคลื่อนสุขภาวะผ่าน 3 องค์ประกอบที่เกื้อหนุนกัน: (1) บริการสุขภาพบูรณาการทั้งระดับบุคคลและประชากร (2) นโยบายและมาตรการข้ามภาคส่วน (มาตรการการคลัง กฎหมาย สิ่งแวดล้อม การสื่อสาร) และ (3) การเสริมพลังประชาชนและชุมชนในฐานะผู้ผลักดัน ผู้ร่วมพัฒนาบริการ และผู้ดูแลตนเอง",
+              "nextBtnLabel": "PHC Theory of Change & 14 Levers (Slide ถัดไป)"
+            }
           }
         }
       ],

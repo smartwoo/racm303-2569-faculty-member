@@ -1356,9 +1356,10 @@ window.RACM_HS_DISCUSSION_KEY = {
         "ให้คะแนนตามความถูกต้องของการจับคู่คุณลักษณะทั้ง 5 ประการเข้ากับกิจกรรมรูปธรรมในบทความและคำอธิบายเหตุผลที่ตรงนิยาม (2 + 2 + 2 + 2 + 1 = 9 คะแนน)"
       ],
       "hsBridge": {
-        "ref": "HS5 หัวข้อที่ 5.1–5.3 (คุณลักษณะหลักของบริการปฐมภูมิที่ดีจาก Starfield 4 ประการ สู่กรอบ 5 ประการที่รวม Person-Centeredness)",
+        "ref": "HS5 หัวข้อที่ 5.1–5.3 · Essential Frameworks: Primary Care as Hub of Coordination (WHO WHR 2008) & Primary Health Care 3-Pillar Taxonomy (WHO 2018)",
         "insights": [
-          "เชื่อมแนวคิด Continuity 3 มิติใน HS5 หัวข้อ 5.2: กรณีนี้เห็นครบทั้ง Relational continuity (ความไว้วางใจผ่านดนตรีบำบัดและทีมอาสาที่ลงพื้นที่ต่อเนื่อง), Management continuity (แผนดูแลต่อเนื่องจาก รพ. สู่ Medical respite care 2–4 สัปดาห์), และ Informational continuity (การประสานข้อมูลสิทธิและประวัติการรักษา)"
+          "เชื่อมโยง Essential Framework แผ่นที่ 1 (Primary Care as Hub of Coordination — WHO WHR 2008): บ้านพักพิงทางการแพทย์ชั่วคราว (Medical Respite Care) และ Mobile Clinic ทำหน้าที่เป็นศูนย์กลาง (Hub) ในชุมชนที่ประสานการดูแลต่อเนื่องทั้งกับโรงพยาบาล สุขภาพจิต และองค์กรภาคประชาสังคม (NGOs / สวัสดิการสังคม)",
+          "เชื่อมโยง Essential Framework แผ่นที่ 2 (Primary Health Care — WHO 2018) และ Continuity 3 มิติใน HS5 หัวข้อ 5.2: คุณลักษณะทั้ง 5 ของ Primary care (First contact, Continuity, Comprehensiveness, Coordination, Patient centeredness) ทำงานร่วมกับ EPHFs เป็นเสาหลักที่ 1 ของ PHC โดยกรณีนี้เห็นครบทั้ง Relational, Management และ Informational continuity"
         ]
       },
       "conceptLinks": [
@@ -1447,9 +1448,10 @@ window.RACM_HS_DISCUSSION_KEY = {
         "ระบุชื่อองค์ประกอบหลักของ PHC นอกเหนือจากบริการสุขภาพได้ถูกต้องทั้ง 2 ด้าน (Empowered people and communities และ Multisectoral policy and action) พร้อมอธิบายและยกตัวอย่างกิจกรรมจากบทความสนับสนุนอย่างชัดเจน ด้านละ 3 คะแนน (รวม 6 คะแนน)"
       ],
       "hsBridge": {
-        "ref": "HS5 หัวข้อที่ 1.2 และ 4.1–4.2 (ความแตกต่างระหว่าง Primary Care กับ Primary Health Care และ 3 องค์ประกอบของปฏิญญา Astana ค.ศ. 2018)",
+        "ref": "HS5 หัวข้อที่ 1.2 และ 4.1–4.2 · Essential Frameworks: PHC Components Wheel (Astana 2018) & PHC Theory of Change — 14 Levers (WHO & UNICEF 2020)",
         "insights": [
-          "นี่คือหัวใจสำคัญที่สุดของบทเรียน HS5! โจทย์ข้อ 7.1 ถามระดับ ‘Primary Care (บริการด่านแรกรายบุคคล 5 คุณลักษณะ)’ ส่วนข้อ 7.2 ถามระดับ ‘Primary Health Care (ยุทธศาสตร์ทั้งสังคม 3 เสาหลักของ Astana ซึ่งเท่ากับ [1] Integrated health services: Primary care + EPHFs + [2] Multisectoral policy & action + [3] Empowered people & communities)’ การแยกสองข้อนี้คู่กันช่วยให้นักศึกษาไม่สับสนสองคำนี้อีกเลย!"
+          "หัวใจสำคัญที่สุดของบทเรียน HS5 (ดู Essential Framework แผ่นที่ 1 — PHC Components): โจทย์ข้อ 1.1 ถามระดับ ‘Primary Care (บริการด่านแรกรายบุคคล 5 คุณลักษณะ)’ ส่วนข้อ 1.2 ขยายสู่ระดับ ‘Primary Health Care (ยุทธศาสตร์ทั้งสังคม 3 องค์ประกอบของ Astana: Integrated health services + Multisectoral policy & action + Empowered people & communities)’",
+          "เชื่อมโยง Essential Framework แผ่นที่ 2 (Figure 2. PHC Theory of Change — WHO & UNICEF 2020): ชี้ให้เห็นว่าทั้ง 3 องค์ประกอบของ PHC Approach ต้องขับเคลื่อนผ่าน Strategic Levers (ข้อ 1–4 เช่น ความมุ่งมั่นเชิงนโยบาย การมีส่วนร่วมของชุมชนและภาคี) และ Operational Levers (ข้อ 5–14 เช่น รูปแบบการจัดบริการ [Models of care] ที่ยืดหยุ่นแบบ Mobile Clinic & Medical Respite Care) จึงจะเกิดผลลัพธ์ด้าน Access, Participation และ Determinants of Health มุ่งสู่ UHC และ SDG 3 บนฐาน Effectiveness, Efficiency, Equity"
         ]
       },
       "conceptLinks": [
