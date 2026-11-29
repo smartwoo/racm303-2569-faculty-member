@@ -411,6 +411,141 @@ body.hs2-deck-open {
   }
 }
 
+.hs2-boundary-top.is-3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ---------- Cover Slide Numbered Learning Objectives List (Aligned with Table Spec & Case Discussion) ---------- */
+.hs2-cover-lo-box {
+  border-radius: 1.05cqw;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  padding: 0.56cqw 0.78cqw 0.62cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.34cqw;
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}
+
+#hs2DeckModal .or-slide-canvas.is-io-pitch[data-io-theme="dark"] .hs2-cover-lo-box {
+  background: #161d2b;
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+.hs2-cover-lo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.24cqw;
+}
+
+#hs2DeckModal .or-slide-canvas.is-io-pitch[data-io-theme="dark"] .hs2-cover-lo-head {
+  border-bottom-color: rgba(148, 163, 184, 0.18);
+}
+
+.hs2-cover-lo-kicker {
+  font-size: clamp(9.5px, 0.78cqw, 12.5px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #1d4ed8;
+}
+
+#hs2DeckModal .or-slide-canvas.is-io-pitch[data-io-theme="dark"] .hs2-cover-lo-kicker {
+  color: #60a5fa;
+}
+
+.hs2-cover-lo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28cqw;
+}
+
+.hs2-cover-lo-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.50cqw;
+  align-items: start;
+}
+
+.hs2-lo-num {
+  width: clamp(18px, 1.38cqw, 23px);
+  height: clamp(18px, 1.38cqw, 23px);
+  border-radius: 999px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: clamp(10px, 0.80cqw, 13px);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.08cqw;
+  flex-shrink: 0;
+}
+
+.hs2-lo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.04cqw;
+  min-width: 0;
+}
+
+.hs2-lo-body > strong {
+  font-size: clamp(10.5px, 0.88cqw, 14.5px);
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.24;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.34cqw;
+}
+
+#hs2DeckModal .or-slide-canvas.is-io-pitch[data-io-theme="dark"] .hs2-lo-body > strong {
+  color: #f8fafc;
+}
+
+.hs2-lo-body > span {
+  font-size: clamp(9.5px, 0.78cqw, 12.8px);
+  color: #334155;
+  line-height: 1.30;
+}
+
+#hs2DeckModal .or-slide-canvas.is-io-pitch[data-io-theme="dark"] .hs2-lo-body > span {
+  color: #cbd5e1;
+}
+
+.hs2-lo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.06cqw 0.42cqw;
+  border-radius: 999px;
+  font-size: clamp(8.5px, 0.68cqw, 11px);
+  font-weight: 800;
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.hs2-lo-tag.is-case {
+  background: #dcfce7;
+  color: #166534;
+}
+
+#hs2DeckModal .or-slide-canvas.is-io-pitch[data-io-theme="dark"] .hs2-lo-tag {
+  background: rgba(59, 130, 246, 0.24);
+  color: #93c5fd;
+}
+
+#hs2DeckModal .or-slide-canvas.is-io-pitch[data-io-theme="dark"] .hs2-lo-tag.is-case {
+  background: rgba(16, 185, 129, 0.24);
+  color: #6ee7b7;
+}
+
 .hs2-6w-flow > .or-card {
   display: flex;
   flex-direction: column;
@@ -425,6 +560,14 @@ body.hs2-deck-open {
 #hs2DeckModal .or-slide-canvas.is-live-canvas .or-sld-time-tag,
 #hs2DeckModal .or-slide-canvas.is-live-canvas .or-sld-kicker {
   color: #ffffff !important;
+}
+
+/* ---------- Static Clean Presentation Mode: Disable Distracting Slide/Card Animations ---------- */
+#hs2DeckModal .or-slide-canvas,
+#hs2DeckModal .or-slide-canvas *,
+#hs2DeckModal .hs2-bcase-card {
+  animation: none !important;
+  transition: none !important;
 }
 
 @media print {

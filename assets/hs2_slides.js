@@ -8,7 +8,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261129hs2m1";
+  const ASSET_VER = "20261129hs2m2";
   const PPTX_HREF = `exports/pptx/RACM303_2569_HS2_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_HS2_Slides.pdf?v=${ASSET_VER}`;
   const IMG_BASE = "assets/images";
@@ -444,135 +444,94 @@
     `;
   }
 
-  function renderStepBarHtml(labels, curStep) {
-    if (isExportOrHandout()) return "";
-    return `
-      <div class="st1-step-bar">
-        <div class="st1-step-pills" role="tablist" aria-label="Clicker Steps">
-          ${labels
-            .map(
-              (lbl, i) =>
-                `<button type="button" class="st1-step-pill${i === curStep ? " is-active" : ""}" data-hs2-substep="${i}">${esc(lbl)}</button>`
-            )
-            .join("")}
-        </div>
-        <span class="st1-step-hint">🖱️ Space / ลูกศรขวา / Clicker เพื่อเลื่อนทีละขั้น (${curStep + 1}/${labels.length})</span>
-      </div>
-    `;
-  }
-
-  /* ---------- Interactive Widget 1: Slide 04 Boundary Sorter (WHO Primary Intent vs Thai Sec. 3) ---------- */
-  function renderBoundaryLabHtml(step) {
-    const s = isExportOrHandout() ? 4 : step;
-    const labels = [
-      "① เทียบ 2 เกณฑ์ขีดเส้น",
-      "② กรณีที่ 1: รพ. และคลินิก",
-      "③ กรณีที่ 2: แม่ดูแลลูกป่วยที่บ้าน",
-      "④ กรณีที่ 3: ร้านอาหารปรับลดโซเดียม",
-      "⑤ กรณีที่ 4: โรงเรียนประถมศึกษา"
-    ];
+  /* ---------- Essential Framework 1: Slide 04 Boundary Comparison Matrix & 4 Diagnostic Cases (Spec 1) ---------- */
+  function renderBoundaryFrameworkHtml() {
     const cases = [
       {
-        idx: 1,
-        kicker: "CASE 01 · FORMAL HEALTH CARE",
-        title: "โรงพยาบาลส่งเสริมสุขภาพตำบล & คลินิก",
+        kicker: "CASE 01 · FORMAL HEALTH SERVICE",
+        title: "รพ.สต. · คลินิก · โรงพยาบาล",
         whoCls: "is-in",
         whoTxt: "✓ อยู่ในระบบ (WHO: เจตนาหลักเพื่อสุขภาพ)",
         thCls: "is-in",
         thTxt: "✓ อยู่ในระบบ (พ.ร.บ. 2550: ความสัมพันธ์สุขภาพ)",
-        note: "อยู่ใน “ระบบบริการสุขภาพ” ซึ่งเป็นวงในสุดของระบบสุขภาพทั้งสองนิยาม"
+        note: "เป็น “ระบบบริการสุขภาพ” ซึ่งคือวงในสุดของระบบสุขภาพทั้งสองนิยาม"
       },
       {
-        idx: 2,
-        kicker: "CASE 02 · INFORMAL / HOME CARE",
-        title: "มารดาเช็ดตัวและดูแลบุตรป่วยที่บ้าน",
+        kicker: "CASE 02 · INFORMAL / FAMILY CARE",
+        title: "มารดาดูแลบุตรป่วยที่บ้าน & อสม.",
         whoCls: "is-in",
-        whoTxt: "✓ อยู่ในระบบ (WHO นับรวมแม้ไร้ค่าตอบแทน!)",
+        whoTxt: "✓ อยู่ในระบบ (WHO นับรวมแม้ไร้ค่าตอบแทน)",
         thCls: "is-in",
-        thTxt: "✓ อยู่ในระบบ (ความสัมพันธ์ดูแลสุขภาพในครอบครัว)",
-        note: "พิสูจน์ว่าแม้แต่ตามเกณฑ์ WHO ระบบสุขภาพก็กว้างกว่าโรงพยาบาลและวิชาชีพแพทย์"
+        thTxt: "✓ อยู่ในระบบ (ความสัมพันธ์ดูแลสุขภาพในครัวเรือน)",
+        note: "ยืนยันว่าแม้ตามเกณฑ์ WHO ระบบสุขภาพก็กว้างกว่าโรงพยาบาลและวิชาชีพ"
       },
       {
-        idx: 3,
-        kicker: "CASE 03 · COMMERCIAL FOOD REFORMULATION",
-        title: "ร้านอาหารปรับสูตรลดเค็มดึงลูกค้า แต่หวังกำไร",
+        kicker: "CASE 03 · COMMERCIAL REFORMULATION",
+        title: "ร้านอาหารปรับสูตรลดเค็มเพื่อเพิ่มยอดขาย",
         whoCls: "is-edge",
-        whoTxt: "△ ขอบก้ำกึ่ง/นอกระบบ (เจตนาหลักคือการค้า)",
+        whoTxt: "△ ก้ำกึ่ง/นอกระบบ WHO (เจตนาหลักคือการค้า)",
         thCls: "is-in",
-        thTxt: "✓ อยู่ในระบบชัดเจน (ส่งผลต่อสุขภาพผู้บริโภค)",
-        note: "จุดตัดสำคัญที่สุด! พ.ร.บ. สุขภาพแห่งชาติฯ ม.3 ขีดวงกว้างกว่า WHO เพราะดูความสัมพันธ์ทั้งมวล"
+        thTxt: "✓ อยู่ในระบบชัดเจน (ความสัมพันธ์ที่ส่งผลต่อสุขภาพ)",
+        note: "จุดตัดสำคัญ: พ.ร.บ. สุขภาพแห่งชาติฯ ม.3 ขีดวงกว้างกว่า WHO เพราะดูความสัมพันธ์ทั้งมวล"
       },
       {
-        idx: 4,
-        kicker: "CASE 04 · GENERAL EDUCATION SECTOR",
-        title: "การจัดการเรียนการสอนชั้นประถมศึกษาทั่วไป",
+        kicker: "CASE 04 · NON-HEALTH SECTOR POLICY",
+        title: "การจัดการศึกษาชั้นประถมศึกษาทั่วไป",
         whoCls: "is-out",
-        whoTxt: "✕ นอกระบบสุขภาพ → ใช้ Intersectoral Action",
+        whoTxt: "✕ นอกระบบ WHO → ใช้ Intersectoral Action",
         thCls: "is-in",
         thTxt: "✓ เชื่อมโยงในฐานะปัจจัยกำหนดสุขภาพ (SDH)",
-        note: "WHO แยกออกจากระบบสุขภาพ (เจตนาหลักคือการศึกษา) แต่แพทย์ต้องร่วมผลักดันข้ามภาคส่วน"
+        note: "เจตนาหลักคือการศึกษา มิใช่สุขภาพโดยตรง แต่ภาคสุขภาพต้องร่วมชี้นำข้ามภาคส่วน"
       }
     ];
 
     return `
       <div class="hs2-boundary-stage">
-        ${renderStepBarHtml(labels, s)}
-        <div class="hs2-boundary-top">
-          <div class="or-card is-navy-tint" style="padding:0.58cqw 0.82cqw">
-            <span class="or-card-kicker">เกณฑ์สากล · WHO (2000; 2007)</span>
-            <h3 class="or-card-title">ตัดสินด้วย “เจตนาหลักเพื่อสุขภาพ” (Primary Intent)</h3>
-            <p class="or-card-text">นับรวมทุกองค์กร บุคคล และการกระทำที่มี<strong>เจตนาหลักในการส่งเสริม ฟื้นฟู หรือธำรงรักษาสุขภาพ</strong> — ส่วนกิจกรรมที่ส่งผลดีต่อสุขภาพแต่มีเจตนาหลักอื่น จัดเป็น<strong>การทำงานข้ามภาคส่วน (Intersectoral Action)</strong></p>
+        <div class="hs2-boundary-top is-3col">
+          <div class="or-card is-navy-tint" style="padding:0.52cqw 0.72cqw">
+            <span class="or-card-kicker">1 · WHO BOUNDARY CRITERION (WHO, 2000; 2007)</span>
+            <h3 class="or-card-title">เกณฑ์ “เจตนาหลักเพื่อสุขภาพ” (Primary Intent)</h3>
+            <p class="or-card-text">นับรวมทุกองค์กร บุคคล และกิจกรรมที่มี<strong>เป้าหมายหลักเพื่อส่งเสริม ฟื้นฟู หรือธำรงรักษาสุขภาพ</strong> (รวมการดูแลที่บ้าน มาตรการหมวกนิรภัย และการควบคุมพาหะ)</p>
           </div>
-          <div class="or-card is-teal-tint" style="padding:0.58cqw 0.82cqw">
-            <span class="or-card-kicker">เกณฑ์กฎหมายไทย · พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3</span>
-            <h3 class="or-card-title">ตัดสินด้วย “ระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ”</h3>
-            <p class="or-card-text">นิยามสุขภาพครบ <strong>4 มิติ (กาย · จิต · ปัญญา · สังคม)</strong> และขีดเส้นขอบเขตกว้างกว่า WHO โดยนับรวมทุกความสัมพันธ์และกิจกรรมในสังคมที่ส่งผลกระทบต่อสุขภาพ แม้ผู้กระทำมิได้มีเจตนาหลักเพื่อสุขภาพ</p>
+          <div class="or-card is-amber-tint" style="padding:0.52cqw 0.72cqw">
+            <span class="or-card-kicker">2 · INTERSECTORAL ACTION (WHO, 2000)</span>
+            <h3 class="or-card-title">การทำงานประสานข้ามภาคส่วนนอกระบบสุขภาพ</h3>
+            <p class="or-card-text">กิจกรรมที่<strong>เจตนาหลักอยู่ด้านอื่น</strong> (เช่น การศึกษา เกษตร คมนาคม การค้า) อยู่นอกเส้นระบบสุขภาพของ WHO แต่ภาคสุขภาพต้องทำหน้าที่<strong>ชี้นำและผลักดันร่วมกัน (Stewardship)</strong></p>
+          </div>
+          <div class="or-card is-teal-tint" style="padding:0.52cqw 0.72cqw">
+            <span class="or-card-kicker">3 · พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3</span>
+            <h3 class="or-card-title">เกณฑ์ “ระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ”</h3>
+            <p class="or-card-text">นิยามสุขภาพครบ <strong>4 มิติ (กาย · จิต · ปัญญา · สังคม)</strong> และขีดวงกว้างกว่า WHO โดยนับรวมทุกความสัมพันธ์ในสังคมที่กระทบสุขภาพ แม้ผู้กระทำมิได้มีเจตนาหลักเพื่อสุขภาพ</p>
           </div>
         </div>
+
         <div class="hs2-boundary-cases" data-fit-group="b-cases">
           ${cases
-            .map((c) => {
-              const revealed = s >= c.idx;
-              const activeNow = !isExportOrHandout() && s === c.idx;
-              return `
-                <div class="or-card hs2-bcase-card${activeNow ? " is-highlighted" : ""}">
-                  <span class="or-card-kicker">${esc(c.kicker)}</span>
-                  <h3 class="or-card-title">${esc(c.title)}</h3>
-                  ${
-                    revealed
-                      ? `
-                        <div style="display:flex;flex-direction:column;gap:0.22cqw;margin-top:0.12cqw">
-                          <span class="hs2-verdict-pill ${c.whoCls}">${esc(c.whoTxt)}</span>
-                          <span class="hs2-verdict-pill ${c.thCls}">${esc(c.thTxt)}</span>
-                        </div>
-                        <p class="or-card-text" style="margin-top:auto">${esc(c.note)}</p>
-                      `
-                      : `<p class="or-card-text" style="color:#64748b;font-style:italic;margin-top:auto">🤔 ลองทายก่อนคลิกเฉลย: กิจกรรมนี้อยู่ในระบบสุขภาพตามเกณฑ์ WHO และกฎหมายไทยหรือไม่?</p>`
-                  }
+            .map(
+              (c) => `
+              <div class="or-card hs2-bcase-card">
+                <span class="or-card-kicker">${esc(c.kicker)}</span>
+                <h3 class="or-card-title">${esc(c.title)}</h3>
+                <div style="display:flex;flex-direction:column;gap:0.22cqw;margin-top:0.12cqw">
+                  <span class="hs2-verdict-pill ${c.whoCls}">${esc(c.whoTxt)}</span>
+                  <span class="hs2-verdict-pill ${c.thCls}">${esc(c.thTxt)}</span>
                 </div>
-              `;
-            })
+                <p class="or-card-text" style="margin-top:auto">${esc(c.note)}</p>
+              </div>
+            `
+            )
             .join("")}
         </div>
       </div>
     `;
   }
 
-  /* ---------- Interactive Widget 2: Slide 13 Drug Stockout CAS Feedback Loop (Animated SVG CLD) ---------- */
-  function renderStockoutCldSvgHtml(step) {
-    const s = isExportOrHandout() ? 4 : step;
-    const labels = [
-      "① อาการหน้างาน (Service Delivery)",
-      "② ผู้ป่วยปรับตัวซื้อยาเอง (+)",
-      "③ ข้อมูลยอดเบิกใน HIS ลดลง (−)",
-      "④ คลังยาตัดโควตาจัดสรรซ้ำเติม (Loop R)",
-      "⑤ จุดคานงัดแก้ทั้งระบบ (6BB + CAS)"
-    ];
+  /* ---------- Essential Framework 2: Slide 13 Cross-Block CAS Feedback & Leverage Framework (Spec 4 & Case 1) ---------- */
+  function renderCasCldFrameworkHtml() {
     return `
       <div class="st1-cld-clicker-stage">
-        ${renderStepBarHtml(labels, s)}
         <div class="st1-cld-svg-card">
-          <svg viewBox="0 0 1160 455" role="img" aria-label="Causal Loop Diagram of Chronic Drug Stockout at Subdistrict Health Center">
+          <svg viewBox="0 0 1160 455" role="img" aria-label="Essential CAS Framework: Cross-Building-Block Feedback Loop and System Leverage Points">
             <defs>
               <marker id="hs2AhRed" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="16" refX="17" refY="8" orient="auto">
                 <polygon points="0 0, 20 8, 0 16" fill="#e11d48"/>
@@ -580,81 +539,77 @@
               <marker id="hs2AhBlue" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="16" refX="17" refY="8" orient="auto">
                 <polygon points="0 0, 20 8, 0 16" fill="#2563eb"/>
               </marker>
-              <marker id="hs2AhTeal" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="16" refX="17" refY="8" orient="auto">
-                <polygon points="0 0, 20 8, 0 16" fill="#0d9488"/>
-              </marker>
             </defs>
 
             <!-- Node 1: Drug Stockout at RPhST -->
-            <g class="st1-svg-reveal is-shown">
+            <g>
               <rect x="275" y="28" width="270" height="84" rx="18" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/>
-              <text x="410" y="58" text-anchor="middle" font-size="13.5" font-weight="800" fill="#be123c">6 · SERVICE DELIVERY (อาการปลายทาง)</text>
+              <text x="410" y="58" text-anchor="middle" font-size="13.5" font-weight="800" fill="#be123c">6 · SERVICE DELIVERY (อาการหน้างาน)</text>
               <text x="410" y="84" text-anchor="middle" font-size="18" font-weight="800" fill="#0f172a">ยาโรคเรื้อรังขาดคราวที่ รพ.สต.</text>
-              <text x="410" y="102" text-anchor="middle" font-size="12.5" fill="#64748b">(Facility Drug Stockout)</text>
+              <text x="410" y="102" text-anchor="middle" font-size="12.5" fill="#64748b">(Frontline Service Bottleneck)</text>
             </g>
 
             <!-- Node 2: Patient Buys Drugs OOP / Bypasses -->
-            <g class="st1-svg-reveal${s >= 1 ? " is-shown" : ""}">
+            <g>
               <rect x="564" y="178" width="290" height="88" rx="18" fill="#fffbeb" stroke="#d97706" stroke-width="2.8"/>
-              <text x="709" y="206" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">2 · FINANCING &amp; PATIENT ADAPTATION</text>
+              <text x="709" y="206" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">2 · FINANCING &amp; PEOPLE ADAPTATION</text>
               <text x="709" y="232" text-anchor="middle" font-size="16.8" font-weight="800" fill="#0f172a">ผู้ป่วยต้องควักเงินซื้อยาเองนอกระบบ</text>
-              <text x="709" y="252" text-anchor="middle" font-size="12.5" fill="#64748b">(OOP Purchase / เสี่ยง CHE &amp; ขาดยา)</text>
+              <text x="709" y="252" text-anchor="middle" font-size="12.5" fill="#64748b">(OOP Purchase / เสี่ยง CHE &amp; ข้ามไปแออัด รพ.)</text>
             </g>
-            <path class="st1-svg-arc${s >= 1 ? " is-shown" : ""}" d="M 545 84 Q 688 102 706 174" fill="none" stroke="#e11d48" stroke-width="4.5" marker-end="url(#hs2AhRed)"/>
-            <text class="st1-svg-reveal${s >= 1 ? " is-shown" : ""}" x="718" y="162" font-size="30" font-weight="900" fill="#e11d48">+</text>
+            <path d="M 545 84 Q 688 102 706 174" fill="none" stroke="#e11d48" stroke-width="4.5" marker-end="url(#hs2AhRed)"/>
+            <text x="718" y="162" font-size="30" font-weight="900" fill="#e11d48">+</text>
 
             <!-- Node 3: Recorded Utilization in HIS Drops -->
-            <g class="st1-svg-reveal${s >= 2 ? " is-shown" : ""}">
+            <g>
               <rect x="275" y="336" width="270" height="88" rx="18" fill="#eff6ff" stroke="#2563eb" stroke-width="2.8"/>
               <text x="410" y="364" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">4 · HEALTH INFORMATION SYSTEMS</text>
               <text x="410" y="390" text-anchor="middle" font-size="17.5" font-weight="800" fill="#0f172a">ยอดจ่ายยาในฐานข้อมูลดูลดลง</text>
               <text x="410" y="410" text-anchor="middle" font-size="12.5" fill="#64748b">(Apparent Drop in Recorded Dispensing)</text>
             </g>
-            <path class="st1-svg-arc${s >= 2 ? " is-shown" : ""}" d="M 698 266 Q 670 356 550 378" fill="none" stroke="#2563eb" stroke-width="4.5" marker-end="url(#hs2AhBlue)"/>
-            <text class="st1-svg-reveal${s >= 2 ? " is-shown" : ""}" x="562" y="362" font-size="34" font-weight="900" fill="#2563eb">−</text>
+            <path d="M 698 266 Q 670 356 550 378" fill="none" stroke="#2563eb" stroke-width="4.5" marker-end="url(#hs2AhBlue)"/>
+            <text x="562" y="362" font-size="34" font-weight="900" fill="#2563eb">−</text>
 
             <!-- Node 4: Central Supply Quota Cut -->
-            <g class="st1-svg-reveal${s >= 3 ? " is-shown" : ""}">
+            <g>
               <rect x="16" y="178" width="262" height="88" rx="18" fill="#f8fafc" stroke="#475569" stroke-width="2.8"/>
               <text x="147" y="206" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">5 · MEDICAL PRODUCTS SUPPLY</text>
               <text x="147" y="232" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a">คลังยาแม่ข่ายจัดสรรยาให้น้อยลง</text>
               <text x="147" y="252" text-anchor="middle" font-size="12.5" fill="#64748b">(Quota Based on Past Consumption)</text>
             </g>
-            <path class="st1-svg-arc${s >= 3 ? " is-shown" : ""}" d="M 275 378 Q 162 356 146 270" fill="none" stroke="#2563eb" stroke-width="4.5" marker-end="url(#hs2AhBlue)"/>
-            <text class="st1-svg-reveal${s >= 3 ? " is-shown" : ""}" x="162" y="294" font-size="30" font-weight="900" fill="#2563eb">+</text>
+            <path d="M 275 378 Q 162 356 146 270" fill="none" stroke="#2563eb" stroke-width="4.5" marker-end="url(#hs2AhBlue)"/>
+            <text x="162" y="294" font-size="30" font-weight="900" fill="#2563eb">+</text>
 
-            <path class="st1-svg-arc${s >= 3 ? " is-shown" : ""}" d="M 147 178 Q 168 102 270 82" fill="none" stroke="#e11d48" stroke-width="4.5" marker-end="url(#hs2AhRed)"/>
-            <text class="st1-svg-reveal${s >= 3 ? " is-shown" : ""}" x="246" y="72" font-size="34" font-weight="900" fill="#e11d48">−</text>
+            <path d="M 147 178 Q 168 102 270 82" fill="none" stroke="#e11d48" stroke-width="4.5" marker-end="url(#hs2AhRed)"/>
+            <text x="246" y="72" font-size="34" font-weight="900" fill="#e11d48">−</text>
 
             <!-- Center Loop R Badge -->
-            <g class="st1-svg-reveal${s >= 3 ? " is-shown" : ""}">
-              <circle cx="410" cy="222" r="34" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/>
-              <text x="410" y="219" text-anchor="middle" font-size="22" font-weight="900" fill="#be123c">R</text>
-              <text x="410" y="239" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9f1239">วงจรซ้ำเติม</text>
+            <g>
+              <circle cx="410" cy="222" r="36" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/>
+              <text x="410" y="218" text-anchor="middle" font-size="22" font-weight="900" fill="#be123c">R</text>
+              <text x="410" y="238" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9f1239">วงจรเสริมแรง</text>
             </g>
 
-            <!-- Right Leverage Card (outer <g> holds SVG translate so CSS transform on inner .st1-svg-reveal never overrides x/y) -->
-            <g transform="translate(874, 28)">
-              <g class="st1-svg-reveal${s >= 4 ? " is-shown" : ""}">
-                <rect width="272" height="398" rx="18" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/>
-                <rect x="14" y="16" width="244" height="32" rx="9" fill="#059669"/>
-                <text x="136" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">จุดคานงัดแก้เชื่อมทั้ง 6BB</text>
-                <text x="16" y="74" font-size="14.2" font-weight="800" fill="#065f46">1. HIS + Supply Chain:</text>
-                <text x="16" y="96" font-size="12.8" fill="#1e293b">• คำนวณโควตายาจาก “ทะเบียนผู้ป่วยจริง</text>
-                <text x="16" y="115" font-size="12.8" fill="#1e293b">  (Disease Registry)” แทนยอดจ่ายอดีต</text>
-                <text x="16" y="134" font-size="12.8" fill="#1e293b">• ตั้งระบบเตือนสต็อกขั้นต่ำอัตโนมัติ</text>
-                <line x1="16" y1="154" x2="256" y2="154" stroke="#a7f3d0" stroke-width="1.5"/>
-                <text x="16" y="180" font-size="14.2" font-weight="800" fill="#065f46">2. Governance &amp; Financing:</text>
-                <text x="16" y="202" font-size="12.8" fill="#1e293b">• กำหนดผู้รับผิดชอบคลังยาเครือข่าย</text>
-                <text x="16" y="221" font-size="12.8" fill="#1e293b">  รพช.–รพ.สต. (รวม รพ.สต. ถ่ายโอน อบจ.)</text>
-                <text x="16" y="240" font-size="12.8" fill="#1e293b">• ปลดล็อกงบจัดซื้อ/สำรองยาระหว่างรอโอน</text>
-                <line x1="16" y1="260" x2="256" y2="260" stroke="#a7f3d0" stroke-width="1.5"/>
-                <text x="16" y="286" font-size="14.2" font-weight="800" fill="#065f46">3. Workforce &amp; Service:</text>
-                <text x="16" y="308" font-size="12.8" fill="#1e293b">• เภสัชกรแม่ข่ายพี่เลี้ยงทีมปฐมภูมิ</text>
-                <text x="16" y="327" font-size="12.8" fill="#1e293b">• เชื่อมร้านยาชุมชนอบอุ่นลดคิวและ OOP</text>
-                <text x="16" y="366" font-size="12.4" font-weight="800" fill="#047857">★ บทเรียน: ห้ามแก้แยกทีละกล่อง!</text>
-                <text x="16" y="384" font-size="11.8" fill="#334155">(WHO, 2010; Atun, 2012; Ridde, 2012)</text>
-              </g>
+            <!-- Right Essential HSS Leverage Framework Card -->
+            <g transform="translate(874, 24)">
+              <rect width="272" height="406" rx="18" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/>
+              <rect x="14" y="14" width="244" height="32" rx="9" fill="#059669"/>
+              <text x="136" y="35" text-anchor="middle" font-size="13.8" font-weight="800" fill="#ffffff">หลักออกแบบ HSS เชื่อมข้ามกล่อง</text>
+              <text x="16" y="70" font-size="14" font-weight="800" fill="#065f46">1. HIS + Medical Products:</text>
+              <text x="16" y="91" font-size="12.6" fill="#1e293b">• คำนวณโควตายาจาก “ทะเบียนผู้ป่วยจริง</text>
+              <text x="16" y="110" font-size="12.6" fill="#1e293b">  (Disease Registry)” แทนยอดเบิกอดีต</text>
+              <text x="16" y="129" font-size="12.6" fill="#1e293b">• เชื่อมระบบเตือนสต็อกขั้นต่ำอัตโนมัติ</text>
+              <line x1="16" y1="148" x2="256" y2="148" stroke="#a7f3d0" stroke-width="1.5"/>
+              <text x="16" y="172" font-size="14" font-weight="800" fill="#065f46">2. Governance + Financing:</text>
+              <text x="16" y="193" font-size="12.6" fill="#1e293b">• กำหนดกติกาคลังยาเครือข่าย รพช.–รพ.สต.</text>
+              <text x="16" y="212" font-size="12.6" fill="#1e293b">• เพิ่มความคล่องตัวงบสำรองยาระหว่างรอโอน</text>
+              <text x="16" y="231" font-size="12.6" fill="#1e293b">  เพื่อกันไม่ให้ภาระผลักเป็น OOP ของครัวเรือน</text>
+              <line x1="16" y1="250" x2="256" y2="250" stroke="#a7f3d0" stroke-width="1.5"/>
+              <text x="16" y="274" font-size="14" font-weight="800" fill="#065f46">3. Workforce + Service Delivery:</text>
+              <text x="16" y="295" font-size="12.6" fill="#1e293b">• เภสัชกรแม่ข่ายพี่เลี้ยง + แบ่งบทบาททีม</text>
+              <text x="16" y="314" font-size="12.6" fill="#1e293b">• เชื่อมร้านยาชุมชนอบอุ่นลดคิว รพ.แม่ข่าย</text>
+              <rect x="14" y="336" width="244" height="54" rx="10" fill="#d1fae5"/>
+              <text x="136" y="357" text-anchor="middle" font-size="12.4" font-weight="800" fill="#065f46">แก่น CAS (de Savigny &amp; Adam, 2009)</text>
+              <text x="136" y="376" text-anchor="middle" font-size="11.8" font-weight="700" fill="#047857">“ผู้คนอยู่ตรงกลาง · ห้ามแก้แยกทีละกล่อง”</text>
             </g>
           </svg>
         </div>
@@ -885,41 +840,57 @@
       section: "intro",
       sectionLabel: "Opening",
       actClass: "",
-      actLabel: "OPENING · SOCRATIC HOOK & 5 OBJECTIVES",
+      actLabel: "ESSENTIAL FRAMEWORKS · TABLE SPEC & CASE ALIGNMENT",
       timeWindow: "08.32 – 08.34 น. (2 นาที)",
-      kicker: "00 · FROM BEDSIDE PARADOX TO 5 LEARNING OBJECTIVES",
-      title: "คำถามตั้งต้นจากข้างเตียง: ทำไมรักษาในโรงพยาบาลจนอาการสงบดี แต่กลับบ้านไม่กี่เดือนผู้ป่วยจึงกลับมาป่วยซ้ำ?",
+      kicker: "00 · ALIGNMENT OF LEARNING OBJECTIVES, ESSENTIAL FRAMEWORKS & CASE DISCUSSION (HS2)",
+      title: "แผนผังเชื่อมโยงวัตถุประสงค์การเรียนรู้ 6 ข้อ กรอบแนวคิดหลัก (Essential Frameworks) และกรณีศึกษาอภิปรายกลุ่มย่อย",
       keyMessageHtml:
-        "คำตอบไม่ได้อยู่ในใบสั่งยาเพียงใบเดียว แต่อยู่ที่ <strong>ขอบเขตและโครงสร้างระบบสุขภาพ (LO1–2)</strong> · <strong>หน้าที่และเป้าหมาย (LO3)</strong> · <strong>กลไก 6BB ในระบบซับซ้อน (LO4)</strong> · และ <strong>การออกแบบรูปแบบการดูแลตามกรอบ 6W (LO5)</strong>",
+        "ทุกกรอบแนวคิดในคาบบรรยายนี้เชื่อมตรงสู่ <strong>Table Specification (Spec 1–6)</strong> และ <strong>Case Discussion ทั้ง 3 กรณีศึกษา</strong> (เคส 1: <code>6 Building Blocks &amp; CAS</code> · เคส 2: <code>Acute vs Chronic/Rehab ตาม 6W</code> · เคส 3: <code>LTC vs Early Palliative Care</code>)",
       notes:
-        "ชวนนักศึกษาตั้งต้นจากประสบการณ์จริงบนหอผู้ป่วย: ผู้ป่วยเบาหวานหรือโรคหลอดเลือดสมองที่ได้รับการรักษาใน รพ. อย่างดีเยี่ยม แต่เมื่อกลับไปเผชิญสภาพการทำงานเป็นกะ อาหารโซเดียมสูง ยาขาดคราวที่ใกล้บ้าน หรือขาดการฟื้นฟูระยะกลางในช่วง Golden Period ก็กลับมานอน รพ. ซ้ำ ทั้ง 5 วัตถุประสงค์ของ HS2 จึงออกแบบมาให้แพทย์มองเห็นและเชื่อมโยงระบบทั้งหมดได้",
+        "สไลด์แผนผังแม่บทชี้ให้ผู้เรียนเห็นความเชื่อมโยงอย่างเป็นระบบระหว่าง (1) วัตถุประสงค์การเรียนรู้ทั้ง 6 ข้อตาม Table Specification ของ HS2, (2) Essential Frameworks ที่ต้องนำไปใช้ได้จริง และ (3) การประยุกต์ใช้ในคาบอภิปรายกลุ่มย่อยเวลา 09.40–12.00 น. ทั้ง 3 กรณีศึกษา",
       render: () => `
-        <div class="st1-full-grid-5" data-fit-group="cards">
-          <div class="or-card is-navy-tint">
-            <span class="or-card-kicker">LO 1 · WHAT &amp; BOUNDARY</span>
-            <h3 class="or-card-title">ขอบเขตของระบบสุขภาพ</h3>
-            <p class="or-card-text">วิเคราะห์<strong>โครงสร้างคู่หน้าที่</strong> และจำแนกกิจกรรมใน/นอกระบบสุขภาพตามเกณฑ์ <strong>WHO (เจตนาหลัก)</strong> เทียบกับ <strong>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550</strong></p>
-          </div>
-          <div class="or-card is-white">
-            <span class="or-card-kicker">LO 2 · STRUCTURE &amp; SDH</span>
-            <h3 class="or-card-title">องค์ประกอบและปฏิสัมพันธ์ 2 ทาง</h3>
-            <p class="or-card-text">เชื่อมโยง<strong>ระบบบริการสุขภาพ</strong> (บริการ 5 ลักษณะ · บทบาทแพทย์ 3 ด้าน) เข้ากับ<strong>ปัจจัยกำหนดสุขภาพนอกโรงพยาบาล (SDH)</strong> ทั้งขาไปและขากลับ</p>
-          </div>
-          <div class="or-card is-teal-tint">
-            <span class="or-card-kicker">LO 3 · FUNCTIONS &amp; GOALS</span>
-            <h3 class="or-card-title">หน้าที่ เป้าหมาย &amp; EQESaRR</h3>
-            <p class="or-card-text">แยก<strong>หน้าที่ 4 ด้าน</strong>ออกจาก<strong>เป้าหมายปลายทาง</strong> ไล่จาก <code>Triple</code> &rarr; <code>Quadruple</code> &rarr; <code>Quintuple Aim</code> และเกณฑ์สมรรถนะ <code>EQESaRR</code></p>
-          </div>
-          <div class="or-card is-white">
-            <span class="or-card-kicker">LO 4 · 6BB, CAS &amp; M&amp;E</span>
-            <h3 class="or-card-title">กลไกระบบซับซ้อน &amp; ห่วงโซ่ผลลัพธ์</h3>
-            <p class="or-card-text">วินิจฉัยคอขวดด้วย <strong>WHO 6 Building Blocks</strong> ภายใต้พลวัตวงจรสะท้อนกลับของ <strong>CAS</strong> และติดตามผลครบ 4 ขั้นของ <strong>Results Chain</strong></p>
-          </div>
-          <div class="or-card is-amber-tint">
-            <span class="or-card-kicker">LO 5 · 6W &amp; 7 CARE MODELS</span>
-            <h3 class="or-card-title">การจัดบริการ &amp; รูปแบบการดูแล</h3>
-            <p class="or-card-text">จำแนกหน่วยบริการตามความเป็นเจ้าของ ระดับ <code>SAP 2568</code> และใช้กรอบ <strong>6W</strong> เลือก <strong>7 รูปแบบการดูแล</strong> โดยมี<strong>บริการปฐมภูมิเป็น Hub</strong></p>
-          </div>
+        <div class="or-table-wrap is-hs2-6w-matrix" data-fit-table="1">
+          <table class="or-table">
+            <thead>
+              <tr>
+                <th style="width:23%">วัตถุประสงค์การเรียนรู้ (LO · Table Spec)</th>
+                <th style="width:39%">Essential Framework ที่เป็นแกนวิเคราะห์</th>
+                <th style="width:38%">การประยุกต์ใช้ในเวชปฏิบัติ &amp; Case Discussion (09.40–12.00 น.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. ขอบเขตของระบบสุขภาพ</strong><br><code>Spec 1 · หมวดที่ 1</code></td>
+                <td>เกณฑ์ <strong>Primary Intent (WHO, 2000; 2007)</strong> เทียบกับ <strong>Intersectoral Action</strong> และ <strong>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 ม.3</strong></td>
+                <td>ขีดเส้นความรับผิดชอบของระบบบริการ การดูแลในครอบครัว และการทำงานประสานข้ามภาคส่วนนอกโรงพยาบาล</td>
+              </tr>
+              <tr>
+                <td><strong>2. องค์ประกอบ หน้าที่ &amp; เป้าหมาย</strong><br><code>Spec 2 · หมวดที่ 2–3</code></td>
+                <td>ปฏิสัมพันธ์สองทิศทางกับ <strong>SDH</strong> · <strong>WHR 2000 (4 Functions &rarr; 3 Intrinsic Goals)</strong> · <strong>Quintuple Aim</strong> · <code>CHE &ge; 40%</code> · <strong>EQESaRR</strong></td>
+                <td>แยกกลไกการทำงานออกจากผลลัพธ์ปลายทาง ป้องกันการลดต้นทุน รพ. ด้วยการผลักภาระค่ายาเป็น OOP ของครัวเรือน</td>
+              </tr>
+              <tr class="is-pc-hub-row">
+                <td><strong>3. การวินิจฉัยระบบด้วย 6BB</strong><br><code>Spec 3 · หมวดที่ 4 · Case 1</code></td>
+                <td>กรอบ <strong>WHO 6 Building Blocks (2007; 2010)</strong>: อภิบาล · การคลัง · กำลังคน · สารสนเทศ · ยา/เทคโนโลยี · การจัดบริการ</td>
+                <td><strong>Case Discussion 1:</strong> สวมบทบาทผู้บริหาร รพช. จับคู่หลักฐานคอขวดเชิงประจักษ์เข้ากับทั้ง 6 องค์ประกอบและแนวทางแก้ไข</td>
+              </tr>
+              <tr class="is-pc-hub-row">
+                <td><strong>4. พลวัต CAS &amp; ห่วงโซ่ผลลัพธ์</strong><br><code>Spec 4 · หมวดที่ 4 · Case 1</code></td>
+                <td><strong>Complex Adaptive Systems (de Savigny &amp; Adam, 2009; Atun, 2012)</strong> + <strong>4-Step Results Chain</strong> (Inputs/Processes &rarr; Impact)</td>
+                <td><strong>Case Discussion 1:</strong> วิเคราะห์ผลสะท้อนกลับข้ามองค์ประกอบ (ไม่แก้แยกทีละกล่อง) และวางตัวชี้วัดติดตามระยะสั้น–กลาง–ยาว</td>
+              </tr>
+              <tr>
+                <td><strong>5. การเลือกรูปแบบการดูแล</strong><br><code>Spec 5 · หมวดที่ 5 · Case 2–3</code></td>
+                <td>ความเป็นเจ้าของ 3 ประเภท · ระดับบริการ 4 ระดับ (<strong>SAP 2568</strong>) · <strong>Primary Care Hub (4Cs)</strong> · เกณฑ์คัดกรอง <strong>7 Models of Care</strong></td>
+                <td><strong>Case Discussion 2 &amp; 3:</strong> เลือก Model of Care ตามระยะโรคและขีดความสามารถพึ่งตนเอง (ระวังข้อบ่งชี้ Acute Care แม้ Vital signs ปกติ)</td>
+              </tr>
+              <tr>
+                <td><strong>6. การออกแบบบริการตามกรอบ 6W</strong><br><code>Spec 6 · หมวดที่ 5 · Case 2–3</code></td>
+                <td>กรอบ <strong>6W (WHO &amp; WHY &rarr; WHEN · WHAT · WHICH · WHERE)</strong> · <strong>Wagner's CCM</strong> · <strong>WHO LTC</strong> · <strong>Early Integrated Palliative Care</strong></td>
+                <td><strong>Case Discussion 2 &amp; 3:</strong> เปรียบเทียบความสอดคล้องของ <code>Acute vs Chronic/Rehab</code> และ <code>LTC vs Early Palliative Care</code> ครบทุกมิติ</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       `
     },
@@ -977,16 +948,15 @@
       section: "act1",
       sectionLabel: "Act I · Scope & SDH",
       actClass: "",
-      actLabel: "ACT I · BOUNDARY CLICKER LAB",
+      actLabel: "ACT I · ESSENTIAL BOUNDARY FRAMEWORK",
       timeWindow: "08.36 – 08.39 น. (3 นาที)",
-      kicker: "01.2 · HEALTH SYSTEM BOUNDARIES · WHO PRIMARY INTENT VS. THAI NATIONAL HEALTH ACT SEC. 3",
-      title: "ขอบเขตระบบสุขภาพ: WHO ใช้เกณฑ์ “เจตนาหลักเพื่อสุขภาพ” ส่วนกฎหมายไทยใช้ “ความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ”",
+      kicker: "01.2 · WHO PRIMARY INTENT VS. INTERSECTORAL ACTION VS. THAI NATIONAL HEALTH ACT SEC. 3",
+      title: "กรอบขีดเส้นขอบเขตระบบสุขภาพ: เกณฑ์เจตนาหลัก (WHO) การทำงานข้ามภาคส่วน และมาตรา 3 แห่ง พ.ร.บ. สุขภาพแห่งชาติฯ",
       keyMessageHtml:
         "การขีดเส้นขอบเขตเป็นตัวกำหนดว่า <strong>ภาคส่วนใดต้องร่วมรับผิดชอบต่อสุขภาพ</strong> — ทั้งสองนิยามยืนยันตรงกันว่า <strong>ระบบสุขภาพกว้างกว่าโรงพยาบาล</strong> และกว้างกว่า “ระบบบริการสุขภาพ”",
       notes:
-        "กด Space / Clicker ทีละขั้นเพื่อชวนห้องเรียนทาย 4 กรณีศึกษาตรงตามสมรรถนะ Table Spec ข้อที่ 1 (hs2-spec-1): (1) รพ.สต./คลินิก อยู่ในทั้งคู่, (2) แม่ดูแลลูกป่วยที่บ้าน อยู่ในทั้งคู่แม้ไม่ได้รับค่าจ้าง, (3) ร้านอาหารปรับลดเค็มเพื่อดึงลูกค้าแต่เจตนาหลักคือค้าขาย = ก้ำกึ่ง/นอกระบบ WHO แต่อยู่ในระบบตาม พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3 อย่างชัดเจน, (4) โรงเรียนประถมศึกษาทั่วไป = อยู่นอกระบบสุขภาพตามเกณฑ์ WHO (เจตนาหลักคือการศึกษา) แต่ส่งผลต่อสุขภาพสูงมาก จึงต้องขับเคลื่อนด้วย Intersectoral Action",
-      maxSubSteps: 5,
-      render: () => renderBoundaryLabHtml(state.subStep)
+        "กรอบแนวคิดหลักตรงตามสมรรถนะ Table Spec ข้อที่ 1 (hs2-spec-1): เปรียบเทียบ 3 วงสำคัญให้ชัดเจน ได้แก่ (1) ในระบบตามเกณฑ์ WHO (Primary Intent = เจตนาหลักเพื่อสุขภาพ นับรวมแม่ดูแลลูกป่วยที่บ้านและมาตรการความปลอดภัยทางถนน), (2) นอกระบบ WHO แต่ส่งผลต่อสุขภาพสูง (การศึกษา คมนาคม การค้า) ต้องใช้ Intersectoral Action และ (3) นิยามตาม พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3 ที่กว้างกว่าเพราะใช้ ‘ระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ’",
+      render: () => renderBoundaryFrameworkHtml()
     },
     {
       id: "hs2-s05-sdh-bidirectional",
@@ -1292,50 +1262,50 @@
       section: "act3",
       sectionLabel: "Act III · 6BB, CAS & M&E",
       actClass: "is-act-3",
-      actLabel: "ACT III · WHO SIX BUILDING BLOCKS",
+      actLabel: "ACT III · WHO SIX BUILDING BLOCKS FRAMEWORK",
       timeWindow: "08.52 – 08.55 น. (3 นาที)",
-      kicker: "04.1 · WHO SIX BUILDING BLOCKS (2007; 2010) · DIAGNOSING SYSTEM BOTTLENECKS",
-      title: "กรอบ WHO 6 Building Blocks ช่วยวินิจฉัยคอขวดต้นน้ำทั้ง 5 ด้านที่ขับเคลื่อนการจัดบริการหน้างาน",
+      kicker: "04.1 · WHO SIX BUILDING BLOCKS (2007; 2010) · DIAGNOSTIC FRAMEWORK FOR SYSTEM BOTTLENECKS",
+      title: "กรอบ WHO 6 Building Blocks ใช้จำแนกขอบเขตคอขวดของโรงพยาบาลและเครือข่ายบริการเพื่อแก้ปัญหาให้ตรงองค์ประกอบ",
       keyMessageHtml:
-        "ปัญหาที่ผู้ป่วยพบหน้างานใน <strong>การจัดบริการสุขภาพ (Service Delivery)</strong> มักเป็นเพียงอาการปลายทางที่เกิดจากความบกพร่องของ <strong>อีก 5 องค์ประกอบหลักต้นน้ำ</strong> (สูตรจำง่าย: <em>อภิบาล · เงิน · คน · ข้อมูล · ของ &rarr; บริการ</em>)",
+        "เวลาวิเคราะห์ปัญหาโรงพยาบาลหรือเครือข่าย (<code>Spec 3 · Case 1</code>) ต้องจับคู่ <strong>หลักฐานคอขวดเชิงประจักษ์ &rarr; ขอบเขตองค์ประกอบที่แท้จริง &rarr; แนวทางแก้ไขเชิงระบบ</strong> ให้ตรงจุด (<em>อภิบาล · เงิน · คน · ข้อมูล · ของ &rarr; บริการ</em>)",
       notes:
-        "ตรงกับ Table Spec ข้อที่ 3 (hs2-spec-3): ชี้รายละเอียดกลไกย่อยที่ข้อสอบและหน้างานเน้นในแต่ละ Building Block ได้แก่ (1) Governance กำหนดยุทธศาสตร์ กติกา แรงจูงใจ และ Accountability, (2) Financing ครบ 3 หน้าที่ย่อย: Revenue Collection, Pooling, Purchasing, (3) Workforce ผลิต พัฒนาทักษะ จูงใจ และกระจายตัว, (4) HIS ครบ 4 หน้าที่ย่อย + คุ้มครองข้อมูลตาม PDPA พ.ศ. 2562, (5) Medical Products & Technologies ห่วงโซ่อุปทานยา + HTA ประเมินความคุ้มค่าเข้าชุดสิทธิประโยชน์, และ (6) Service Delivery เครือข่ายบริการที่ดี 8 ประการ",
+        "ตรงกับ Table Spec ข้อที่ 3 (hs2-spec-3) และเป็นกรอบวิเคราะห์หลักของ Case Discussion 1: ชี้ขอบเขตและตัวอย่างคอขวดของแต่ละ Building Block ให้ชัดเจน ได้แก่ (1) Governance นโยบาย กฎระเบียบ ความเป็นอิสระในการบริหาร (Autonomy) กลไกประสานข้ามหน่วยงาน และ Accountability, (2) Financing การระดมทุน รวมความเสี่ยง ซื้อบริการ และความคล่องตัวงบดำเนินการ/ลงทุน, (3) Workforce จำนวน การกระจาย ทักษะ ภาระงานที่ปลอดภัยจาก Burnout แรงจูงใจ และ Task-shifting, (4) HIS การเชื่อมโยงข้อมูลไร้รอยต่อ (Interoperability) ลดงานซ้ำซ้อน ทะเบียนโรค และ PDPA, (5) Medical Products คลังยา ห่วงโซ่อุปทาน Cold chain และ HTA, (6) Service Delivery คุณภาพ ความปลอดภัย Gatekeeping ระบบส่งต่อฉุกเฉิน และ Telemedicine",
       render: () => `
         <div class="hs2-grid-3x2" data-fit-group="bb6">
           <div class="or-card is-navy-tint">
-            <span class="or-card-kicker">1 · LEADERSHIP &amp; GOVERNANCE</span>
-            <h3 class="or-card-title">ภาวะผู้นำและการอภิบาลระบบ</h3>
-            <p class="or-card-text">วางกรอบนโยบายเชิงยุทธศาสตร์ กำกับดูแล สร้างแนวร่วม ออกแบบกติกาและแรงจูงใจที่เหมาะสม และสร้างความรับผิดชอบ (<code>Accountability</code>) <em>[Cross-cutting]</em></p>
+            <span class="or-card-kicker">1 · LEADERSHIP &amp; GOVERNANCE (การอภิบาล)</span>
+            <h3 class="or-card-title">กติกา นโยบาย ความคล่องตัวบริหาร &amp; ความรับผิดชอบ</h3>
+            <p class="or-card-text"><strong>ขอบเขต:</strong> ยุทธศาสตร์ กฎระเบียบ ความเป็นอิสระในการบริหารจัดการ (<code>Autonomy</code>) กลไกประสานข้ามหน่วยงาน และความโปร่งใสตรวจสอบได้ (<code>Accountability</code>)</p>
           </div>
 
           <div class="or-card is-amber-tint">
-            <span class="or-card-kicker">2 · HEALTH FINANCING</span>
-            <h3 class="or-card-title">การคลังสุขภาพ (3 หน้าที่หลัก)</h3>
-            <p class="or-card-text"><strong>(1) จัดเก็บรายได้</strong> (<code>Revenue collection</code>) · <strong>(2) รวมกองทุนกระจายความเสี่ยง</strong> (<code>Pooling</code>) · และ <strong>(3) ซื้อบริการ</strong> (<code>Purchasing</code>) เพื่อคุ้มครองทางการเงินและสร้างแรงจูงใจคุณภาพ</p>
+            <span class="or-card-kicker">2 · HEALTH FINANCING (การคลังสุขภาพ)</span>
+            <h3 class="or-card-title">ระดมทุน · รวมความเสี่ยง · ซื้อบริการ &amp; งบลงทุน</h3>
+            <p class="or-card-text"><strong>ขอบเขต:</strong> <code>Revenue collection</code>, <code>Pooling</code>, <code>Purchasing</code> รวมถึงความเพียงพอและความคล่องตัวของงบดำเนินการ/งบลงทุนเพื่อคุ้มครองครัวเรือนจาก OOP</p>
           </div>
 
           <div class="or-card is-teal-tint">
-            <span class="or-card-kicker">3 · HEALTH WORKFORCE</span>
-            <h3 class="or-card-title">กำลังคนด้านสุขภาพ</h3>
-            <p class="or-card-text">วางแผนการผลิต พัฒนาสมรรถนะ สร้างแรงจูงใจ ดูแลขวัญกำลังใจ และ<strong>กระจายตัวบุคลากรอย่างเป็นธรรม</strong>เพื่อแก้ปัญหาสมองไหลและการกระจุกตัวในเมือง</p>
+            <span class="or-card-kicker">3 · HEALTH WORKFORCE (กำลังคนด้านสุขภาพ)</span>
+            <h3 class="or-card-title">อัตรากำลัง ทักษะ ภาระงานปลอดภัย &amp; Task-Shifting</h3>
+            <p class="or-card-text"><strong>ขอบเขต:</strong> จำนวน การกระจายที่เป็นธรรม สมรรถนะ ขวัญกำลังใจ แรงจูงใจ ภาระงานที่ป้องกันภาวะหมดไฟ (<code>Burnout</code>) และการแบ่งงานตามบทบาทวิชาชีพ (<code>Task-shifting</code>)</p>
           </div>
 
           <div class="or-card is-white">
-            <span class="or-card-kicker">4 · HEALTH INFORMATION SYSTEMS</span>
-            <h3 class="or-card-title">ระบบสารสนเทศสุขภาพ (4 หน้าที่)</h3>
-            <p class="or-card-text"><strong>สร้าง &rarr; รวบรวม &rarr; วิเคราะห์สังเคราะห์ &rarr; สื่อสารใช้ตัดสินใจ</strong> ทั้งระดับบุคคล บริหาร และประชากร ควบคู่การคุ้มครองข้อมูลส่วนบุคคลตาม <code>พ.ร.บ. PDPA พ.ศ. 2562</code></p>
+            <span class="or-card-kicker">4 · HEALTH INFORMATION SYSTEMS (สารสนเทศ)</span>
+            <h3 class="or-card-title">สร้าง–วิเคราะห์–เชื่อมข้อมูลไร้รอยต่อ (Interoperability)</h3>
+            <p class="or-card-text"><strong>ขอบเขต:</strong> ระบบบันทึก เฝ้าระวัง ทะเบียนโรค และการเชื่อมโยงข้อมูลอิเล็กทรอนิกส์ระหว่างหน่วยบริการเพื่อลดงานซ้ำซ้อนและใช้ตัดสินใจ ควบคู่ <code>PDPA พ.ศ. 2562</code></p>
           </div>
 
           <div class="or-card is-white">
-            <span class="or-card-kicker">5 · MEDICAL PRODUCTS &amp; HTA</span>
-            <h3 class="or-card-title">ยา วัคซีน และเทคโนโลยีทางการแพทย์</h3>
-            <p class="or-card-text">กำกับคุณภาพ ต่อรองราคา บริหารห่วงโซ่อุปทาน และใช้ <strong>การประเมินเทคโนโลยีด้านสุขภาพ (HTA)</strong> วิเคราะห์ประสิทธิผล ความคุ้มค่า และผลกระทบสังคมก่อนบรรจุชุดสิทธิประโยชน์</p>
+            <span class="or-card-kicker">5 · MEDICAL PRODUCTS &amp; TECHNOLOGIES (เวชภัณฑ์)</span>
+            <h3 class="or-card-title">บัญชียาจำเป็น ห่วงโซ่อุปทาน ลูกโซ่ความเย็น &amp; HTA</h3>
+            <p class="or-card-text"><strong>ขอบเขต:</strong> มาตรฐานคลังยา เครื่องมือแพทย์ ห่วงโซ่อุปทาน ระบบลูกโซ่ความเย็น (<code>Cold chain</code>) และการใช้ <code>HTA</code> ประเมินความคุ้มค่าก่อนบรรจุชุดสิทธิประโยชน์</p>
           </div>
 
           <div class="or-card is-rose-tint">
-            <span class="or-card-kicker">6 · SERVICE DELIVERY (FRONT-LINE)</span>
-            <h3 class="or-card-title">การจัดบริการสุขภาพ (คุณลักษณะ 8 ด้าน)</h3>
-            <p class="or-card-text">ด่านหน้าที่ผู้ป่วยสัมผัสระบบ: ต้องครบถ้วน เข้าถึงได้ ครอบคลุม ต่อเนื่อง มีคุณภาพ ยึดคนเป็นศูนย์กลาง ประสานงาน และรับผิดชอบอย่างคุ้มค่า <em>(WHO, 2010)</em></p>
+            <span class="or-card-kicker">6 · SERVICE DELIVERY (การจัดบริการด่านหน้า)</span>
+            <h3 class="or-card-title">รูปแบบบริการ 8 คุณลักษณะ · Gatekeeping &amp; ส่งต่อ</h3>
+            <p class="or-card-text"><strong>ขอบเขต:</strong> บริการที่ปลอดภัย ทันเวลา ยึดคนเป็นศูนย์กลาง ระบบคัดกรองด่านหน้า (<code>Gatekeeping</code>) ช่องทางด่วน ระบบส่งต่อฉุกเฉิน และบริการแพทย์ทางไกล (<code>Telemedicine</code>)</p>
           </div>
         </div>
       `
@@ -1389,16 +1359,15 @@
       section: "act3",
       sectionLabel: "Act III · 6BB, CAS & M&E",
       actClass: "is-act-3",
-      actLabel: "ACT III · CAS FEEDBACK CLICKER LAB",
+      actLabel: "ACT III · CROSS-BLOCK CAS FRAMEWORK",
       timeWindow: "08.58 – 09.01 น. (3 นาที)",
-      kicker: "04.1 · INTERACTIVE CLD LAB · WHY RPhST DRUG STOCKOUT BECOMES A SELF-REINFORCING LOOP",
-      title: "ปฏิบัติการ CLD คลิกลำดับขั้น: ทำไม “ยาโรคเรื้อรังขาดคราวที่ รพ.สต.” จึงเกิดวงจรสะท้อนกลับที่รุนแรงขึ้นเองในระบบ CAS",
+      kicker: "04.1 · DE SAVIGNY & ADAM (2009) · CROSS-BUILDING-BLOCK FEEDBACK LOOP & SYSTEM LEVERAGE",
+      title: "กรอบวิเคราะห์ปฏิสัมพันธ์ข้ามองค์ประกอบในระบบ CAS: เหตุใดปัญหาหน้างานจึงต้องแก้เชื่อมโยงหลาย Building Blocks พร้อมกัน",
       keyMessageHtml:
-        "เชื่อมความรู้ <code>ST1</code> เข้าสู่ <code>HS2</code>: ลำพังรายชื่อ 6 Building Blocks อธิบายไม่ได้ว่าทำไมยาจึงขาดซ้ำซาก — แต่เมื่อวาด <strong>Causal Loop Diagram (CLD)</strong> จะเห็นวงจรเสริมแรง <code>Loop R</code> ระหว่างบริการ การเงินผู้ป่วย ข้อมูล HIS และคลังยาชัดเจน",
+        "ตามกรอบ <strong>WHO Systems Thinking for HSS (de Savigny &amp; Adam, 2009)</strong> องค์ประกอบทั้ง 6 ด้านมี <strong>ผู้คน (People)</strong> อยู่ตรงกลางและส่งผลสะท้อนกลับไม่เป็นเส้นตรง — การแก้เพียงกล่องเดียวโดยไม่ปลดล็อกต้นน้ำจึงไม่ยั่งยืน",
       notes:
-        "กด Space / Clicker 5 ขั้นตอนเพื่อสาธิตการผสาน ST1 + HS2 ตรงตามคำถามนำในหัวข้อ 4.1 และ Table Spec ข้อที่ 4 (hs2-spec-4): (ขั้น 1) ยาขาดคราวที่ รพ.สต., (ขั้น 2) ผู้ป่วยปรับตัวไปซื้อยาเองข้างนอก (+), (ขั้น 3) ยอดจ่ายยาที่บันทึกในระบบ HIS จึงดูลดลง (−) ทั้งที่ความต้องการจริงเท่าเดิม!, (ขั้น 4) คลังยาแม่ข่ายที่จัดสรรโควตาตามยอดใช้อดีตจึงส่งยามาให้น้อยลงไปอีก (+) ยิ่งซ้ำเติมให้ยาขาดหนักขึ้น (Loop R!), (ขั้น 5) ชี้จุดคานงัดแก้เชื่อมทั้งระบบด้วย Disease Registry + เกณฑ์สต็อกขั้นต่ำ + การประสานคลังยาเครือข่าย",
-      maxSubSteps: 5,
-      render: () => renderStockoutCldSvgHtml(state.subStep)
+        "กรอบคิดสำคัญสำหรับ Table Spec ข้อที่ 4 (hs2-spec-4) และ Case Discussion 1: ใช้แผนภาพ Causal Loop Diagram ของปัญหายาโรคเรื้อรังขาดคราวที่ รพ.สต. ชี้ให้เห็นชัดเจนว่า อาการที่ Service Delivery ส่งผลให้ผู้ป่วยต้องจ่ายเงินซื้อยาเอง (Financing/People) -> ยอดเบิกจ่ายที่บันทึกใน HIS ดูลดลง -> คลังยาแม่ข่าย (Medical Products) ตัดโควตาจัดสรรลงไปอีก กลายเป็นวงจรเสริมแรง (Loop R) การเสริมสร้างความเข้มแข็งของระบบ (HSS) จึงต้องออกแบบชุดมาตรการเชื่อม HIS + Supply Chain + Governance/Financing + Workforce/Service ไปพร้อมกัน",
+      render: () => renderCasCldFrameworkHtml()
     },
     {
       id: "hs2-s14-me-results-chain",
@@ -2055,13 +2024,109 @@
       `
     },
     {
-      id: "hs2-s26-continuum-of-care",
+      id: "hs2-s26-care-model-contrasts",
       num: "26",
       section: "act4",
       sectionLabel: "Act IV · 6W & 7 Care Models",
       actClass: "is-act-4",
+      actLabel: "ACT IV · CONTRASTING MODELS FRAMEWORK (CASE 2 & 3)",
+      timeWindow: "09.26 – 09.28 น. (2 นาที)",
+      kicker: "05.3.7 · ESSENTIAL ANALYTICAL MATRICES FOR TABLE SPEC 5–6 & CASE DISCUSSION 2–3",
+      title: "กรอบวิเคราะห์เปรียบเทียบรูปแบบการดูแลคู่สำคัญ: (ก) เฉียบพลัน vs เรื้อรัง/ฟื้นฟู และ (ข) ระยะยาว vs ประคับประคอง",
+      keyMessageHtml:
+        "การออกแบบบริการตามกรอบ <strong>6W (WHAT · WHY · HOW)</strong> ต้องให้ <strong>สภาวะบ่งชี้ · หลักการ · กระบวนการ · สถานที่/ส่งต่อ · บทบาททีม–ผู้ป่วย–ผู้ดูแล · และตัวชี้วัดผลลัพธ์</strong> สอดรับกันเป็นเนื้อเดียว",
+      notes:
+        "สไลด์ Essential Framework สำคัญมากสำหรับเชื่อมเข้าสู่ Table Spec ข้อ 5–6 และ Case Discussion กรณีที่ 2 (Acute Care vs Chronic/Ambulatory & Rehab Care) และกรณีที่ 3 (Long-Term Care vs Early Integrated Palliative Care): ชี้ให้เห็นความแตกต่างอย่างเป็นระบบในทุกแถว โดยเฉพาะข้อระวังว่า (1) Severe self-neglect / ความเสี่ยงอันตราย แม้สัญญาณชีพแรกรับปกติ ต้อง Admit เข้า Acute Care, (2) โรคเรื้อรังใช้ทีมสหวิชาชีพทำงานแบบ Partnership ตาม Wagner's CCM, และ (3) Palliative Care เริ่มตั้งแต่วันวินิจฉัยโรคร้ายแรงควบคู่การรักษาหลัก ไม่ต้องรอหยุดยาเคมีบำบัดหรือรอระยะสุดท้าย",
+      render: () => `
+        <div class="st1-full-grid-2">
+          <div class="or-table-wrap is-hs2-6w-matrix" data-fit-table="1">
+            <table class="or-table">
+              <thead>
+                <tr>
+                  <th style="width:24%">มิติ 6W (Case 2)</th>
+                  <th style="width:38%">Acute Care (ผู้ป่วยในเฉียบพลัน)</th>
+                  <th style="width:38%">Chronic &amp; Rehab Care (ผู้ป่วยนอก/ชุมชน)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>สภาวะบ่งชี้ (WHY)</strong></td>
+                  <td>โรคกำเริบเฉียบพลัน เสี่ยงอันตราย หรือ<strong>ละเลยตนเองรุนแรง (แม้ Vital signs ปกติ)</strong></td>
+                  <td>อาการคงที่ ปลอดภัยในชุมชน ต้องการคุมโรคระยะยาวและฟื้นฟูสมรรถภาพ</td>
+                </tr>
+                <tr>
+                  <td><strong>หลักการสำคัญ</strong></td>
+                  <td>ทำให้สัญญาณชีพและรอบโรคที่กำเริบกลับมาสงบปลอดภัย (<code>Stabilization</code>)</td>
+                  <td>เสริมพลังให้ผู้ป่วยและครอบครัวจัดการตนเองได้ระยะยาว (<code>Empowerment</code>)</td>
+                </tr>
+                <tr>
+                  <td><strong>กระบวนการ (WHAT)</strong></td>
+                  <td>วินิจฉัยจำเพาะ ปรับยาเร่งด่วน หัตถการ และเฝ้าระวังใกล้ชิดตลอด 24 ชม.</td>
+                  <td>ติดตามต่อเนื่อง ป้องกันกลับเป็นซ้ำ ฟื้นฟูกาย จิตสังคม และอาชีพ</td>
+                </tr>
+                <tr>
+                  <td><strong>สถานที่ &amp; ส่งต่อ (WHERE)</strong></td>
+                  <td>หอผู้ป่วยในโรงพยาบาล (Ward / ICU) เมื่อสงบจึงวางแผนจำหน่ายเชื่อมปฐมภูมิ</td>
+                  <td>คลินิกผู้ป่วยนอก ปฐมภูมิ บ้าน และชุมชน เชื่อมด้วย<strong>ระบบส่งต่อสองทาง</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>บทบาททีม–ผู้ป่วย (WHICH)</strong></td>
+                  <td>แพทย์และทีมหอผู้ป่วยในเป็นผู้กำกับดูแลหลักอย่างใกล้ชิด</td>
+                  <td>ทีมสหวิชาชีพเชิงรุกทำงานแบบ<strong>หุ้นส่วน (Partnership)</strong> ตาม <code>Wagner's CCM</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="or-table-wrap is-hs2-6w-matrix" data-fit-table="1">
+            <table class="or-table">
+              <thead>
+                <tr>
+                  <th style="width:24%">มิติวิเคราะห์ (Case 3)</th>
+                  <th style="width:38%">Long-Term Care (การดูแลระยะยาว)</th>
+                  <th style="width:38%">Early Integrated Palliative Care</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>เกณฑ์ &amp; จุดเริ่ม (WHEN)</strong></td>
+                  <td>สูญเสีย <code>Intrinsic capacity</code> / พึ่งพิง ADL ต่อเนื่องหลังพ้นระยะฟื้นฟู</td>
+                  <td>โรคคุกคามชีวิตที่มีทุกข์ <code>SHS</code> <strong>เริ่มตั้งแต่วินิจฉัย (ไม่รอระยะท้าย/ไม่รอหยุดเคมี)</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>เป้าหมาย &amp; บูรณาการ</strong></td>
+                  <td>ชดเชยความเสื่อม คง <code>Functional ability</code> &amp; <em>Ageing in the right place</em></td>
+                  <td>บรรเทาทุกข์ 4 มิติและเพิ่มคุณภาพชีวิต <strong>บูรณาการคู่กับการรักษาโรคหลัก</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>การวางแผน &amp; ผู้ดูแล</strong></td>
+                  <td>แผนดูแลร่วม เสริมพลังไม่ทำแทน + หนุนผู้ดูแลครอบครัว (<code>Carers</code>) ลดล้า</td>
+                  <td><strong>วางแผนดูแลล่วงหน้า (<code>ACP</code>)</strong> สำรวจค่านิยม และหนังสือแสดงเจตนา <code>ม.12</code></td>
+                </tr>
+                <tr>
+                  <td><strong>สถานที่ &amp; เครือข่าย</strong></td>
+                  <td>บ้าน ชุมชน ศูนย์ดูแลกลางวัน และสถานดูแลระยะยาว โดยมีปฐมภูมิประสาน</td>
+                  <td>คลินิกคู่ขนาน หอผู้ป่วย บ้าน และโฮสปิซ เชื่อมปฐมภูมิ–เฉพาะทางไร้รอยต่อ</td>
+                </tr>
+                <tr>
+                  <td><strong>ตัวชี้วัดความสำเร็จ</strong></td>
+                  <td>ความสามารถทำกิจวัตร ความปลอดภัย (ลดหกล้ม/แผลกดทับ) และภาระผู้ดูแล</td>
+                  <td>การคุมอาการปวด/หอบเหนื่อย (รวมมอร์ฟีน) คุณภาพชีวิต และการจากไปอย่างสงบ</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `
+    },
+    {
+      id: "hs2-s27-continuum-of-care",
+      num: "27",
+      section: "act4",
+      sectionLabel: "Act IV · 6W & 7 Care Models",
+      actClass: "is-act-4",
       actLabel: "ACT IV · CYCLIC CONTINUUM OF CARE",
-      timeWindow: "09.26 – 09.27 น. (1 นาที)",
+      timeWindow: "09.28 – 09.29 น. (1 นาที)",
       kicker: "05.3.7 · CYCLIC CONTINUUM OF CARE IN AN AGING MULTIMORBID SOCIETY (HASEGAWA, 2014)",
       title: "วงจรความต่อเนื่องของการดูแล (Continuum of Care) ในสังคมสูงวัยและโรคร่วมหลายโรค โดยมีปฐมภูมิเป็นเข็มทิศประสานงาน",
       keyMessageHtml:
@@ -2098,57 +2163,36 @@
       `
     },
     {
-      id: "hs2-s27-live-quiz",
-      num: "27",
-      section: "wrap",
-      sectionLabel: "Quiz & Discussion Handoff",
-      actClass: "is-act-2",
-      actLabel: "LIVE CONCEPT CHECK · 6 QUESTIONS",
-      timeWindow: "09.27 – 09.29 น. (2 นาที)",
-      kicker: "HS2 TABLE-SPECIFICATION ALIGNMENT CHECK · 6 HIGH-YIELD CLINICAL & SYSTEM QUESTIONS",
-      title: "ตรวจสอบความเข้าใจแก่นสำคัญ HS2 ทั้ง 6 ประเด็นก่อนเข้าสู่ห้องอภิปรายกลุ่มย่อย",
-      keyMessageHtml: "",
-      notes:
-        "ชวนนักศึกษาสแกนหรือกดเลือกคำตอบพร้อมกันในห้องเรียน (รองรับซิงค์จำนวนผู้ตอบสดผ่าน MQTT โดยไม่ส่งเฉลยผ่านเครือข่ายสาธารณะ) ครอบคลุมครบทั้ง 6 สมรรถนะ Table Spec ของ HS2: (1) ขอบเขต WHO vs กฎหมายไทย, (2) Quintuple Aim & กับดักลดต้นทุน รพ. vs CHE, (3) 6BB + CAS + M&E แก้ยาขาดคราว, (4) Ambulatory vs Primary Care & รหัส SAP 2568, (5) กับดักสัญญาณชีพปกติในผู้ป่วยละเลยตนเองรุนแรง -> Inpatient Acute Care, และ (6) ความสอดคล้องของ 6W ตลอด IMC/CCM/LTC/Palliative",
-      isLiveQuizSlide: true,
-      render: () => renderQuizStageHtml(true)
-    },
-    {
       id: "hs2-s28-takeaways-handoff",
       num: "28",
       section: "wrap",
-      sectionLabel: "Quiz & Discussion Handoff",
+      sectionLabel: "Synthesis & Discussion Handoff",
       actClass: "is-act-4",
-      actLabel: "SYNTHESIS & DISCUSSION HANDOFF",
+      actLabel: "SYNTHESIS OF ESSENTIAL FRAMEWORKS",
       timeWindow: "09.29 – 09.30 น. (ส่งต่อสู่ 09.40–12.00 น.)",
-      kicker: "CLOSING SYNTHESIS · READY FOR SMALL GROUP DISCUSSION HS2 (ROOMS 1–6)",
-      title: "บทสรุปสาระสำคัญ HS2 และส่งไม้ต่อสู่คาบอภิปรายกลุ่มย่อย (09.40 – 12.00 น. · ห้องย่อย 1–6)",
+      kicker: "CLOSING SYNTHESIS · 6 ESSENTIAL FRAMEWORKS READY FOR CASE DISCUSSION (ROOMS 1–6)",
+      title: "สรุปกรอบแนวคิดหลัก (Essential Frameworks) ทั้ง 6 ประเด็น และส่งต่อสู่คาบอภิปรายกลุ่มย่อย (09.40 – 12.00 น.)",
       keyMessageHtml:
-        "ระบบสุขภาพที่ดีต้อง <strong>มีโครงสร้างครบ · ทำหน้าที่ประสานกันภายใต้พลวัต CAS · มุ่งสู่เป้าหมาย Quintuple Aim และ EQESaRR อย่างสมดุล · และจัดรูปแบบการดูแลตามกรอบ 6W โดยมีปฐมภูมิเป็นศูนย์กลางประสานงาน</strong>",
+        "เชื่อมโยงครบตั้งแต่ <strong>ขอบเขตและเป้าหมายระดับมหภาค (LO 1–2)</strong> &rarr; <strong>การวินิจฉัย 6 Building Blocks และพลวัต CAS ใน รพช. (LO 3–4 · Case 1)</strong> &rarr; <strong>การเลือกรูปแบบการดูแลและออกแบบบริการตามกรอบ 6W (LO 5–6 · Case 2–3)</strong>",
       notes:
-        "สรุปรวบยอด 4 ประเด็นหลักของ HS2 ใน 1 นาทีสุดท้าย แล้วเชิญนักศึกษาพัก 10 นาที (09.30–09.40 น.) ก่อนแยกเข้าห้องอภิปรายกลุ่มย่อย 6 ห้อง (09.40–12.00 น.) เพื่อฝึกวิเคราะห์กรณีศึกษาจริงทั้ง 3 กรณีของ HS2 ร่วมกับคณาจารย์ประจำกลุ่ม",
+        "สรุปรวบยอด Essential Frameworks ทั้ง 6 ข้อของ HS2 ที่ตรงกับ Table Specification และส่งไม้ต่อให้นักศึกษาพัก 10 นาที (09.30–09.40 น.) ก่อนแยกเข้าห้องอภิปรายกลุ่มย่อย 6 ห้อง (09.40–12.00 น.) เพื่อฝึกวิเคราะห์กรณีศึกษาจริงทั้ง 3 กรณีของ HS2 ร่วมกับคณาจารย์ประจำกลุ่ม",
       render: () => `
-        <div class="st1-split-2col-bottom-banner" style="grid-template-rows:minmax(0,0.68fr) minmax(0,0.32fr)">
-          <div class="st1-full-grid-4" data-fit-group="final4">
+        <div class="st1-split-2col-bottom-banner" style="grid-template-rows:minmax(0,0.70fr) minmax(0,0.30fr)">
+          <div class="st1-full-grid-3" data-fit-group="final3">
             <div class="or-card is-navy-tint">
-              <span class="or-card-kicker">TAKEAWAY 01 · SCOPE &amp; SDH</span>
-              <h3 class="or-card-title">กว้างกว่าโรงพยาบาล &amp; เชื่อม 2 ทาง</h3>
-              <p class="or-card-text">เข้าใจเกณฑ์ <strong>WHO Primary Intent</strong> คู่กับ <strong>พ.ร.บ. สุขภาพแห่งชาติฯ ม.3</strong> และสวมบทบาทแพทย์ครบทั้งผู้รักษา ผู้บริหารจัดการ และผู้ส่งเสริมสุขภาพเพื่อไม่ให้ระบบบริการกลายเป็นอุปสรรคเสียเอง</p>
+              <span class="or-card-kicker">LO 1–2 · SPEC 1–2 · BOUNDARIES &amp; AIMS</span>
+              <h3 class="or-card-title">ขอบเขต เป้าหมาย &amp; เกณฑ์สมรรถนะ</h3>
+              <p class="or-card-text">จำแนกเกณฑ์ <strong>WHO Primary Intent</strong>, <strong>Intersectoral Action</strong> และ <strong>พ.ร.บ. 2550 ม.3</strong> · เชื่อมสองทิศทางกับ <strong>SDH</strong> · แยกหน้าที่ 4 ด้านสู่ <strong>Quintuple Aim</strong> (กันวิกฤต <code>CHE &ge; 40%</code>) และชั่งน้ำหนัก <code>EQESaRR</code></p>
             </div>
             <div class="or-card is-teal-tint">
-              <span class="or-card-kicker">TAKEAWAY 02 · AIMS &amp; EQESaRR</span>
-              <h3 class="or-card-title">แยกหน้าที่ออกจากเป้าหมายปลายทาง</h3>
-              <p class="or-card-text">ขับเคลื่อน <strong>Quintuple Aim</strong> โดยไม่ผลักภาระค่ายาจนครัวเรือนเกิด <code>CHE &ge; 40%</code> และชั่งน้ำหนักเกณฑ์สมรรถนะ <strong><code>EQESaRR</code></strong> ร่วมกันอย่างสมดุล</p>
-            </div>
-            <div class="or-card is-white">
-              <span class="or-card-kicker">TAKEAWAY 03 · 6BB, CAS &amp; M&amp;E</span>
-              <h3 class="or-card-title">วินิจฉัยทะลุถึงต้นน้ำและวงจรป้อนกลับ</h3>
-              <p class="or-card-text">มองทะลุอาการหน้างานไปเห็นปฏิสัมพันธ์ของ <strong>6 Building Blocks</strong> ภายใต้บริบท <strong>CAS</strong> และวัดความก้าวหน้าครบ 4 ขั้นของ <strong>Results Chain</strong> ตามกรอบเวลา</p>
+              <span class="or-card-kicker">LO 3–4 · SPEC 3–4 · CASE DISCUSSION 1</span>
+              <h3 class="or-card-title">6 Building Blocks + CAS + Results Chain</h3>
+              <p class="or-card-text">จับคู่หลักฐานคอขวดของ รพช. เข้ากับขอบเขตทั้ง <strong>6 Building Blocks</strong> วิเคราะห์วงจรสะท้อนกลับข้ามองค์ประกอบในฐานะ <strong>CAS</strong> (ไม่แก้แยกทีละกล่อง) และวัดผลครบ 4 ขั้นของ <strong>Results Chain</strong></p>
             </div>
             <div class="or-card is-amber-tint">
-              <span class="or-card-kicker">TAKEAWAY 04 · 6W &amp; CONTINUUM</span>
-              <h3 class="or-card-title">ออกแบบ 7 Care Models บนฐานปฐมภูมิ</h3>
-              <p class="or-card-text">ใช้ <strong>WHO &amp; WHY</strong> กำหนด <strong>WHEN · WHAT · WHICH · WHERE</strong> แม่นยำทุกจุดตัด ตั้งแต่ฉุกเฉิน เฉียบพลัน <code>IMC</code> ผู้ป่วยนอก เรื้อรัง <code>LTC</code> ถึงประคับประคอง</p>
+              <span class="or-card-kicker">LO 5–6 · SPEC 5–6 · CASE DISCUSSION 2 &amp; 3</span>
+              <h3 class="or-card-title">SAP 2568 · PC Hub · 6W &amp; 7 Care Models</h3>
+              <p class="or-card-text">ยึดปฐมภูมิ (<code>4Cs</code>) เป็นฐานประสานงาน ใช้ <strong>6W (WHAT · WHY · HOW)</strong> เลือกและออกแบบการดูแลแม่นยำทั้งคู่ <code>Acute vs Chronic/Rehab</code> และ <code>LTC vs Early Palliative Care</code></p>
             </div>
           </div>
 
@@ -2156,7 +2200,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
               <div style="min-width:240px;flex:1">
                 <span class="or-card-kicker">NEXT SESSION · วันจันทร์ที่ 30 พฤศจิกายน 2569 · เวลา 09.40 – 12.00 น.</span>
-                <h3 class="or-card-title" style="margin-top:2px">พร้อมนำกรอบ HS2 ไปฝึกวิเคราะห์โจทย์จริงในคาบ Small Group Discussion (3 กรณีศึกษา · ห้องย่อย 1–6)</h3>
+                <h3 class="or-card-title" style="margin-top:2px">เข้าสู่คาบ Small Group Discussion HS2 (กรณีศึกษาที่ 1–3 · ห้องย่อย 1–6)</h3>
               </div>
               ${
                 !isExportOrHandout()
@@ -2164,7 +2208,7 @@
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                   <button type="button" class="or-spss-cta-btn is-primary" data-hs2-act="open-discussion">💬 เปิดใบงาน Case Discussion HS2 &rarr;</button>
                   <button type="button" class="or-spss-cta-btn" data-hs2-act="open-concise">📘 อ่านฉบับย่อ (HS2)</button>
-                  <button type="button" class="or-spss-cta-btn" data-hs2-act="open-selfquiz">🧠 ทำ Self-Quiz (Table Spec)</button>
+                  <button type="button" class="or-spss-cta-btn" data-hs2-act="jump-quiz">🧠 ทำแบบทดสอบทบทวน (6 ข้อ)</button>
                 </div>
               `
                   : ""
@@ -2186,12 +2230,12 @@
 
   const SECTION_FILTERS = [
     { id: "all", labelTh: `ทั้งหมด (${SLIDES.length})`, labelEn: `All Slides (${SLIDES.length})` },
-    { id: "intro", labelTh: `เปิดคาบ & วัตถุประสงค์ (${countSec("intro")})`, labelEn: `Opening & LOs (${countSec("intro")})` },
+    { id: "intro", labelTh: `เปิดคาบ & แผนผัง LO (${countSec("intro")})`, labelEn: `Opening & LOs (${countSec("intro")})` },
     { id: "act1", labelTh: `Act I · ขอบเขต & SDH (${countSec("act1")})`, labelEn: `Act I · Scope & SDH (${countSec("act1")})` },
     { id: "act2", labelTh: `Act II · หน้าที่ เป้าหมาย & EQESaRR (${countSec("act2")})`, labelEn: `Act II · Aims & EQESaRR (${countSec("act2")})` },
     { id: "act3", labelTh: `Act III · 6BB, CAS & M&E (${countSec("act3")})`, labelEn: `Act III · 6BB, CAS & M&E (${countSec("act3")})` },
     { id: "act4", labelTh: `Act IV · 6W & 7 Care Models (${countSec("act4")})`, labelEn: `Act IV · 6W & 7 Care Models (${countSec("act4")})` },
-    { id: "wrap", labelTh: `Quiz & ส่งต่อ Discussion (${countSec("wrap")})`, labelEn: `Quiz & Handoff (${countSec("wrap")})` }
+    { id: "wrap", labelTh: `สรุปส่งต่อ Discussion (${countSec("wrap")})`, labelEn: `Synthesis & Handoff (${countSec("wrap")})` }
   ];
 
   /* ---------- Per-Frame Bidirectional Binary-Search Auto-Fit Typography (--fit-scale) ---------- */
@@ -2378,25 +2422,11 @@
     if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
     renderModal();
   }
-  function animateCoverKpis(rootEl) {
-    if (!rootEl || state.viewMode !== "deck" || isExportOrHandout()) return;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    rootEl.querySelectorAll("[data-count-to]").forEach((el) => {
-      const target = Number(el.getAttribute("data-count-to")) || 0;
-      const suffix = el.getAttribute("data-count-suffix") || "";
-      if (!target) return;
-      const start = performance.now(), dur = 640;
-      function step(now) {
-        const p = Math.min(1, (now - start) / dur);
-        el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3)))) + suffix;
-        if (p < 1) requestAnimationFrame(step);
-        else el.textContent = String(target) + suffix;
-      }
-      requestAnimationFrame(step);
-    });
+  function animateCoverKpis() {
+    /* Intentionally static — prioritize clean Essential Frameworks without motion gimmicks */
   }
 
-  /* ---------- Cover Slide Renderer (Exact Design System of Orientation Slide 01) ---------- */
+  /* ---------- Cover Slide Renderer (Numbered Learning Objectives Aligned with Table Spec & Case Discussion) ---------- */
   function renderCoverRightStageHtml(isHandout) {
     if (state.coverPaneMode !== "lobby" || isHandout || Boolean(window.__RACM_EXPORTING_DECK)) {
       return `
@@ -2432,7 +2462,7 @@
           <div class="orl-cover-qr-col">
             <button type="button" class="orl-qr-frame-btn" data-hs2-act="zoom-qr" title="แตะเพื่อขยาย QR Code">${qrSvg}</button>
             <div class="orl-qr-url-box">
-              <span class="orl-qr-scan-kicker">📱 สแกนเปิดสไลด์ &amp; ทำ Quiz สด</span>
+              <span class="orl-qr-scan-kicker">📱 สแกนเปิดสไลด์บนอุปกรณ์</span>
               <code class="orl-qr-url-code">racm303-2569-student/#hs2</code>
             </div>
           </div>
@@ -2440,21 +2470,21 @@
             <div class="orl-count-hero-box">
               <div class="orl-count-nums">
                 <span class="orl-count-big">${SLIDES.length}</span>
-                <span class="orl-count-denom">สไลด์ Interactive · 1 ชม.</span>
+                <span class="orl-count-denom">สไลด์ Essential Frameworks · 1 ชม.</span>
               </div>
-              <span class="orl-count-caption">🧭 Boundary Lab · ↻ Stockout CLD · 🧠 Quiz ${answeredCnt}/${QUIZ_ITEMS.length} ข้อ</span>
+              <span class="orl-count-caption">สอดคล้อง Table Spec 6 ข้อ &amp; Case Discussion 1–3 · ทบทวน ${answeredCnt}/${QUIZ_ITEMS.length} ข้อ</span>
             </div>
             <div class="orl-topic-tags">
               <span class="orl-tag is-do">🏛️ WHO vs พ.ร.บ. 2550</span>
               <span class="orl-tag is-osmu">⭐ Quintuple Aim &amp; EQESaRR</span>
-              <span class="orl-tag is-exam">↻ 6BB &amp; CAS Loop</span>
+              <span class="orl-tag is-exam">🧩 6BB, CAS &amp; Results Chain</span>
               <span class="orl-tag is-ai">🧭 6W &amp; 7 Care Models</span>
             </div>
           </div>
         </div>
         <div class="orl-cover-foot">
           <button type="button" class="orl-cta-btn is-launch-quiz" data-hs2-act="start-slide-2">▶ เริ่มเข้าสู่สไลด์ที่ 02 &rarr;</button>
-          <button type="button" class="orl-cta-btn is-lobby-expand" data-hs2-act="jump-quiz">🧠 ไปหน้า Live Quiz (6 ข้อ)</button>
+          <button type="button" class="orl-cta-btn is-lobby-expand" data-hs2-act="jump-quiz">🧠 แบบทดสอบทบทวน (6 ข้อ)</button>
         </div>
       </div>
     `;
@@ -2478,30 +2508,54 @@
               </div>
             </div>
 
-            <div class="or-cover-kpi-row">
-              <div class="or-cover-kpi is-io-squircle">
-                <span class="or-cover-kpi-val" data-count-to="5">5</span>
-                <span class="or-cover-kpi-lbl">เป้าหมาย Quintuple Aim</span>
+            <div class="hs2-cover-lo-box">
+              <div class="hs2-cover-lo-head">
+                <span class="hs2-cover-lo-kicker">LEARNING OBJECTIVES · ALIGNED WITH TABLE SPEC &amp; CASE DISCUSSION</span>
               </div>
-              <div class="or-cover-kpi is-io-squircle">
-                <span class="or-cover-kpi-val" data-count-to="6">6</span>
-                <span class="or-cover-kpi-lbl">Building Blocks (CAS)</span>
-              </div>
-              <div class="or-cover-kpi is-io-squircle">
-                <span class="or-cover-kpi-val" data-count-to="6" data-count-suffix="W">6W</span>
-                <span class="or-cover-kpi-lbl">กรอบออกแบบบริการ</span>
-              </div>
-              <div class="or-cover-kpi is-io-squircle">
-                <span class="or-cover-kpi-val" data-count-to="7">7</span>
-                <span class="or-cover-kpi-lbl">รูปแบบการดูแล + PC Hub</span>
-              </div>
-            </div>
-
-            <div class="or-cover-acts-grid">
-              <div class="or-cover-act-chip"><strong>Act I · Scope &amp; SDH</strong><span>โครงสร้างคู่หน้าที่ ขอบเขต WHO vs กฎหมายไทย และปฏิสัมพันธ์ 2 ทางกับ SDH</span></div>
-              <div class="or-cover-act-chip"><strong>Act II · Functions &amp; Aims</strong><span>หน้าที่ 4 ด้าน เป้าหมาย Quintuple Aim การคุ้มครอง CHE และเกณฑ์ EQESaRR</span></div>
-              <div class="or-cover-act-chip"><strong>Act III · 6BB, CAS &amp; M&amp;E</strong><span>กลไก 6 Building Blocks วงจรสะท้อนกลับใน CAS และห่วงโซ่ผลลัพธ์ 4 ขั้น</span></div>
-              <div class="or-cover-act-chip"><strong>Act IV · 6W &amp; 7 Care Models</strong><span>ความเป็นเจ้าของ ระดับบริการ SAP ปฐมภูมิเป็น Hub และ 7 รูปแบบการดูแล</span></div>
+              <ol class="hs2-cover-lo-list">
+                <li>
+                  <span class="hs2-lo-num">1</span>
+                  <div class="hs2-lo-body">
+                    <strong>ขอบเขตของระบบสุขภาพ <span class="hs2-lo-tag">Spec 1</span></strong>
+                    <span>จำแนกกิจกรรมใน/นอกระบบตามเกณฑ์ <em>Primary Intent</em> (WHO) การทำงานข้ามภาคส่วน และ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 ม.3</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="hs2-lo-num">2</span>
+                  <div class="hs2-lo-body">
+                    <strong>องค์ประกอบ หน้าที่ และเป้าหมายของระบบ <span class="hs2-lo-tag">Spec 2</span></strong>
+                    <span>วิเคราะห์ปฏิสัมพันธ์สองทิศทางกับ SDH เชื่อมหน้าที่ 4 ด้านสู่เป้าหมาย WHR 2000, <em>Quintuple Aim</em>, <code>CHE</code> และ <code>EQESaRR</code></span>
+                  </div>
+                </li>
+                <li>
+                  <span class="hs2-lo-num">3</span>
+                  <div class="hs2-lo-body">
+                    <strong>การวินิจฉัยคอขวดด้วย WHO 6 Building Blocks <span class="hs2-lo-tag is-case">Spec 3 · Case 1</span></strong>
+                    <span>จำแนกขอบเขตทั้ง 6 องค์ประกอบเพื่อจับคู่หลักฐานปัญหาของโรงพยาบาลชุมชนเข้ากับแนวทางแก้ไขเชิงระบบอย่างตรงจุด</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="hs2-lo-num">4</span>
+                  <div class="hs2-lo-body">
+                    <strong>พลวัตระบบซับซ้อน (CAS) และห่วงโซ่ผลลัพธ์ <span class="hs2-lo-tag is-case">Spec 4 · Case 1</span></strong>
+                    <span>วิเคราะห์ผลสะท้อนกลับข้ามองค์ประกอบในฐานะ <em>CAS</em> (ไม่แก้แยกทีละกล่อง) และติดตามประเมินผลครบ 4 ขั้นของ <em>Results Chain</em></span>
+                  </div>
+                </li>
+                <li>
+                  <span class="hs2-lo-num">5</span>
+                  <div class="hs2-lo-body">
+                    <strong>การเลือกรูปแบบการดูแลตามสภาวะโรคและขีดความสามารถพึ่งตนเอง <span class="hs2-lo-tag is-case">Spec 5 · Case 2–3</span></strong>
+                    <span>จับคู่ผู้ป่วยเข้ากับ <em>7 Models of Care</em> (รวมข้อบ่งชี้ <em>Acute Care</em> แม้สัญญาณชีพปกติ) บนฐาน <em>SAP 2568</em> และปฐมภูมิเป็น Hub</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="hs2-lo-num">6</span>
+                  <div class="hs2-lo-body">
+                    <strong>การออกแบบระบบการดูแลให้สอดคล้องกันตามกรอบ 6W <span class="hs2-lo-tag is-case">Spec 6 · Case 2–3</span></strong>
+                    <span>เปรียบเทียบแนวทางการดูแล (<em>WHAT · WHY · HOW</em>: หลักการ กระบวนการ สถานที่/ส่งต่อสองทาง หุ้นส่วน <em>CCM</em> และ <em>ACP</em>/ผู้ดูแล)</span>
+                  </div>
+                </li>
+              </ol>
             </div>
           </div>
 
@@ -2532,14 +2586,12 @@
   }
 
   function renderSingleSlideCanvasHtml(slide, idx, animateDeck, isHandout) {
-    const dirCls = animateDeck ? (state.transitionDir === "prev" ? " is-dir-prev" : " is-dir-next") : "";
-    const animCls = animateDeck ? " is-keynote-animated" + dirCls : "";
     const ioTheme = getEffectiveIoTheme();
     if (slide.isCover) {
-      return `<article class="or-slide-canvas is-io-pitch is-cover-canvas${animCls}" data-io-theme="${ioTheme}" data-slide-id="${esc(slide.id)}" aria-label="Slide ${idx + 1}: ${esc(slide.title)}">${renderCoverSlideHtml(slide, isHandout)}</article>`;
+      return `<article class="or-slide-canvas is-io-pitch is-cover-canvas" data-io-theme="${ioTheme}" data-slide-id="${esc(slide.id)}" aria-label="Slide ${idx + 1}: ${esc(slide.title)}">${renderCoverSlideHtml(slide, isHandout)}</article>`;
     }
     return `
-      <article class="or-slide-canvas is-io-pitch${slide.isLiveQuizSlide ? " is-quiz-slide-canvas" : ""}${animCls}" data-io-theme="${ioTheme}" data-slide-id="${esc(slide.id)}" aria-label="Slide ${idx + 1}: ${esc(slide.title)}">
+      <article class="or-slide-canvas is-io-pitch${slide.isLiveQuizSlide ? " is-quiz-slide-canvas" : ""}" data-io-theme="${ioTheme}" data-slide-id="${esc(slide.id)}" aria-label="Slide ${idx + 1}: ${esc(slide.title)}">
         <div class="or-sld-inner">
           <header class="or-sld-head">
             <div class="or-sld-eyebrow-row">
