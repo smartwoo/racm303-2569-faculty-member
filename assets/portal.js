@@ -16286,7 +16286,7 @@
         sPdf.setAttribute("download", "RACM303_2569_ST1_Slides.pdf");
         docBtnRow.appendChild(sPdf);
       } else if (sess.code === "HS2") {
-        const bs = make("button", "🖥️ ④ เปิด Slide HS2 (28 สไลด์ Interactive · 16:9)", "btn sm slide-ready-btn");
+        const bs = make("button", "🖥️ ④ เปิด Slide HS2 (30 สไลด์ · 16:9)", "btn sm slide-ready-btn");
         bs.type = "button";
         bs.addEventListener("click", () => {
           if (window.RACM_HS2_DECK) window.RACM_HS2_DECK.open(0);
@@ -38216,7 +38216,7 @@
       return {
         sessionId: "w2-d1-hs2-lec",
         isBuiltInHs2Deck: true,
-        fileName: "Slide HS2: Structure of Health Systems & Models of Care (28 สไลด์ Interactive · 16:9)",
+        fileName: "Slide HS2: Structure of Health Systems & Models of Care (30 สไลด์ · 16:9)",
         pptxHref: "exports/pptx/RACM303_2569_HS2_Slides.pptx",
         pdfHref: "exports/pdf/RACM303_2569_HS2_Slides.pdf",
         uploadedBy: "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",

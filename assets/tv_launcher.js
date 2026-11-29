@@ -637,7 +637,7 @@
 
     if (sess.id === "w2-d1-hs2-lec") {
       return {
-        label: t("เปิดสไลด์บรรยาย HS2 (28 สไลด์ · 16:9)", "Open HS2 Lecture Slides (28 Slides)"),
+        label: t("เปิดสไลด์บรรยาย HS2 (30 สไลด์ · 16:9)", "Open HS2 Lecture Slides (30 Slides)"),
         run: () => {
           if (window.RACM_HS2_DECK) window.RACM_HS2_DECK.open(0);
           else openEpisodeModal("HS2");
@@ -2101,7 +2101,7 @@
           <button type="button" class="tv-hosp-chip" id="tvEpActHub" data-tv-modal-focus>🧭 ${esc(t(`เปิดหน้าภาพรวม 6 ขั้นตอน (${mod.code})`, `Open 6-Step Hub (${mod.code})`))}</button>
           ${
             epSlideInf.uploaded && epSlideInf.record && epSlideInf.record.isBuiltInHs2Deck
-              ? `<button type="button" class="tv-hosp-chip" id="tvEpActHs2Deck" data-tv-modal-focus>🖥️ ${esc(t("เปิด Slide HS2 Interactive (28 สไลด์ · 16:9)", "Open HS2 Interactive Slides (28 Slides)"))}</button>
+              ? `<button type="button" class="tv-hosp-chip" id="tvEpActHs2Deck" data-tv-modal-focus>🖥️ ${esc(t("เปิด Slide HS2 Interactive (30 สไลด์ · 16:9)", "Open HS2 Interactive Slides (30 Slides)"))}</button>
                  <a class="tv-hosp-chip" href="exports/pptx/RACM303_2569_HS2_Slides.pptx" download="RACM303_2569_HS2_Slides.pptx" style="text-decoration:none">⬇ Slide HS2 (.pptx)</a>`
               : ""
           }
@@ -3397,9 +3397,9 @@
             id: "sched:hs2-slides",
             folderPath: ["schedule"],
             name: "03_RACM303_2569_HS2_Slides_(โครงสร้างระบบสุขภาพและรูปแบบการดูแล_16x9).pptx",
-            title: "Slide คาบ HS2: Structure of Health Systems & Models of Care (28 สไลด์ Interactive · 16:9 + Concept Check 6 ข้อ)",
-            sub: "วันจันทร์ที่ 30 พ.ย. 2569 (08.30–09.30 น. · ห้อง 2C2-03) — 28 สไลด์ Interactive 16:9 (WHO Boundary Lab · WHR 2000 · 6 Building Blocks · SAP 2568 · 6W & 7 Models of Care) พร้อมดาวน์โหลด .pptx / PDF",
-            meta: "28 สไลด์ · 16:9",
+            title: "Slide คาบ HS2: Structure of Health Systems & Models of Care (30 สไลด์ · 16:9 + Concept Check 7 ข้อ)",
+            sub: "วันจันทร์ที่ 30 พ.ย. 2569 (08.30–09.30 น. · ห้อง 2C2-03) — 30 สไลด์ 16:9 (CIPO · WHR 2000 · Control Knobs · 6 Building Blocks & CAS · SAP 2568 · 6W & 7 Models of Care) พร้อมดาวน์โหลด .pptx / PDF",
+            meta: "30 สไลด์ · 16:9",
             badge: "▶ เปิดสไลด์ HS2",
             icoCls: "is-pptx",
             icoTxt: "P",
@@ -3811,7 +3811,7 @@
             name: "03_RACM303_2569_HS2_Slides_(โครงสร้างระบบสุขภาพและรูปแบบการดูแล_16x9).pptx",
             title: "Slide คาบ HS2: Structure of Health Systems & Models of Care (WHR 2000, 6 Building Blocks, SAP 2568 & 7 Models of Care)",
             sub: "สไลด์คาบ HS2 28 หน้า Interactive (16:9) พร้อม Live Concept Check 6 ข้อ และดาวน์โหลด .pptx / PDF",
-            meta: "28 สไลด์ · 16:9",
+            meta: "30 สไลด์ · 16:9",
             badge: "▶ เปิดสไลด์ HS2",
             icoCls: "is-pptx",
             icoTxt: "P",
@@ -4629,7 +4629,7 @@
           </div>
           <div class="tv-up-tracks">
             <button type="button" class="tv-hosp-chip" id="stuOpenSt1DeckQuickBtn">🖥️ เปิด Slide ST1 (54 สไลด์ Interactive · 16:9)</button>
-            <button type="button" class="tv-hosp-chip" id="stuOpenHs2DeckQuickBtn">🖥️ เปิด Slide HS2 (28 สไลด์ Interactive · 16:9)</button>
+            <button type="button" class="tv-hosp-chip" id="stuOpenHs2DeckQuickBtn">🖥️ เปิด Slide HS2 (30 สไลด์ · 16:9)</button>
             <button type="button" class="tv-hosp-chip" id="stuOpenSpssDeckQuickBtn">💻 เปิด Slide SPSS Workshop (10 สไลด์ · 16:9)</button>
             <a class="tv-hosp-chip" href="exports/pdf/RACM303_2569_ST1_Slides.pdf" download="RACM303_2569_ST1_Slides.pdf" style="text-decoration:none">⬇ Slide ST1 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pptx/RACM303_2569_HS2_Slides.pptx" download="RACM303_2569_HS2_Slides.pptx" style="text-decoration:none">⬇ Slide HS2 (.pptx)</a>
