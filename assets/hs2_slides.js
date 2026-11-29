@@ -8,7 +8,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261129hs2nb3";
+  const ASSET_VER = "20261129hs2cipo1";
   const PPTX_HREF = `exports/pptx/RACM303_2569_HS2_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_HS2_Slides.pdf?v=${ASSET_VER}`;
   const IMG_BASE = "assets/images";
@@ -406,7 +406,7 @@
   function preloadAllHs2Images() {
     const files = [
       "hs2/hs2_s01_hero.jpg",
-      "hs2/hs2_nb_alignment_map.jpg",
+      "hs2/hs2_nb_what_is_system_cipo.jpg",
       "hs2/hs2_nb_boundaries.jpg",
       "hs2-concise-fig01.jpg",
       "hs2/hs2_nb_physician_roles.jpg",
@@ -672,19 +672,19 @@
       isCover: true
     },
     {
-      id: "hs2-s02-roadmap",
+      id: "hs2-s02-what-is-system-cipo",
       num: "02",
       section: "intro",
-      sectionLabel: "Opening",
+      sectionLabel: "Opening & CIPO",
       actClass: "",
-      actLabel: "BLUEPRINT · LO 1–6 ↔ CASES 1–3",
+      actLabel: "SYSTEMS · WHAT IS A SYSTEM? (CIPO)",
       timeWindow: "08.32 – 08.34 น. (2 นาที)",
-      title: "แผนผังแม่บทเชื่อมโยงวัตถุประสงค์การเรียนรู้ 6 ข้อ (Table Spec 1–6) กรอบแนวคิดหลัก และกรณีศึกษา 1–3",
+      title: "ระบบคืออะไร? (What is a System?) — ตัวแบบ CIPO (Context · Input · Process · Output) และการเชื่อมโยงสู่ระบบสุขภาพ",
       thaiSummaryHtml:
-        "<strong>แผนผังแม่บท HS2:</strong> เชื่อมวัตถุประสงค์การเรียนรู้ 6 ข้อ (<code>Spec 1–6</code>) สู่ Essential Frameworks และ <strong>Case Discussion 1–3</strong>",
-      fwImg: "hs2/hs2_nb_alignment_map.jpg",
+        "<strong>What is a System? &amp; ตัวแบบ CIPO:</strong> <code>Context</code> &rarr; [ <code>Input (What)</code> &rarr; <code>Process / Care Model (How)</code> &rarr; <code>Output (Why)</code> ] ภายใน <code>Boundary</code>",
+      fwImg: "hs2/hs2_nb_what_is_system_cipo.jpg",
       notes:
-        "สไลด์แผนผังแม่บทแบบ Fitted-Size Framework ชี้ให้ผู้เรียนเห็นสายพานการเรียนรู้ตั้งแต่ระดับมหภาค (LO 1–2: ขอบเขตระบบสุขภาพ, SDH, WHR 2000, Quintuple Aim, CHE, EQESaRR) สู่ระดับระบบโรงพยาบาลชุมชนใน Case Discussion 1 (LO 3–4: 6 Building Blocks, CAS Feedback Loop, M&E Results Chain) และระดับการออกแบบบริการรอบตัวผู้ป่วยใน Case Discussion 2–3 (LO 5–6: SAP 2568, Primary Care Hub 4Cs, กรอบ 6W และ 7 Models of Care)"
+        "เริ่มปูรากฐานความคิดเชิงระบบก่อนเข้าสู่เนื้อหาระบบสุขภาพ (von Bertalanffy, 1968; Scheerens & Bosker, 1997): (1) ระบบคือองค์ประกอบย่อยที่สัมพันธ์และทำหน้าที่ร่วมกันภายใน 'เส้นแบ่งขอบเขตระบบ (System Boundary = เกณฑ์จำแนกใน–นอกระบบ)' เพื่อบรรลุเป้าหมายร่วมและมีวงจรป้อนกลับ (Feedback) — อวัยวะที่วางแยกกันบนโต๊ะผ่าตัดจึงไม่นับเป็นระบบ; (2) ตัวแบบ CIPO ชี้ว่า Context (บริบทแวดล้อมและ SDH) ห่อหุ้มการทำงานของ Input (ปัจจัยนำเข้า = โครงสร้าง/Anatomy = WHAT) -> Process (กระบวนการร้อยเรียง/หน้าที่และ Models of Care/Physiology = HOW) -> Output (เป้าหมายร่วม = WHY); (3) อุปมาการปรุงอาหาร (ยำไข่ดาว vs ข้าวผัด): แม้มีวัตถุดิบ (Input: ไข่ หมูสับ กระทะ หรือทีมแพทย์และยาชุดเดียวกัน) แต่หากโจทย์ความต้องการของผู้ป่วยและบริบทครอบครัวต่างกัน ย่อมต้องออกแบบ 'วิธีการปรุง (Process = 7 Models of Care)' ให้ต่างกัน"
     },
     {
       id: "hs2-s03-boundaries",
@@ -1134,7 +1134,7 @@
 
   const SECTION_FILTERS = [
     { id: "all", labelTh: `ทั้งหมด (${SLIDES.length})`, labelEn: `All Slides (${SLIDES.length})` },
-    { id: "intro", labelTh: `เปิดคาบ & แผนผัง LO (${countSec("intro")})`, labelEn: `Opening & LOs (${countSec("intro")})` },
+    { id: "intro", labelTh: `เปิดคาบ & CIPO (${countSec("intro")})`, labelEn: `Opening & CIPO (${countSec("intro")})` },
     { id: "act1", labelTh: `Act I · ขอบเขต & SDH (${countSec("act1")})`, labelEn: `Act I · Scope & SDH (${countSec("act1")})` },
     { id: "act2", labelTh: `Act II · หน้าที่ เป้าหมาย & EQESaRR (${countSec("act2")})`, labelEn: `Act II · Aims & EQESaRR (${countSec("act2")})` },
     { id: "act3", labelTh: `Act III · 6BB, CAS & M&E (${countSec("act3")})`, labelEn: `Act III · 6BB, CAS & M&E (${countSec("act3")})` },
