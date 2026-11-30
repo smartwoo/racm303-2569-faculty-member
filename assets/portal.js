@@ -14596,6 +14596,41 @@
               openSessionSlide(rowSlideInf.sessionId, rowSlideInf.extKind === "pptx" || rowSlideInf.extKind === "key");
             });
             actRow.appendChild(openBtn);
+            if (rowSlideInf.record && rowSlideInf.record.pptxHref) {
+              const dlPptx = make("a", "⬇ .PPTX", "gdrive-row-sec-btn");
+              dlPptx.href = rowSlideInf.record.pptxHref;
+              dlPptx.setAttribute("download", rowSlideInf.record.pptxHref.split("/").pop().split("?")[0]);
+              dlPptx.style.textDecoration = "none";
+              dlPptx.addEventListener("click", (ev) => ev.stopPropagation());
+              actRow.appendChild(dlPptx);
+            }
+            if ((rowSlideInf.extKind === "pdf" && rowSlideInf.record && !rowSlideInf.record.externalUrl) || (rowSlideInf.record && rowSlideInf.record.pdfHref)) {
+              const dlPdf = make("button", "⬇ .PDF", "gdrive-row-sec-btn");
+              dlPdf.type = "button";
+              dlPdf.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (rowSlideInf.record && rowSlideInf.record.isBuiltInHs2Deck && rowSlideInf.record.pdfHref) {
+                  const a = document.createElement("a");
+                  a.href = rowSlideInf.record.pdfHref;
+                  a.dataset.bypassPdfPreview = "1";
+                  a.download = "RACM303_2569_HS2_Slides.pdf";
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                } else if (rowSlideInf.record && rowSlideInf.record.isBuiltInSt1Deck && rowSlideInf.record.pdfHref) {
+                  const a = document.createElement("a");
+                  a.href = rowSlideInf.record.pdfHref;
+                  a.dataset.bypassPdfPreview = "1";
+                  a.download = "RACM303_2569_ST1_Slides.pdf";
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                } else {
+                  openSessionSlide(rowSlideInf.sessionId, true);
+                }
+              });
+              actRow.appendChild(dlPdf);
+            }
           } else if (ROLE === "faculty") {
             const upBtn = make("button", "📤 อัปโหลด PPTX / PDF", "gdrive-row-sec-btn");
             upBtn.type = "button";
@@ -15544,6 +15579,25 @@
           openSessionSlide(sInf.sessionId, sInf.extKind === "pptx" || sInf.extKind === "key");
         });
         actWrap.appendChild(openBtn);
+        if ((sInf.extKind === "pdf" && sInf.record && !sInf.record.externalUrl) || (sInf.record && sInf.record.pdfHref)) {
+          const dlPdfBtn = make("button", "⬇ ดาวน์โหลด PDF", "gdrive-row-sec-btn");
+          dlPdfBtn.type = "button";
+          dlPdfBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (sInf.record && sInf.record.isBuiltInHs2Deck && sInf.record.pdfHref) {
+              const a = document.createElement("a");
+              a.href = sInf.record.pdfHref;
+              a.dataset.bypassPdfPreview = "1";
+              a.download = "RACM303_2569_HS2_Slides.pdf";
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            } else {
+              openSessionSlide(sInf.sessionId, true);
+            }
+          });
+          actWrap.appendChild(dlPdfBtn);
+        }
       }
       const docsBtn = make("button", `📁 เอกสารคำสอน ${m.code}`, "gdrive-row-sec-btn");
       docsBtn.type = "button";
@@ -15910,6 +15964,24 @@
               openSessionSlide(sInf.sessionId, sInf.extKind === "pptx" || sInf.extKind === "key")
             );
             actRow.appendChild(bOpen);
+            if ((sInf.extKind === "pdf" && sInf.record && !sInf.record.externalUrl) || (sInf.record && sInf.record.pdfHref)) {
+              const bDlPdf = make("button", "⬇ ดาวน์โหลด PDF", "gdrive-row-sec-btn");
+              bDlPdf.type = "button";
+              bDlPdf.addEventListener("click", () => {
+                if (sInf.record && sInf.record.isBuiltInHs2Deck && sInf.record.pdfHref) {
+                  const a = document.createElement("a");
+                  a.href = sInf.record.pdfHref;
+                  a.dataset.bypassPdfPreview = "1";
+                  a.download = "RACM303_2569_HS2_Slides.pdf";
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                } else {
+                  openSessionSlide(sInf.sessionId, true);
+                }
+              });
+              actRow.appendChild(bDlPdf);
+            }
           }
           const bDoc = make("button", `📁 เอกสารคำสอน ${m.code}`, "gdrive-row-sec-btn");
           bDoc.type = "button";
@@ -18066,6 +18138,26 @@
             openSessionSlide(mSlide.sessionId, mSlide.extKind === "pptx" || mSlide.extKind === "key");
           });
           pills.appendChild(openBtn);
+
+          if ((mSlide.extKind === "pdf" && mSlide.record && !mSlide.record.externalUrl) || (mSlide.record && mSlide.record.pdfHref)) {
+            const dlPill = make("button", "⬇ ดาวน์โหลด PDF", "hs-atv-ep-pill");
+            dlPill.type = "button";
+            dlPill.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              if (mSlide.record && mSlide.record.isBuiltInHs2Deck && mSlide.record.pdfHref) {
+                const a = document.createElement("a");
+                a.href = mSlide.record.pdfHref;
+                a.dataset.bypassPdfPreview = "1";
+                a.download = "RACM303_2569_HS2_Slides.pdf";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+              } else {
+                openSessionSlide(mSlide.sessionId, true);
+              }
+            });
+            pills.appendChild(dlPill);
+          }
 
           if (ROLE === "faculty") {
             const manageBtn = make("button", "⚙️ เปลี่ยน / ลบไฟล์", "hs-atv-ep-pill");

@@ -4130,6 +4130,8 @@
           const dlHtml =
             f.pdfHref && f.docxHref
               ? `<div class="gdrive-card-quick-acts"><a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.pdfHref)}" download>PDF</a><a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.docxHref)}" download>W</a></div>`
+              : f.pdfHref || f.downloadHref
+              ? `<div class="gdrive-card-quick-acts"><a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.pdfHref || f.downloadHref)}" data-bypass-pdf-preview="1" download="${esc(f.downloadName || "")}">PDF</a></div>`
               : "";
 
           card.innerHTML =
@@ -4174,7 +4176,9 @@
             `<td><span class="gdrive-status-chip ${f.isPending ? "is-pending" : "is-open-now"}">${esc(f.badge || "เปิดไฟล์")}</span></td>` +
             `<td>${esc(f.meta || "")}</td>` +
             `<td><div class="gdrive-list-actions"><button type="button" class="gdrive-row-open-btn">เปิดไฟล์ →</button>${
-              f.pdfHref ? `<a class="gdrive-row-sec-btn" href="${esc(f.pdfHref)}" download style="text-decoration:none">⬇ PDF</a>` : ""
+              f.pdfHref || f.downloadHref
+                ? `<a class="gdrive-row-sec-btn" href="${esc(f.pdfHref || f.downloadHref)}" ${f.downloadHref ? 'data-bypass-pdf-preview="1"' : ""} download="${esc(f.downloadName || "")}" style="text-decoration:none">⬇ PDF</a>`
+                : ""
             }${
               f.docxHref ? `<a class="gdrive-row-sec-btn" href="${esc(f.docxHref)}" download style="text-decoration:none">⬇ .docx</a>` : ""
             }</div></td>`;
@@ -4632,8 +4636,10 @@
             <button type="button" class="tv-hosp-chip" id="stuOpenHs2DeckQuickBtn">🖥️ เปิด Slide HS2 (94 สไลด์ · 16:9)</button>
             <button type="button" class="tv-hosp-chip" id="stuOpenSpssDeckQuickBtn">💻 เปิด Slide SPSS Workshop (10 สไลด์ · 16:9)</button>
             <a class="tv-hosp-chip" href="exports/pdf/RACM303_2569_ST1_Slides.pdf" download="RACM303_2569_ST1_Slides.pdf" style="text-decoration:none">⬇ Slide ST1 (.pdf)</a>
+            <a class="tv-hosp-chip" href="exports/slides/HS1_Health_and_determinants_of_health_-_2026.pdf" data-bypass-pdf-preview="1" download="HS1_Health_and_determinants_of_health_-_2026.pdf" style="text-decoration:none">⬇ Slide HS1 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pptx/RACM303_2569_HS2_Slides.pptx" download="RACM303_2569_HS2_Slides.pptx" style="text-decoration:none">⬇ Slide HS2 (.pptx)</a>
             <a class="tv-hosp-chip" href="exports/pdf/RACM303_2569_HS2_Slides.pdf" download="RACM303_2569_HS2_Slides.pdf" style="text-decoration:none">⬇ Slide HS2 (.pdf)</a>
+            <a class="tv-hosp-chip" href="exports/slides/HS3_Desirable_Characteristics_of_HSS_20251119.pdf" data-bypass-pdf-preview="1" download="HS 3 Desirable Characteristics of HSS 20251119.pdf" style="text-decoration:none">⬇ Slide HS3 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pdf/RACM303_2569_SPSS_Workshop_Slides.pdf" download="RACM303_2569_SPSS_Workshop_Slides.pdf" style="text-decoration:none">⬇ Slide SPSS (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pdf/ST1.pdf?v=20261128ths16" download="RACM303_ST1_Full.pdf" style="text-decoration:none">⬇ ST1 ฉบับเต็ม (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pdf/ST1-CONCISE.pdf?v=20261128ths16" download="RACM303_ST1_Abridged.pdf" style="text-decoration:none">⬇ ST1 ฉบับย่อ (.pdf)</a>
@@ -4677,6 +4683,7 @@
       const listEl = backdrop.querySelector("#stuUploadedSlidesList");
       uploadedRows.forEach(({ s, rec }) => {
         const extMeta = api.detectSlideExtMeta ? api.detectSlideExtMeta(rec) : { extBadge: "SLIDE" };
+        const canDirectDl = Boolean(rec && (rec.repoPath || rec.pdfHref || rec.pptxHref || rec.dataUrl));
         const row = document.createElement("div");
         row.className = "tv-up-row is-uploaded";
         row.innerHTML = `
@@ -4684,14 +4691,22 @@
             <strong>[${esc(s.code)}] ${esc(s.title)}</strong>
             <small>${esc(s.dateTH || "")} · ✓ ${esc(rec.fileName || extMeta.extBadge)}</small>
           </div>
-          <div class="tv-up-row-acts">
-            <button type="button" class="btn sm primary">📊 เปิดดู / ดาวน์โหลด</button>
+          <div class="tv-up-row-acts" style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn sm primary" data-row-act="open">📊 เปิดดู</button>
+            ${canDirectDl ? `<button type="button" class="btn sm teal" data-row-act="dl">⬇ ดาวน์โหลด</button>` : ""}
+            ${rec && rec.driveUrl ? `<a class="btn sm" href="${esc(rec.driveUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🔗 Drive ↗</a>` : ""}
           </div>
         `;
-        row.querySelector("button").addEventListener("click", () => {
+        row.querySelector('[data-row-act="open"]').addEventListener("click", () => {
           backdrop.remove();
           api.openSessionSlide(s.id, false);
         });
+        const dlBtn = row.querySelector('[data-row-act="dl"]');
+        if (dlBtn) {
+          dlBtn.addEventListener("click", () => {
+            api.openSessionSlide(s.id, true);
+          });
+        }
         listEl.appendChild(row);
       });
       backdrop.querySelector("#tvCloseGlobalUpBtn").addEventListener("click", () => backdrop.remove());
