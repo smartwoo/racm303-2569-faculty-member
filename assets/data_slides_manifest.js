@@ -23,5 +23,17 @@ window.RACM_REPO_SLIDES_MANIFEST = {
     "sizeLabel": "3.20 MB · 41 หน้า",
     "uploadedBy": "อ. นพ.ภูษิต ประคองสาย",
     "uploadedAt": "30 พ.ย. 2569"
+  },
+  "w2-d2-hs4-lec": {
+    "sessionId": "w2-d2-hs4-lec",
+    "fileName": "Health Promotion_1 Dec 2026.pdf",
+    "repoPath": "exports/slides/HS4_Health_Promotion_1_Dec_2026.pdf",
+    "pdfHref": "exports/slides/HS4_Health_Promotion_1_Dec_2026.pdf",
+    "driveUrl": "https://drive.google.com/file/d/1xCE5kbAXpN0rdBVnWxcRI9awTfTDTq55/view?usp=sharing",
+    "externalUrl": "",
+    "mime": "application/pdf",
+    "sizeLabel": "12.32 MB · 92 หน้า",
+    "uploadedBy": "ผศ. นพ.วิชช์ เกษมทรัพย์",
+    "uploadedAt": "1 ธ.ค. 2569"
   }
 };
