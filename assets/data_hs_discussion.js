@@ -2027,7 +2027,7 @@ window.RACM_HS_DISCUSSION_DATA = {
                 "sourceNote": "Hasegawa (2014) · RACM 303 Health Systems",
                 "imageSrc": "assets/images/hs2-concise-fig15.png?v=20261128nb2",
                 "imageAlt": "Cyclic Continuum of Care Models and Facilities",
-                "caption": "เชื่อมโยงการเปลี่ยนผ่านไป–กลับอย่างไร้รอยต่อระหว่างโรงพยาบาลเฉียบพลัน (Acute Hospital) บริการฟื้นฟู/ระยะกลาง (IMC & Rehabilitation) คลินิกผู้ป่วยนอก/โรคเรื้อรัง (Ambulatory & Chronic Care) และการดูแลในชุมชน โดยมีปฐมภูมิเป็นศูนย์กลางประสานงาน",
+                "caption": "เชื่อมโยงการเปลี่ยนผ่านไป–กลับอย่างไร้รอยต่อระหว่างการดูแลระยะเฉียบพลันในโรงพยาบาล (Acute Hospital Care) บริการฟื้นฟูและดูแลระยะกลาง (IMC & Rehabilitation) คลินิกผู้ป่วยนอกและโรคเรื้อรัง (Ambulatory & Chronic Care) และการดูแลต่อเนื่องในชุมชน โดยมีหน่วยบริการปฐมภูมิเป็นศูนย์กลางประสานงาน",
                 "nextBtnLabel": "สรุปหลักการเปรียบเทียบ (Slide ถัดไป)"
               }
             ],

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RACM 303 — HS2 Clinical Trigger Clip (Auto-Trimmed &amp; Auto-Pause)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, #1e293b 0%, #090f1c 100%);
+      color: #f8fafc;
+      font-family: 'Sarabun', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 980px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 20px;
+      padding: 18px 20px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-family: 'Anuphan', sans-serif;
+      font-size: clamp(15px, 2vw, 19px);
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .pill.is-paused {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .player-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #1e293b;
+      color: #f8fafc;
+      font-family: 'Anuphan', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn.is-primary {
+      background: #0f766e;
+      border-color: #14b8a6;
+      color: #ffffff;
+    }
+    .note {
+      font-size: 13.5px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="head">
+      <div class="brand" id="clipTitle">🎬 RACM 303 · HS2 Clinical Trigger Clip</div>
+      <div class="pill" id="statusPill">⏱️ กำลังโหลดช่วงเวลาสำคัญ...</div>
+    </header>
+    <div class="player-wrap" id="playerMount"></div>
+    <footer class="foot">
+      <span class="note" id="rangeNote">ระบบจะเริ่มเล่นและหยุดพักอัตโนมัติ (Auto-Pause) เมื่อถึงวินาทีสิ้นสุดของช่วงกรณีศึกษา</span>
+      <div class="btns">
+        <button type="button" class="btn is-primary" id="replayBtn">↺ เล่นช่วงสำคัญซ้ำ</button>
+        <a class="btn" id="ytFullLink" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">↗ เปิดบน YouTube</a>
+      </div>
+    </footer>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var rawId = params.get("v") || "PLLubuaAJgQ";
+      var ytId = /^[A-Za-z0-9_-]{6,16}$/.test(rawId) ? rawId : "PLLubuaAJgQ";
+      var startSec = Math.max(0, parseInt(params.get("s") || params.get("start") || "0", 10) || 0);
+      var endSec = Math.max(startSec + 3, parseInt(params.get("e") || params.get("end") || "45", 10) || 45);
+      var label = params.get("label") || "";
+
+      function fmt(sec) {
+        var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }
+
+      if (label) {
+        document.getElementById("clipTitle").textContent = "🎬 " + label;
+      }
+      var statusPill = document.getElementById("statusPill");
+      var rangeStr = fmt(startSec) + " – " + fmt(endSec);
+      statusPill.textContent = "⏱️ ช่วงสำคัญ " + rangeStr + " · หยุดพักอัตโนมัติที่ " + fmt(endSec);
+      document.getElementById("ytFullLink").href = "https://www.youtube.com/watch?v=" + encodeURIComponent(ytId) + "&t=" + startSec + "s";
+
+      var mount = document.getElementById("playerMount");
+      var autoPaused = false;
+      var handshakeTimer = 0;
+
+      function sendCmd(iframe, func, args) {
+        if (!iframe || !iframe.contentWindow) return;
+        iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*");
+      }
+
+      function mountIframe() {
+        autoPaused = false;
+        statusPill.classList.remove("is-paused");
+        statusPill.textContent = "▶ ช่วงสำคัญ " + rangeStr + " · จะหยุดพักอัตโนมัติที่ " + fmt(endSec);
+        var originParam = location.origin && location.origin.indexOf("http") === 0 ? "&origin=" + encodeURIComponent(location.origin) : "";
+        var src = "https://www.youtube.com/embed/" + encodeURIComponent(ytId) +
+          "?enablejsapi=1&start=" + startSec + "&end=" + (endSec + 1) +
+          "&autoplay=1&rel=0&modestbranding=1&playsinline=1" + originParam;
+        mount.innerHTML = '<iframe id="ytClipFrame" src="' + src + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+        var ifr = document.getElementById("ytClipFrame");
+        if (handshakeTimer) clearInterval(handshakeTimer);
+        var tries = 0;
+        function pingListening() {
+          if (!ifr || !ifr.contentWindow) return;
+          ifr.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "racm_clip", channel: "widget" }), "*");
+        }
+        ifr.addEventListener("load", pingListening);
+        handshakeTimer = setInterval(function () {
+          tries += 1;
+          if (tries > 30) { clearInterval(handshakeTimer); handshakeTimer = 0; return; }
+          pingListening();
+        }, 400);
+      }
+
+      window.addEventListener("message", function (ev) {
+        if (!ev.data || typeof ev.data !== "string") return;
+        if (ev.origin && ev.origin.indexOf("youtube") === -1) return;
+        try {
+          var msg = JSON.parse(ev.data);
+          if (msg && msg.event === "infoDelivery" && msg.info) {
+            var ct = msg.info.currentTime;
+            var ps = msg.info.playerState;
+            if (typeof ct === "number" && ct >= endSec - 0.15 && !autoPaused && ps === 1) {
+              autoPaused = true;
+              var ifr = document.getElementById("ytClipFrame");
+              sendCmd(ifr, "pauseVideo", []);
+              statusPill.classList.add("is-paused");
+              statusPill.textContent = "⏸ หยุดพักอัตโนมัติที่ " + fmt(endSec) + " เรียบร้อยแล้ว";
+            } else if (ps === 1 && ct < endSec - 0.5 && autoPaused) {
+              autoPaused = false;
+              statusPill.classList.remove("is-paused");
+              statusPill.textContent = "▶ ช่วงสำคัญ " + rangeStr + " · จะหยุดพักอัตโนมัติที่ " + fmt(endSec);
+            }
+          }
+        } catch (_) {}
+      });
+
+      document.getElementById("replayBtn").addEventListener("click", function () {
+        var ifr = document.getElementById("ytClipFrame");
+        if (ifr && ifr.contentWindow) {
+          autoPaused = false;
+          statusPill.classList.remove("is-paused");
+          statusPill.textContent = "▶ ช่วงสำคัญ " + rangeStr + " · จะหยุดพักอัตโนมัติที่ " + fmt(endSec);
+          sendCmd(ifr, "seekTo", [startSec, true]);
+          sendCmd(ifr, "playVideo", []);
+        } else {
+          mountIframe();
+        }
+      });
+
+      mountIframe();
+    })();
+  </script>
+</body>
+</html>

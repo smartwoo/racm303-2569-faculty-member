@@ -8,7 +8,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261129hs2autofit";
+  const ASSET_VER = "20261129hs2finalv3";
   const PPTX_HREF = `exports/pptx/RACM303_2569_HS2_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_HS2_Slides.pdf?v=${ASSET_VER}`;
   const IMG_BASE = "assets/images";
@@ -16,6 +16,8 @@
   const SESSION_LIMIT_SEC = 60 * 60; // 60-minute lecture (08.30 - 09.30)
 
   const PROD_STUDENT_DECK_URL = "https://smartwoo.github.io/racm303-2569-student/#hs2";
+  const PROD_STUDENT_PDF_URL = "https://smartwoo.github.io/racm303-2569-student/exports/pdf/RACM303_2569_HS2_Slides.pdf";
+  const PROD_STUDENT_CLIP_BASE = "https://smartwoo.github.io/racm303-2569-student/clip.html";
   const SYNC_BC_NAME = "racm303_hs2_deck_sync_v1";
   const MQTT_TOPIC = "racm303/2569/hs2_deck_sync/v1";
   const MQTT_BROKERS = [
@@ -52,6 +54,7 @@
     hasManualIoTheme: false,
     coverPaneMode: "hero", // Default "hero" matches reference Orientation Slide 01 cleanly
     qrZoomOpen: false,
+    qrZoomKind: "pdf",
     zoomScale: 1,
     sorterFilter: "all",
     presentationMode: false,
@@ -68,9 +71,9 @@
     autoPlay: false,
     autoPlayTimeout: null,
     timerRunning: false,
-    timerSeconds: 0,
+    timerSeconds: SESSION_LIMIT_SEC,
     timerInterval: null,
-    followHost: ROLE === "student",
+    followHost: false,
     quizIdx: 0,
     quizAnswers: loadSavedQuizAnswers(),
     facultyRevealMap: {},
@@ -78,6 +81,8 @@
     mqttConnected: false,
     vdoClipMap: {},
     vdoPlayingSlideId: null,
+    vdoAutoPaused: false,
+    vdoPingTimer: 0,
     resizeRaf: 0
   };
 
@@ -262,99 +267,84 @@
     }
   }
 
-  /* ---------- Cross-Tab & Live Classroom MQTT WSS Sync (Zero Answer Keys Transmitted) ---------- */
-  let bcChannel = null;
-  let mqttClient = null;
-
-  function handleIncomingSyncMsg(msg) {
-    if (!msg || typeof msg !== "object") return;
-    if (msg.type === "hs2_host_state" && ROLE === "student" && state.isOpen && state.followHost) {
-      let changed = false;
-      if (state.viewMode === "deck") {
-        const nextIdx = Math.max(0, Math.min(SLIDES.length - 1, Number(msg.slideIdx) || 0));
-        const nextStep = Math.max(0, Number(msg.subStep) || 0);
-        if (nextIdx !== state.slideIdx || nextStep !== state.subStep) {
-          state.slideIdx = nextIdx;
-          state.subStep = nextStep;
-          state.zoomScale = 1;
-          changed = true;
-        }
-      }
-      if (typeof msg.quizIdx === "number" && msg.quizIdx !== state.quizIdx) {
-        state.quizIdx = Math.max(0, Math.min(QUIZ_ITEMS.length - 1, msg.quizIdx));
-        changed = true;
-      }
-      if (changed) renderModal();
-    } else if (msg.type === "hs2_student_vote" && msg.qId && typeof msg.choiceIdx === "number" && msg.cid) {
-      if (!state.liveVoteMap[msg.qId]) state.liveVoteMap[msg.qId] = {};
-      state.liveVoteMap[msg.qId][msg.cid] = msg.choiceIdx;
-      if (state.isOpen && (state.viewMode === "quiz" || (SLIDES[state.slideIdx] && SLIDES[state.slideIdx].isLiveQuizSlide))) {
-        renderModal();
-      }
-    }
-  }
-
-  try {
-    if (typeof BroadcastChannel !== "undefined") {
-      bcChannel = new BroadcastChannel(SYNC_BC_NAME);
-      bcChannel.onmessage = (ev) => handleIncomingSyncMsg(ev && ev.data);
-    }
-  } catch (_) {}
-
-  function ensureMqttConnected() {
-    if (mqttClient || typeof window.mqtt === "undefined") return;
-    try {
-      mqttClient = window.mqtt.connect(MQTT_BROKERS[0], {
-        clientId: "racm303_" + CLIENT_ID,
-        clean: true,
-        reconnectPeriod: 4000,
-        connectTimeout: 5000
-      });
-      mqttClient.on("connect", () => {
-        state.mqttConnected = true;
-        try {
-          mqttClient.subscribe(MQTT_TOPIC + "/#", { qos: 0 });
-        } catch (_) {}
-      });
-      mqttClient.on("message", (_topic, payload) => {
-        try {
-          handleIncomingSyncMsg(JSON.parse(payload.toString()));
-        } catch (_) {}
-      });
-    } catch (_) {}
-  }
-
-  function publishSyncPayload(subTopic, payload, retainFlag) {
-    try {
-      if (bcChannel) bcChannel.postMessage(payload);
-    } catch (_) {}
-    try {
-      if (mqttClient && state.mqttConnected) {
-        mqttClient.publish(`${MQTT_TOPIC}/${subTopic}`, JSON.stringify(payload), { qos: 0, retain: Boolean(retainFlag) });
-      }
-    } catch (_) {}
-  }
-
-  function broadcastHostSlide() {
-    if (ROLE !== "faculty") return;
-    publishSyncPayload(
-      "host",
-      {
-        type: "hs2_host_state",
-        slideIdx: state.slideIdx,
-        subStep: state.subStep,
-        quizIdx: state.quizIdx,
-        ts: Date.now()
-      },
-      true
-    );
-  }
-
+  /* ---------- Independent Self-Paced Mode (No Cross-Device Sync) ---------- */
+  function ensureMqttConnected() {}
+  function broadcastHostSlide() {}
   function broadcastStudentVote(qId, choiceIdx) {
     if (!state.liveVoteMap[qId]) state.liveVoteMap[qId] = {};
     state.liveVoteMap[qId][CLIENT_ID] = choiceIdx;
-    publishSyncPayload("votes", { type: "hs2_student_vote", qId, choiceIdx, cid: CLIENT_ID, ts: Date.now() }, false);
   }
+
+  /* ---------- YouTube IFrame Auto-Pause Controller (Stops Cleanly at Clip End Second) ---------- */
+  function fmtMmSs(sec) {
+    const n = Math.max(0, Math.floor(Number(sec) || 0));
+    return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  }
+
+  function sendYtCommand(iframe, func, args) {
+    if (!iframe || !iframe.contentWindow) return;
+    try {
+      iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*");
+    } catch (_) {}
+  }
+
+  function clearVdoPingTimer() {
+    if (state.vdoPingTimer) {
+      clearInterval(state.vdoPingTimer);
+      state.vdoPingTimer = 0;
+    }
+  }
+
+  function wireActiveVdoAutoPause(rootEl) {
+    clearVdoPingTimer();
+    if (!rootEl) return;
+    const ifr = rootEl.querySelector("iframe.hs2-vdo-iframe[data-end-sec]");
+    if (!ifr) return;
+    const ping = () => {
+      if (!ifr.isConnected || !ifr.contentWindow) {
+        clearVdoPingTimer();
+        return;
+      }
+      try {
+        ifr.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "hs2_vdo_yt", channel: "widget" }), "*");
+      } catch (_) {}
+    };
+    ifr.addEventListener("load", ping);
+    ping();
+    let tries = 0;
+    state.vdoPingTimer = setInterval(() => {
+      tries += 1;
+      if (tries > 40 || !ifr.isConnected) {
+        clearVdoPingTimer();
+        return;
+      }
+      ping();
+    }, 350);
+  }
+
+  window.addEventListener("message", (ev) => {
+    if (!state.isOpen || !state.vdoPlayingSlideId || !ev.data || typeof ev.data !== "string") return;
+    if (ev.origin && ev.origin.indexOf("youtube") === -1) return;
+    try {
+      const msg = JSON.parse(ev.data);
+      if (!msg || msg.event !== "infoDelivery" || !msg.info) return;
+      const ifr = document.querySelector("#hs2DeckModal iframe.hs2-vdo-iframe[data-end-sec]");
+      if (!ifr) return;
+      const endSec = Number(ifr.getAttribute("data-end-sec")) || 0;
+      const ct = msg.info.currentTime;
+      const ps = msg.info.playerState;
+      if (endSec > 0 && typeof ct === "number" && ct >= endSec - 0.15 && ps === 1 && !state.vdoAutoPaused) {
+        state.vdoAutoPaused = true;
+        sendYtCommand(ifr, "pauseVideo", []);
+        const badge = document.querySelector("#hs2DeckModal [data-hs2-vdo-status]");
+        if (badge) {
+          badge.innerHTML = `<strong>⏸ หยุดพักอัตโนมัติที่ ${fmtMmSs(endSec)}</strong> (ครบช่วงสำคัญ · กด ↺ เล่นซ้ำได้)`;
+        }
+      } else if (ps === 1 && typeof ct === "number" && ct < endSec - 0.5 && state.vdoAutoPaused) {
+        state.vdoAutoPaused = false;
+      }
+    } catch (_) {}
+  });
 
   function getEffectiveIoTheme() {
     if (
@@ -396,6 +386,10 @@
   function t(th, en) {
     return getLang() === "en" && en ? en : th;
   }
+  function fmtExecBody(str) {
+    return esc(str || "").replace(/\[\[([^\]]+)\]\]/g, '<em class="hs2-kp-hl">$1</em>');
+  }
+
   function esc(str) {
     return String(str == null ? "" : str)
       .replace(/&/g, "&amp;")
@@ -449,97 +443,97 @@
   /* ---------- 7 High-Yield Concept Check MCQs (Aligned with HS2 Table Spec & Framework Evolution) ---------- */
   const QUIZ_ITEMS = [
     {
-      id: "hs2_q1",
-      kicker: "ข้อ 1 / 7 · ขอบเขตระบบสุขภาพ (WHO Primary Intent vs. พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550)",
-      stem: "ร้านอาหารเอกชนปรับสูตรลดโซเดียมเพื่อเพิ่มยอดขายในกลุ่มคนรักสุขภาพโดยมีเป้าหมายหลักคือกำไรทางธุรกิจ ข้อใดจำแนกกิจกรรมนี้ได้ถูกต้องที่สุด?",
-      choices: [
-        "อยู่ในระบบบริการสุขภาพโดยตรงทั้งตามนิยามของ WHO และกฎหมายไทย",
-        "อยู่บริเวณขอบก้ำกึ่ง/นอกระบบสุขภาพตามเกณฑ์เจตนาหลัก (Primary Intent) ของ WHO แต่อยู่ในระบบสุขภาพอย่างชัดเจนตามมาตรา 3 แห่ง พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550",
-        "อยู่ในระบบสุขภาพตามเกณฑ์ WHO แต่อยู่นอกขอบเขตของ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550",
-        "ไม่เกี่ยวข้องกับระบบสุขภาพและไม่จัดเป็นปัจจัยกำหนดสุขภาพในทุกกรอบแนวคิด"
-      ],
-      correctIdx: 1,
-      explain: "WHO ใช้เกณฑ์ ‘เจตนาหลักเพื่อสุขภาพ (Primary Intent)’ กิจกรรมเพื่อการค้าจึงอยู่ขอบก้ำกึ่ง/ต้องใช้ Intersectoral Action ขณะที่ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3 นิยามเป็น ‘ระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ’ จึงนับรวมอย่างชัดเจน"
+        "id": "hs2_q1",
+        "kicker": "ข้อ 1 / 7 · ขอบเขตระบบสุขภาพ (WHO Primary Intent vs. พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550)",
+        "stem": "ร้านอาหารเอกชนปรับสูตรลดโซเดียมเพื่อเพิ่มยอดขายในกลุ่มคนรักสุขภาพ โดยมีเป้าหมายหลักคือกำไรทางธุรกิจ ข้อใดจำแนกกิจกรรมนี้ได้ถูกต้องที่สุด?",
+        "choices": [
+            "อยู่ในระบบบริการสุขภาพโดยตรงทั้งตามนิยามของ WHO และกฎหมายไทย",
+            "อยู่บริเวณขอบก้ำกึ่ง/นอกระบบสุขภาพตามเกณฑ์เจตนาหลัก (Primary Intent) ของ WHO แต่อยู่ในระบบสุขภาพอย่างชัดเจนตามมาตรา 3 แห่ง พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550",
+            "อยู่ในระบบสุขภาพตามเกณฑ์ WHO แต่อยู่นอกขอบเขตของ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550",
+            "ไม่เกี่ยวข้องกับระบบสุขภาพและไม่จัดเป็นปัจจัยกำหนดสุขภาพในทุกกรอบแนวคิด"
+        ],
+        "correctIdx": 1,
+        "explain": "WHO ใช้เกณฑ์ ‘เจตนาหลักเพื่อสุขภาพ (Primary Intent)’ กิจกรรมเพื่อการค้าจึงอยู่ขอบก้ำกึ่งและต้องอาศัยความร่วมมือข้ามภาคส่วน (Intersectoral Action) ขณะที่ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3 นิยามว่า ‘ระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ’ จึงนับรวมอย่างชัดเจน"
     },
     {
-      id: "hs2_q2",
-      kicker: "ข้อ 2 / 7 · พัฒนาการกรอบระบบสุขภาพ & Five Control Knobs (Roberts, Hsiao et al., 2004)",
-      stem: "ตามกรอบ ‘ปุ่มปรับนโยบาย 5 ด้าน (Five Control Knobs)’ ของ Roberts, Hsiao และคณะ (2004) เมื่อรัฐปรับวิธีจ่ายเงินแก่หน่วยบริการ (Payment) เช่น ใช้เหมาจ่ายรายหัว (Capitation) และ DRG การเปลี่ยนแปลงดังกล่าวต้องส่งผลผ่าน ‘ตัววัดสมรรถนะระยะกลาง (Intermediate Performance Measures)’ ข้อใดก่อนจึงจะบรรลุเป้าหมายสูงสุดของระบบสุขภาพ?",
-      choices: [
-        "จำนวนอาคารโรงพยาบาล จำนวนเตียง และจำนวนเครื่องมือแพทย์ราคาแพง",
-        "ประสิทธิภาพ (Efficiency) คุณภาพบริการ (Quality) และการเข้าถึงบริการอย่างเป็นธรรม (Access)",
-        "อัตราตายของทารกแรกเกิดและอายุคาดเฉลี่ยของประชากรโดยตรงทันทีโดยไม่ผ่านกลไกบริการ",
-        "การโฆษณาประชาสัมพันธ์ของสถานพยาบาลเอกชนเพียงด้านเดียว"
-      ],
-      correctIdx: 1,
-      explain: "กรอบ Control Knobs (Roberts, Hsiao et al., 2004) ชี้ว่าปุ่มปรับนโยบายทั้ง 5 ด้าน (Financing, Payment, Organization, Regulation, Behavior) ไม่สามารถกระโดดไปเปลี่ยนเป้าหมายสูงสุด (Health Status, Citizen Satisfaction, Financial Risk Protection) ได้โดยตรง แต่ต้องขับเคลื่อนผ่านตัววัดสมรรถนะระยะกลาง 3 ด้าน คือ Efficiency, Quality และ Access เสียก่อน"
+        "id": "hs2_q2",
+        "kicker": "ข้อ 2 / 7 · พัฒนาการกรอบระบบสุขภาพ & Five Control Knobs (Roberts, Hsiao et al., 2004)",
+        "stem": "ตามกรอบ ‘ปุ่มปรับนโยบาย 5 ด้าน (Five Control Knobs)’ ของ Roberts, Hsiao และคณะ (2004) เมื่อรัฐปรับวิธีจ่ายเงินให้หน่วยบริการ (Payment) เช่น เหมาจ่ายรายหัว (Capitation) และ DRG การเปลี่ยนแปลงดังกล่าวต้องส่งผลผ่าน ‘ตัวชี้วัดสมรรถนะขั้นกลาง (Intermediate Performance Measures)’ ข้อใดก่อน จึงจะบรรลุเป้าหมายสูงสุดของระบบสุขภาพ?",
+        "choices": [
+            "จำนวนอาคารโรงพยาบาล จำนวนเตียง และจำนวนเครื่องมือแพทย์ราคาแพง",
+            "ประสิทธิภาพ (Efficiency) คุณภาพบริการ (Quality) และการเข้าถึงบริการอย่างเป็นธรรม (Access)",
+            "อัตราตายของทารกแรกเกิดและอายุคาดเฉลี่ยของประชากรโดยตรงทันทีโดยไม่ผ่านกลไกบริการ",
+            "การโฆษณาประชาสัมพันธ์ของสถานพยาบาลเอกชนเพียงด้านเดียว"
+        ],
+        "correctIdx": 1,
+        "explain": "กรอบ Control Knobs ชี้ว่าปุ่มนโยบายทั้ง 5 ด้าน (Financing, Payment, Organization, Regulation, Behavior) ไม่สามารถเปลี่ยนผลลัพธ์ปลายทาง (สถานะสุขภาพ ความพึงพอใจ การคุ้มครองทางการเงิน) ได้โดยตรง แต่ต้องยกระดับตัวชี้วัดขั้นกลาง 3 ด้าน คือ Efficiency, Quality และ Access ให้ได้ก่อน"
     },
     {
-      id: "hs2_q3",
-      kicker: "ข้อ 3 / 7 · เป้าหมาย Quintuple Aim & การคุ้มครองความเสี่ยงทางการเงินของครัวเรือน",
-      stem: "โรงพยาบาลแห่งหนึ่งประหยัดงบประมาณตนเองได้ร้อยละ 15 โดยตัดรายการยาโรคเรื้อรังบางตัวออกแล้วให้ผู้ป่วยไปซื้อเองที่ร้านยาข้างนอก ข้อใดวิเคราะห์ผลเชิงระบบได้แม่นยำที่สุด?",
-      choices: [
-        "บรรลุทั้งเป้าหมาย ‘ดูคุ้ม’ ของโรงพยาบาลและการคุ้มครองความเสี่ยงทางการเงินของประชาชนไปพร้อมกัน",
-        "ต้นทุนของโรงพยาบาลลดลงจริง แต่ทำลายเป้าหมายการคุ้มครองความเสี่ยงทางการเงินของครัวเรือน เพิ่มรายจ่ายควักกระเป๋า (OOP) และเสี่ยงเกิด CHE ≥ 40% ในกลุ่มเปราะบาง",
-        "เพิ่มความพึงพอใจและความเป็นธรรมทางสุขภาพตามกรอบ Quintuple Aim โดยไม่มีผลข้างเคียง",
-        "เป็นตัวอย่างของการประเมินเทคโนโลยีด้านสุขภาพ (HTA) ตามมาตรฐานสากล"
-      ],
-      correctIdx: 1,
-      explain: "ต้องแยก ‘ต้นทุนของโรงพยาบาล’ ออกจาก ‘การคุ้มครองความเสี่ยงทางการเงินของครัวเรือน’ — การผลักภาระค่ายาเป็น OOP เสี่ยงผลักครัวเรือนเกิด Catastrophic Health Expenditure (CHE ≥ 40% ของความสามารถในการจ่าย) และบั่นทอน Health Equity ใน Quintuple Aim"
+        "id": "hs2_q3",
+        "kicker": "ข้อ 3 / 7 · เป้าหมาย Quintuple Aim & การคุ้มครองความเสี่ยงทางการเงินของครัวเรือน",
+        "stem": "โรงพยาบาลแห่งหนึ่งประหยัดงบประมาณของตนเองได้ร้อยละ 15 โดยตัดรายการยาโรคเรื้อรังบางตัวออกแล้วให้ผู้ป่วยไปซื้อเองที่ร้านยาข้างนอก ข้อใดวิเคราะห์ผลกระทบเชิงระบบได้แม่นยำที่สุด?",
+        "choices": [
+            "บรรลุทั้งการประหยัดงบของโรงพยาบาลและการคุ้มครองความเสี่ยงทางการเงินของประชาชนไปพร้อมกัน",
+            "งบของโรงพยาบาลลดลงจริง แต่ทำลายการคุ้มครองความเสี่ยงทางการเงินของครัวเรือน เพิ่มรายจ่ายควักกระเป๋า (OOP) และเสี่ยงเกิดรายจ่ายสุขภาพวิกฤต (CHE ≥ 40%) ในกลุ่มเปราะบาง",
+            "เพิ่มความพึงพอใจและความเป็นธรรมทางสุขภาพตามกรอบ Quintuple Aim โดยไม่มีผลข้างเคียง",
+            "เป็นตัวอย่างของการประเมินเทคโนโลยีด้านสุขภาพ (HTA) ตามมาตรฐานสากล"
+        ],
+        "correctIdx": 1,
+        "explain": "ผู้บริหารต้องแยก ‘งบประมาณของโรงพยาบาล’ ออกจาก ‘ภาระค่าใช้จ่ายของครัวเรือน’ — การผลักค่ายาให้ผู้ป่วยจ่ายเอง (OOP) เสี่ยงทำให้ครัวเรือนเกิดรายจ่ายสุขภาพวิกฤต (CHE ≥ 40% ของความสามารถในการจ่ายหลังหักค่าอาหาร) และบั่นทอนความเป็นธรรมทางสุขภาพ (Health Equity)"
     },
     {
-      id: "hs2_q4",
-      kicker: "ข้อ 4 / 7 · การวินิจฉัยคอขวดด้วย 6 Building Blocks ภายใต้ระบบซับซ้อน (CAS) & M&E",
-      stem: "เมื่อเกิดปัญหายาเบาหวานขาดคราวที่ รพ.สต. จนผู้ป่วยไปซื้อยาเองและทำให้ยอดเบิกใช้ยาในระบบดูลดลง ข้อใดสะท้อนการแก้ปัญหาและติดตามผลตามกรอบ 6BB + CAS + Results Chain ได้ถูกต้อง?",
-      choices: [
-        "ตำหนิเจ้าหน้าที่จ่ายยาหน้างานเพียงจุดเดียว แล้วรอวัดผลจากอัตราตายด้วยโรคหัวใจและหลอดเลือดในอีก 1 เดือนข้างหน้า",
-        "ยกเลิกการเก็บค่าบริการทุกชนิดทันทีโดยไม่ต้องปรับระบบคลังยาหรือการชดเชยงบประมาณ",
-        "เชื่อมทะเบียนผู้ป่วยจริง (HIS) กับคลังยาและงบแม่ข่ายเพื่อตัดวงจรสะท้อนกลับ พร้อมวัด Input/Output ระยะสั้น (ความพร้อมยา 1 เดือน) คู่กับ Outcome ระยะกลาง (ความครอบคลุม/คุม HbA1c 1 ปี)",
-        "ให้ผู้ป่วยเบาหวานอาการคงที่ทุกรายย้ายไปรับยาที่ห้องฉุกเฉินของโรงพยาบาลศูนย์แทน"
-      ],
-      correctIdx: 2,
-      explain: "ปัญหาที่จุดจัดบริการมักเกิดจากองค์ประกอบต้นน้ำและวงจรป้อนกลับใน CAS (ยอดเบิกเทียมลด → คลังจัดสรรยาลดลงอีก) จึงต้องแก้เชื่อม HIS–คลังยา–การคลัง และจับคู่ตัวชี้วัดตามกรอบเวลาใน Results Chain 4 ขั้น"
+        "id": "hs2_q4",
+        "kicker": "ข้อ 4 / 7 · การวินิจฉัยคอขวดด้วย 6 Building Blocks ภายใต้ระบบซับซ้อน (CAS) & M&E",
+        "stem": "เมื่อเกิดปัญหายาเบาหวานที่ รพ.สต. ขาดสต็อกจนผู้ป่วยต้องไปซื้อยาเองข้างนอก ส่งผลให้ตัวเลขยอดจ่ายยาในระบบดูต่ำกว่าความต้องการจริง ข้อใดคือแนวทางแก้ปัญหาและติดตามผลที่ถูกต้องตามกรอบ 6BB + CAS + Results Chain?",
+        "choices": [
+            "ตำหนิเจ้าหน้าที่จ่ายยาหน้างานเพียงจุดเดียว แล้วรอวัดผลจากอัตราตายด้วยโรคหัวใจและหลอดเลือดในอีก 1 เดือนข้างหน้า",
+            "ยกเลิกการเก็บค่าบริการทุกชนิดทันทีโดยไม่ต้องปรับระบบคลังยาหรือการจัดสรรงบประมาณ",
+            "เชื่อมทะเบียนผู้ป่วยจริง (HIS) เข้ากับคลังยาและงบแม่ข่ายเพื่อตัดวงจรข้อมูลคลาดเคลื่อน พร้อมวัดผลระยะสั้น (ความพร้อมสำรองยา 1 เดือน) คู่กับผลลัพธ์ระยะกลาง (การรับยาต่อเนื่องและคุม HbA1c ใน 1 ปี)",
+            "ให้ผู้ป่วยเบาหวานที่อาการคงที่ทุกรายย้ายไปรับยาที่ห้องฉุกเฉินของโรงพยาบาลศูนย์แทน"
+        ],
+        "correctIdx": 2,
+        "explain": "ปัญหาที่หน้างานมักเกิดจากความเชื่อมโยงต้นน้ำที่ขาดตอนและวงจรซ้ำเติมในระบบซับซ้อน (ยาขาดสต็อก → ผู้ป่วยซื้อเอง → ยอดใช้ยาในระบบดูต่ำลง → แม่ข่ายยิ่งลดโควตายา) จึงต้องแก้ประสาน HIS–คลังยา–การคลัง และวางตัวชี้วัดให้ตรงกรอบเวลาของ Results Chain ทั้ง 4 ขั้น"
     },
     {
-      id: "hs2_q5",
-      kicker: "ข้อ 5 / 7 · ระดับบริการ รหัส SAP พ.ศ. 2568 และคลินิกผู้ป่วยนอก vs. การดูแลปฐมภูมิ",
-      stem: "ข้อใดกล่าวถูกต้องเกี่ยวกับการจำแนกระดับหน่วยบริการและบทบาทของการดูแลปฐมภูมิในประเทศไทย?",
-      choices: [
-        "คลินิกผู้ป่วยนอกเฉพาะทางโรคหัวใจในโรงพยาบาลศูนย์ จัดเป็นทั้งบริการผู้ป่วยนอก (Ambulatory Care) และการดูแลปฐมภูมิ (Primary Care)",
-        "คลินิกเฉพาะทางใน รพ.ศูนย์ จัดเป็น Ambulatory Care (เพราะไม่ค้างคืน) แต่ไม่ใช่ Primary Care (ซึ่งนิยามด้วยหน้าที่ 4Cs) และในระบบ SAP พ.ศ. 2568 รหัส S หมายถึง รพ.ชุมชน ส่วน A หมายถึง รพ.ทั่วไป",
-        "รพ.สต. ที่ถ่ายโอนไปสังกัด อบจ. เปลี่ยนสภาพเป็นหน่วยบริการเอกชนที่แสวงหากำไรทั้งหมด",
-        "หน่วยบริการจำแนกประเภทตามแหล่งเงินกองทุนที่จ่ายค่ารักษา ไม่ใช่ตามความเป็นเจ้าของ"
-      ],
-      correctIdx: 1,
-      explain: "Ambulatory Care นิยามด้วยรูปแบบบริการไม่ค้างคืน ขณะที่ Primary Care นิยามด้วยหน้าที่ 4 ประการของ Starfield (First-contact, Continuity, Comprehensiveness, Coordination) และต้องระวังรหัส SAP 2568 ที่สลับ S = รพ.ชุมชน, A = รพ.ทั่วไป, P = รพ.ศูนย์"
+        "id": "hs2_q5",
+        "kicker": "ข้อ 5 / 7 · ระดับบริการ รหัส SAP พ.ศ. 2568 และคลินิกผู้ป่วยนอก vs. การดูแลปฐมภูมิ",
+        "stem": "ข้อใดกล่าวถูกต้องเกี่ยวกับการจำแนกระดับหน่วยบริการและบทบาทของการดูแลปฐมภูมิในประเทศไทย?",
+        "choices": [
+            "คลินิกผู้ป่วยนอกเฉพาะทางโรคหัวใจในโรงพยาบาลศูนย์ จัดเป็นทั้งบริการผู้ป่วยนอก (Ambulatory Care) และการดูแลปฐมภูมิ (Primary Care)",
+            "คลินิกเฉพาะทางใน รพ.ศูนย์ จัดเป็น Ambulatory Care (เพราะไม่รับค้างคืน) แต่ไม่ใช่ Primary Care (ซึ่งนิยามด้วยหน้าที่ 4Cs) และในระบบ SAP พ.ศ. 2568 รหัส S หมายถึง รพ.ชุมชน ส่วน A หมายถึง รพ.ทั่วไป",
+            "รพ.สต. ที่ถ่ายโอนไปสังกัด อบจ. เปลี่ยนสภาพเป็นหน่วยบริการเอกชนที่แสวงหากำไรทั้งหมด",
+            "หน่วยบริการจำแนกประเภทตามแหล่งเงินกองทุนที่จ่ายค่ารักษา ไม่ใช่ตามความเป็นเจ้าของ"
+        ],
+        "correctIdx": 1,
+        "explain": "Ambulatory Care ดูที่รูปแบบ ‘ไม่รับผู้ป่วยค้างคืน’ ส่วน Primary Care ดูที่ ‘หน้าที่หลัก 4 ประการ (4Cs: ด่านแรก ต่อเนื่อง องค์รวม ประสานงาน)’ และต้องระวังรหัส SAP พ.ศ. 2568 ของ สธ. ที่เปลี่ยนให้ S = รพ.ชุมชน, A = รพ.ทั่วไป และ P = รพ.ศูนย์"
     },
     {
-      id: "hs2_q6",
-      kicker: "ข้อ 6 / 7 · เกณฑ์ตัดสินเลือกรูปแบบการดูแล (กับดักสัญญาณชีพแรกรับปกติ)",
-      stem: "ผู้ป่วยโรคจิตเวชกำเริบเฉียบพลัน มีภาวะละเลยการดูแลตนเองอย่างรุนแรง (ไม่ดื่มน้ำและไม่รับประทานอาหารติดต่อกันหลายวัน) ญาติดูแลที่บ้านไม่ไหว แต่ตรวจสัญญาณชีพแรกรับยังอยู่ในเกณฑ์ปกติ ควรจัดบริการในรูปแบบใดเป็นอันดับแรก?",
-      choices: [
-        "การดูแลผู้ป่วยนอก (Ambulatory Care) นัดติดตามอีก 2 สัปดาห์ เพราะสัญญาณชีพแรกรับยังปกติ",
-        "การดูแลระยะยาว (Long-Term Care) ที่บ้านทันทีโดยไม่ต้องรับไว้รักษาในโรงพยาบาล",
-        "การดูแลระยะเฉียบพลันแบบผู้ป่วยใน (Inpatient Acute Care) เพื่อเฝ้าระวังใกล้ชิด 24 ชม. และทำให้ภาวะวิกฤตสงบ เพราะมีความเสี่ยงอันตรายรุนแรงเกินขีดความสามารถของบ้าน",
-        "หน่วยศัลยกรรมวันเดียวกลับ (One Day Surgery: ODS)"
-      ],
-      correctIdx: 2,
-      explain: "ระวังกับดัก ‘สัญญาณชีพปกติ’! การคัดเข้า Inpatient Acute Care ไม่ได้ดูเฉพาะค่า Vital Signs ณ จุดคัดกรอง แต่ดูความรุนแรงของรอบโรคที่กำเริบ ภาวะละเลยตนเองรุนแรง (Severe self-neglect) และความเสี่ยงอันตรายที่เกินขีดความสามารถของครอบครัว"
+        "id": "hs2_q6",
+        "kicker": "ข้อ 6 / 7 · เกณฑ์ตัดสินเลือกรูปแบบการดูแล (กับดักสัญญาณชีพแรกรับปกติ)",
+        "stem": "ผู้ป่วยโรคจิตเวชมีอาการกำเริบเฉียบพลัน ละเลยการดูแลตนเองอย่างรุนแรง (ไม่ดื่มน้ำและไม่รับประทานอาหารติดต่อกันหลายวัน) ญาติดูแลที่บ้านไม่ไหว แต่ตรวจสัญญาณชีพแรกรับยังอยู่ในเกณฑ์ปกติ ควรจัดบริการรูปแบบใดเป็นอันดับแรก?",
+        "choices": [
+            "การดูแลผู้ป่วยนอก (Ambulatory Care) นัดติดตามอีก 2 สัปดาห์ เพราะสัญญาณชีพแรกรับยังปกติ",
+            "การดูแลระยะยาว (Long-Term Care) ที่บ้านทันทีโดยไม่ต้องรับไว้รักษาในโรงพยาบาล",
+            "รับไว้รักษาเป็นผู้ป่วยในระยะเฉียบพลัน (Inpatient Acute Care) เพื่อเฝ้าระวังใกล้ชิด 24 ชั่วโมงและทำให้อาการสงบคงที่ เพราะมีความเสี่ยงอันตรายเกินขีดความสามารถของครอบครัว",
+            "หน่วยศัลยกรรมวันเดียวกลับ (One Day Surgery: ODS)"
+        ],
+        "correctIdx": 2,
+        "explain": "ระวังกับดัก ‘สัญญาณชีพปกติ’! เกณฑ์รับไว้รักษาเป็นผู้ป่วยในระยะเฉียบพลัน (Inpatient Acute Care) ไม่ได้ดูแค่ค่าความดันหรือชีพจรแรกรับ แต่ดูความรุนแรงของโรคที่กำเริบ ภาวะละเลยตนเองรุนแรง (Severe Self-Neglect) และความปลอดภัยเมื่อเทียบกับขีดความสามารถในการดูแลที่บ้าน"
     },
     {
-      id: "hs2_q7",
-      kicker: "ข้อ 7 / 7 · ความสอดคล้องของกรอบ 6W ตลอดความต่อเนื่องของการดูแล (IMC · CCM · LTC · Palliative)",
-      stem: "ข้อใดจับคู่หลักการสำคัญของรูปแบบการดูแลตามกรอบ 6W ได้สอดคล้องถูกต้องที่สุด?",
-      choices: [
-        "Reablement ในระยะกลาง (IMC) เน้นให้บุคลากรทำกิจวัตรแทนผู้ป่วยทุกอย่างเพื่อความรวดเร็วใน 6 เดือนแรก",
-        "การดูแลโรคเรื้อรังตามต้นแบบ CCM เปลี่ยนระบบตั้งรับเป็นเชิงรุก โดยทีมสหวิชาชีพทำงานแบบหุ้นส่วนหนุนผู้ป่วยเป็น ‘นักบิน’ และการดูแลประคับประคองเริ่มบรรเทา SHS 4 มิติตั้งแต่วันวินิจฉัยควบคู่การทำ ACP ตามมาตรา 12",
-        "การดูแลแบบประคับประคองควรเริ่มเฉพาะเมื่อแพทย์พยากรณ์แม่นยำว่าผู้ป่วยจะเสียชีวิตภายใน 6 เดือนเท่านั้น",
-        "การดูแลระยะยาว (LTC) มุ่งรักษาโรคเฉียบพลันใน ICU ให้หายขาดภายในไม่กี่วัน"
-      ],
-      correctIdx: 1,
-      explain: "ตามกรอบ 6W: Reablement ต้อง ‘สังเกตและชี้แนะให้ผู้ป่วยลงมือทำเอง’ ไม่ทำแทนทั้งหมด; CCM หนุนผู้ป่วยเป็นนักบินร่วมกับทีมเชิงรุก; และ Palliative Care ใช้ความทุกข์ทรมาน (SHS 4 มิติ) เป็นเกณฑ์เริ่มตั้งแต่วันวินิจฉัย ช่วยเพิ่มทั้งคุณภาพชีวิตและอายุรอดชีวิต (Temel, 2010)"
+        "id": "hs2_q7",
+        "kicker": "ข้อ 7 / 7 · ความสอดคล้องของกรอบ 6W ตลอดความต่อเนื่องของการดูแล (IMC · CCM · LTC · Palliative)",
+        "stem": "ข้อใดจับคู่หลักการสำคัญของรูปแบบการดูแลตามกรอบ 6W ได้สอดคล้องถูกต้องที่สุด?",
+        "choices": [
+            "Reablement ในระยะกลาง (IMC) เน้นให้บุคลากรทำกิจวัตรแทนผู้ป่วยทุกอย่างเพื่อความรวดเร็วใน 6 เดือนแรก",
+            "การดูแลโรคเรื้อรังตามต้นแบบ CCM เปลี่ยนระบบตั้งรับเป็นเชิงรุกให้ทีมสุขภาพทำงานร่วมกับผู้ป่วยในการจัดการตนเอง ส่วนการดูแลประคับประคองเริ่มบรรเทาความทุกข์ทรมาน 4 มิติ (SHS) ตั้งแต่วันวินิจฉัยควบคู่กับการทำ ACP ตามมาตรา 12",
+            "การดูแลแบบประคับประคองควรเริ่มเฉพาะเมื่อแพทย์พยากรณ์ได้ว่าผู้ป่วยจะเสียชีวิตภายใน 6 เดือนเท่านั้น",
+            "การดูแลระยะยาว (LTC) มุ่งรักษาโรคเฉียบพลันใน ICU ให้หายขาดภายในไม่กี่วัน"
+        ],
+        "correctIdx": 1,
+        "explain": "ตามกรอบ 6W: Reablement ยึดหลัก ‘ชี้แนะและฝึกให้ผู้ป่วยลงมือทำเอง’ ไม่ทำให้แทนทั้งหมด; CCM เปลี่ยนทีมบริการให้ทำงานเชิงรุกร่วมกับผู้ป่วย; และ Palliative Care ใช้ความทุกข์ทรมานรุนแรง (SHS 4 มิติ) เป็นเกณฑ์เริ่มดูแลได้ตั้งแต่ระยะแรกควบคู่กับการรักษาโรคหลัก (Temel, 2010)"
     }
-  ];
+];
 
   function renderQuizStageHtml(isEmbedded) {
     const q = QUIZ_ITEMS[state.quizIdx] || QUIZ_ITEMS[0];
@@ -657,27 +651,27 @@
         "timeB": "08.31 – 08.32 น.",
         "title": "แผนภูมิแม่บทระบบสุขภาพรามาธิบดี และความเชื่อมโยงชุดวิชา HS1–HS6",
         "fwImg": "hs2/hs2_nb_racm_hs1_hs6_map.jpg",
-        "overallSummaryHtml": "แผนภูมิแม่บทระบบสุขภาพรามาธิบดีแสดงภาพรวมว่า <strong>ระบบสุขภาพ (Health System)</strong> ตั้งอยู่ภายใต้บริบทมหภาคของ <strong>ปัจจัยกำหนดสุขภาพเชิงโครงสร้าง (Structural Determinants of Health [HS1])</strong> โดยมีวงกลมการสร้างเสริมสุขภาพ (<code>HP: Ottawa Strategies [HS4]</code>) แตกแขนงเป็น <strong>3 ลูกศรสีฟ้าที่ชี้จัดการคนละระดับ</strong> ได้แก่ <code>(1) Build Healthy Public Policy</code> ชี้จัดการระดับโครงสร้างมหภาค, <code>(2)–(3)</code> จัดการสิ่งแวดล้อมและชุมชน (<code>SDH &amp; CDoH</code>) และ <code>(4)</code> พัฒนาทักษะส่วนบุคคล ควบคู่กับชั้นการสาธารณสุขมูลฐาน 3 องค์ประกอบ (<code>PHC [HS5]</code>) และระบบบริการที่ยึดประชาชนเป็นศูนย์กลาง (<code>IPCHS</code>)",
-        "anchorHtml": "<strong>เข็มทิศชุดวิชา RACM 303:</strong> <code>Structural Determinants [HS1]</code> โอบล้อม <code>Health System [★ HS2]</code> &middot; <code>HP [HS4]</code> แตก 3 ลูกศรสีฟ้าชี้จัดการ <code>Structural</code> vs. <code>Environment (SDH/CDoH)</code> vs. <code>Individual</code>",
+        "overallSummaryHtml": "แผนภูมิแม่บทระบบสุขภาพรามาธิบดีชี้ให้เห็นว่า <strong>ระบบสุขภาพ (Health System)</strong> อยู่ภายใต้บริบทมหภาคของ <strong>ปัจจัยกำหนดสุขภาพเชิงโครงสร้าง (Structural Determinants of Health [HS1])</strong> โดยกลยุทธ์การสร้างเสริมสุขภาพ (<code>HP: Ottawa Strategies [HS4]</code>) แตกออกเป็น <strong>3 ลูกศรสีฟ้าที่มุ่งจัดการคนละระดับ</strong> ได้แก่ <code>(1) สร้างนโยบายสาธารณะเพื่อสุขภาพ</code> จัดการระดับโครงสร้างมหภาค, <code>(2)–(3)</code> จัดการสิ่งแวดล้อมและชุมชน (<code>SDH &amp; CDoH</code>) และ <code>(4)</code> พัฒนาทักษะส่วนบุคคล เชื่อมกับกลไกสาธารณสุขมูลฐาน 3 องค์ประกอบ (<code>PHC [HS5]</code>) และบริการที่ยึดประชาชนเป็นศูนย์กลาง (<code>IPCHS</code>)",
+        "anchorHtml": "<strong>เข็มทิศชุดวิชา RACM 303:</strong> <code>Structural Determinants [HS1]</code> โอบล้อม <code>Health System [★ HS2]</code> &middot; <code>HP [HS4]</code> แตก 3 ลูกศรมุ่งจัดการระดับ <code>โครงสร้างมหภาค</code> · <code>สิ่งแวดล้อม</code> · <code>บุคคล</code>",
         "keyPoints": [
             {
-                "lead": "กรอบมหภาคนอกสุด — ปัจจัยกำหนดสุขภาพเชิงโครงสร้าง (Structural Determinants [HS1]):",
-                "body": "ธรรมาภิบาล นโยบายเศรษฐกิจมหภาคและสังคม กฎหมาย/ภาษี ค่านิยมวัฒนธรรม และอิทธิพลเชิงพาณิชย์ (CDoH) โอบล้อมระบบสุขภาพทั้งหมด โดยกลยุทธ์ Ottawa ข้อที่ (1) Build Healthy Public Policy แตกแขนงออกมาชี้จัดการ ณ จุดโครงสร้างต้นน้ำนี้โดยตรง"
+                "lead": "กรอบนอกสุด — ปัจจัยเชิงโครงสร้างระดับมหภาค (Structural Determinants [HS1]):",
+                "body": "การเมือง เศรษฐกิจ กฎหมาย ภาษี ค่านิยมสังคม และ [[อิทธิพลเชิงพาณิชย์ (CDoH)]] เป็นตัวกำหนดต้นน้ำของสุขภาพทั้งระบบ จึงต้องใช้กลยุทธ์ [[(1) Build Healthy Public Policy]] เข้าไปแก้ที่ระดับนโยบายและโครงสร้างโดยตรง"
             },
             {
-                "lead": "วงกลม HP แตกเป็น 3 ลูกศรสีฟ้า + 1 ลูกศรปรับระบบบริการ (Ottawa Charter 5 Action Strategies — HS4):",
-                "body": "แยกเป้าหมายการขับเคลื่อนชัดเจน ได้แก่ ลูกศรที่ 1 (1) Build Healthy Public Policy ชี้จิ้มที่ระดับ Structural Determinants, ลูกศรที่ 2 (2) Create Supportive Environments & (3) Strengthen Community Action ชี้ลงสู่ชั้นสิ่งแวดล้อม SDH/CDoH, ลูกศรที่ 3 (4) Develop Personal Skills ชี้ลงสู่ระดับบุคคล และ (5) Reorient Health Services ชี้ปรับระบบบริการสุขภาพ (HSS)"
+                "lead": "วงกลม HP แตกแขนงจัดการครบทุกระดับ (Ottawa Charter 5 Strategies — HS4):",
+                "body": "แยกเป้าประสงค์ชัดเจน ได้แก่ ลูกศรที่ 1 [[(1) นโยบายสาธารณะ]] จัดการระดับโครงสร้างมหภาค, ลูกศรที่ 2 [[(2)–(3) สิ่งแวดล้อมและพลังชุมชน]] จัดการชั้น SDH/CDoH, ลูกศรที่ 3 [[(4) ทักษะส่วนบุคคล]] จัดการระดับบุคคล และ [[(5) ปรับระบบบริการ]] มุ่งยกระดับ HSS"
             },
             {
-                "lead": "ชั้นกลไกการสาธารณสุขมูลฐาน 3 องค์ประกอบ (WHO PHC Layer — HS5):",
-                "body": "เชื่อมขอบเขตระบบสุขภาพเข้ากับประชาชนและภาคส่วนอื่นผ่าน PHC 1 การเสริมพลังประชาชนและชุมชน (สีส้ม) PHC 2 นโยบายและการทำงานข้ามภาคส่วน (สีฟ้า) และ PHC 3 บริการปฐมภูมิและสาธารณสุขจำเป็น (สีเหลือง)"
+                "lead": "กลไกสาธารณสุขมูลฐานเชื่อมระบบกับสังคม (WHO PHC 3 Components — HS5):",
+                "body": "ขับเคลื่อนพร้อมกันทั้ง [[PHC 1 เสริมพลังประชาชนและชุมชน]] (สีส้ม) [[PHC 2 นโยบายและการทำงานข้ามภาคส่วน]] (สีฟ้า) และ [[PHC 3 บริการปฐมภูมิและสาธารณสุขจำเป็น]] (สีเหลือง)"
             },
             {
-                "lead": "ระบบบริการสุขภาพมุ่งสู่ EQESaRR และบริการที่ยึดประชาชนเป็นศูนย์กลาง (HSS & IPCHS — ★ HS2, HS3, HS6):",
-                "body": "หลอมรวม Six Building Blocks [★ HS2] (และการคลังสุขภาพ [HS6]), การป้องกัน 1°–4° [HS1] และบทบาทภาครัฐ-เอกชนกับบทบาทแพทย์ [★ HS2] สู่คุณลักษณะ EQESaRR [HS3] โดยเชื่อมโรงพยาบาลและ 7 Models of Care เข้ากับหน่วยบริการปฐมภูมิ (5S–5M–5C [HS5])"
+                "lead": "แกนกลางของคาบ HS2 วันนี้ — โครงสร้างระบบและรูปแบบการดูแล (HSS & IPCHS):",
+                "body": "เชื่อมโยง [[Six Building Blocks]] (และการคลังสุขภาพ [HS6]) เข้ากับ [[7 รูปแบบการดูแล (Models of Care)]] และ [[หน่วยบริการปฐมภูมิ (5S–5M–5C)]] เพื่อมุ่งสู่คุณลักษณะพึงประสงค์ [[EQESaRR [HS3]]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 1 (S02–S03): ปักหมุดแผนที่ใหญ่ของชุดวิชา HS1–HS6 ใน RACM 303 ชี้ให้นักศึกษาเห็นว่า HS2 ในวันนี้คือแกนโครงสร้างและรูปแบบการบริบาลที่เชื่อม SDH/CDoH (HS1), EQESaRR (HS3), Ottawa Charter 5 Verbs (HS4), 3 PHC Components + PCU 5S-5M-5C (HS5) และ Health Financing (HS6) เข้าด้วยกัน"
+        "notes": "สไลด์คู่ที่ 1 (S02–S03): ปักหมุดแผนที่ใหญ่ของชุดวิชา HS1–HS6 ใน RACM 303 ชี้ให้นักศึกษาเห็นว่า HS2 คือแกนโครงสร้างและรูปแบบการดูแลที่เชื่อมทุกบทเข้าด้วยกัน"
     },
     {
         "id": "hss-systems-thinking",
@@ -689,27 +683,83 @@
         "timeB": "08.33 – 08.33 น.",
         "title": "Health Systems Science เสาหลักที่ 3 ของแพทยศาสตร์ และการคิดเชิงระบบ (คิดครบ · คิดลึก · คิดยาว)",
         "fwImg": "hs2/hs2_nb_hss_systems_thinking.jpg",
-        "overallSummaryHtml": "การแพทย์ยุคใหม่ไม่อาจพึ่งพาเพียงวิทยาศาสตร์พื้นฐานและทักษะคลินิกข้างเตียงได้อีกต่อไป แต่ต้องอาศัย <strong>Health Systems Science</strong> เป็นเสาหลักที่สามเพื่อให้แพทย์เข้าใจความเชื่อมโยงของระบบที่กำหนดผลลัพธ์ของผู้ป่วย การเข้าใจระบบต้องก้าวข้ามการแยกส่วนแบบกองชิ้นส่วน (<em>Heap</em>) ไปสู่การมององค์รวมที่มีบูรณภาพ (<em>System Integrity</em>) ผ่านการคิดเชิงระบบทั้ง 3 มิติ คือ คิดครบ คิดลึก และคิดยาว",
+        "overallSummaryHtml": "การดูแลผู้ป่วยให้เกิดผลลัพธ์ที่ดีอย่างยั่งยืนไม่อาจอาศัยเพียงความรู้วิทยาศาสตร์พื้นฐานและทักษะคลินิกข้างเตียง แต่ต้องมี <strong>ศาสตร์ระบบสุขภาพ (Health Systems Science)</strong> เป็นเสาหลักที่สาม เพื่อให้แพทย์มองเห็นความเชื่อมโยงของระบบมากกว่าการมองแยกส่วนเป็นชิ้น ๆ (<em>Heap</em>) และวิเคราะห์ปัญหาผ่าน <strong>การคิดเชิงระบบ 3 มิติ คือ คิดครบ คิดลึก และคิดยาว</strong>",
         "anchorHtml": "<strong>รากฐานความคิดแพทย์ยุคใหม่:</strong> <code>Basic + Clinical + Health Systems Science</code> (Skochelak, 2017; Ackoff; Meadows, 2008)",
         "keyPoints": [
             {
-                "lead": "เสาหลักที่ 3 ของการศึกษาแพทยศาสตร์ (Health Systems Science — Skochelak, 2017):",
-                "body": "ผสานความรู้วิทยาศาสตร์พื้นฐาน (Basic Science) และเวชศาสตร์คลินิก (Clinical Science) เข้ากับศาสตร์ระบบสุขภาพ เพื่อให้แพทย์ทุกคนทำหน้าที่เป็นทั้งผู้รักษา ผู้ประสานระบบ และผู้นำการเปลี่ยนแปลง (Change Agent)"
+                "lead": "เสาหลักที่ 3 ของแพทยศาสตร์ยุคใหม่ (Health Systems Science — Skochelak, 2017):",
+                "body": "ผสานความรู้พรีคลินิกและคลินิกเข้ากับความเข้าใจระบบบริการ เพื่อให้แพทย์ทำหน้าที่ได้ครบทั้ง [[ผู้รักษาผู้ป่วย]] [[ผู้ประสานการดูแล]] และ [[ผู้ร่วมพัฒนาระบบ]]"
             },
             {
-                "lead": "ความต่างระหว่าง 'กองสิ่งของ' กับ 'ระบบ' (A Heap vs. A System — Russell Ackoff):",
-                "body": "ชิ้นส่วนรถยนต์ที่กองรวมกันไม่สามารถพาผู้โดยสารเคลื่อนที่จากจุด A ไปจุด B ได้ คุณสมบัติของระบบจึงไม่ได้เกิดจากผลรวมของชิ้นส่วน แต่เกิดจาก 'ปฏิสัมพันธ์ระหว่างองค์ประกอบ' และการหั่นระบบออกเป็นส่วนย่อยย่อมทำลายหน้าที่ของระบบ (System Integrity)"
+                "lead": "‘กองชิ้นส่วน’ ไม่เท่ากับ ‘ระบบ’ (A Heap vs. A System — Russell Ackoff):",
+                "body": "อะไหล่รถยนต์ที่กองรวมกันไม่สามารถวิ่งได้ฉันใด คุณภาพของระบบสุขภาพก็ไม่ได้วัดจากจำนวนคนหรือเครื่องมือที่แยกกันอยู่ แต่วัดจาก [[การทำงานสอดประสานกันของทุกองค์ประกอบ]]"
             },
             {
-                "lead": "4 ขั้นตอนในการทำความเข้าใจระบบ (Meadows, 2008):",
-                "body": "ระบุองค์ประกอบย่อย (Elements) ➔ วิเคราะห์ความเชื่อมโยง (Interconnections) ➔ ประเมินหน้าที่และเป้าประสงค์จริง (Purpose) ➔ สังเกตพฤติกรรมอุบัติใหม่ของทั้งระบบ (Emergent Behavior)"
+                "lead": "ลำดับขั้นในการอ่านระบบให้ออก (Meadows, 2008):",
+                "body": "สำรวจ [[องค์ประกอบย่อย (Elements)]] ➔ วิเคราะห์ [[ความเชื่อมโยง (Interconnections)]] ➔ ตรวจสอบ [[เป้าหมายจริงของระบบ (Purpose)]] ➔ สังเกต [[ผลลัพธ์รวมที่เกิดขึ้นจริง (Emergent Behavior)]]"
             },
             {
-                "lead": "การคิดเชิงระบบ 3 มิติใต้ภูเขาน้ำแข็ง (คิดครบ · คิดลึก · คิดยาว):",
-                "body": "คิดครบทั้งภาพใหญ่ความสัมพันธ์ไม่เชิงเส้น คิดลึกลงไปถึงโครงสร้างแรงจูงใจและแบบแผนความคิดใต้ปรากฏการณ์ และคิดยาวถึงพลวัตป้อนกลับและผลข้างเคียงระยะยาวแทนการแก้ปัญหาเฉพาะหน้าทีละจุด"
+                "lead": "กรอบคิดผู้บริหารใต้ภูเขาน้ำแข็ง (คิดครบ · คิดลึก · คิดยาว):",
+                "body": "[[คิดครบ]] ทั้งภาพใหญ่ที่เชื่อมโยงกัน [[คิดลึก]] ถึงโครงสร้างแรงจูงใจและวิธีคิดเบื้องหลังเหตุการณ์ และ [[คิดยาว]] ถึงผลสะท้อนกลับระยะยาวแทนการแก้ปัญหาเฉพาะหน้าทีละจุด"
             }
         ],
-        "notes": "สไลด์คู่ที่ 2 (S04–S05): สังเคราะห์เนื้อหาจาก Lecture 1.1 Overview และ Structure & Functions (Skochelak 2017, Ackoff Car Analogy, Kauffmann Cow System Integrity, และภูเขาน้ำแข็งการคิดเชิงระบบ คิดครบ-คิดลึก-คิดยาว)"
+        "notes": "สไลด์คู่ที่ 2 (S04–S05): เชื่อม Skochelak (2017), อุปมารถยนต์ของ Ackoff และกรอบภูเขาน้ำแข็งการคิดเชิงระบบ คิดครบ–คิดลึก–คิดยาว"
+    },
+    {
+        "id": "boundaries-who-vs-thai",
+        "section": "stage1",
+        "sectionLabel": "Stage 1 · Concept, Definition & Goals of Health Systems",
+        "actClass": "is-act-1",
+        "actLabel": "STAGE 1 · LO 1 · WHAT IS A HEALTH SYSTEM? (DEFINITION & BOUNDARY)",
+        "timeA": "08.33 – 08.34 น.",
+        "timeB": "08.34 – 08.35 น.",
+        "title": "ระบบสุขภาพคืออะไร? (What is a Health System?): นิยามและเกณฑ์ขีดเส้นขอบเขตของ WHO เทียบกับกฎหมายไทย",
+        "fwImg": "hs2/hd_boundaries.jpg",
+        "overallSummaryHtml": "การตอบคำถามว่า <strong>‘ระบบสุขภาพคืออะไร (What is a Health System?)’</strong> ต้องเริ่มจากนิยามและเกณฑ์เส้นแบ่งขอบเขต โดย <strong>องค์การอนามัยโลก (WHO, 2000/2007)</strong> ใช้เกณฑ์ <strong>เจตนาหลักเพื่อสุขภาพ (Primary Intent)</strong> ขณะที่ <strong>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3</strong> ใช้เกณฑ์ <strong>ความสัมพันธ์ที่เกี่ยวข้องกับสุขภาพครบ 4 มิติ</strong> ซึ่งทั้งสองนิยามยืนยันตรงกันว่า <strong>ระบบสุขภาพกว้างกว่าโรงพยาบาลและระบบบริการสุขภาพ</strong>",
+        "anchorHtml": "<strong>ตอบ LO 1 (Spec 1):</strong> <code>ระบบบริการสุขภาพ (HSS)</code> &subset; <code>นิยาม WHO (Primary Intent)</code> &subset; <code>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 ม.3</code>",
+        "keyPoints": [
+            {
+                "lead": "นิยามขององค์การอนามัยโลก — ยึดเกณฑ์ ‘เจตนาหลักเพื่อสุขภาพ’ (WHO Primary Intent):",
+                "body": "หมายถึง [[องค์กร บุคคล และกิจกรรมทั้งหมดที่มีเป้าหมายหลักเพื่อส่งเสริม ฟื้นฟู หรือธำรงรักษาสุขภาพ]] จึงครอบคลุม [[มารดาดูแลลูกป่วยที่บ้าน]] และ [[กฎหมายหมวกนิรภัย]] ส่วนการศึกษาหรือการค้าทั่วไปอยู่นอกวงแต่เชื่อมผ่านการทำงานข้ามภาคส่วน"
+            },
+            {
+                "lead": "นิยามตามกฎหมายไทย — ยึดเกณฑ์ ‘ความสัมพันธ์ที่เกี่ยวกับสุขภาพ 4 มิติ’ (พ.ร.บ. สุขภาพแห่งชาติ 2550 ม.3):",
+                "body": "หมายถึง [[‘ระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ’]] ทั้งกาย จิต ปัญญา และสังคม จึงมีขอบเขตกว้างที่สุด นับรวมกิจกรรมเชิงพาณิชย์ที่กระทบสุขภาพด้วย เช่น [[ร้านอาหารปรับสูตรลดโซเดียมเพื่อเพิ่มยอดขาย]]"
+            },
+            {
+                "lead": "ข้อสรุปสำคัญสำหรับผู้บริหาร — ‘ระบบสุขภาพ’ ไม่เท่ากับ ‘ระบบบริการสุขภาพ’:",
+                "body": "คลินิกและโรงพยาบาล ([[Health Services System]]) เป็นเพียงแกนกลางด้านการรักษาดูแล แต่สุขภาพของประชากรต้องอาศัยความร่วมมือของครอบครัว ชุมชน และนโยบายจากภาคส่วนอื่นร่วมรับผิดชอบด้วย"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 5 (S10–S11): ตอบโจทย์ Spec 1 และตัวอย่างเปรียบเทียบขอบเขตระบบสุขภาพตามเกณฑ์ WHO เทียบกับกฎหมายไทย"
+    },
+    {
+        "id": "quintuple-aim",
+        "section": "stage1",
+        "sectionLabel": "Stage 1 · Concept, Definition & Goals of Health Systems",
+        "actClass": "is-act-1",
+        "actLabel": "STAGE 1 · LO 2 · GOALS OF HEALTH SYSTEMS (TRIPLE → QUADRUPLE → QUINTUPLE AIM)",
+        "timeA": "08.35 – 08.36 น.",
+        "timeB": "08.36 – 08.37 น.",
+        "title": "เป้าหมายของระบบสุขภาพ (Goals of Health Systems): พัฒนาการจาก Triple Aim ➔ Quadruple Aim ➔ Quintuple Aim",
+        "fwImg": "hs2/hd_concise_fig02.jpg",
+        "overallSummaryHtml": "เมื่อทราบว่าระบบสุขภาพคืออะไร คำถามถัดมาคือ <strong>‘ระบบสุขภาพมุ่งไปสู่เป้าหมายใด?’</strong> เข็มทิศเป้าหมายระดับสากลได้ขยายตัวเป็นลำดับขั้นจากรูปสามเหลี่ยม <strong>Triple Aim (2008)</strong> สู่วงกลม 4 มิติ <strong>Quadruple Aim (2014)</strong> ที่เพิ่มการดูแลคนทำงาน และรูปห้าเหลี่ยม <strong>Quintuple Aim (2022)</strong> ที่บรรจุ <strong>ความเป็นธรรมทางสุขภาพ (Health Equity)</strong> เป็นหัวใจสำคัญ",
+        "anchorHtml": "<strong>พัฒนาการเป้าหมายระบบสุขภาพ (Spec 2):</strong> <code>สามเหลี่ยม Triple Aim (3)</code> &rarr; <code>วงกลม Quadruple Aim (+คนทำงาน = 4)</code> &rarr; <code>ห้าเหลี่ยม Quintuple Aim (+ความเป็นธรรม = 5)</code>",
+        "keyPoints": [
+            {
+                "lead": "ขั้นที่ 1 · Triple Aim (ค.ศ. 2008) — สามเหลี่ยมสมดุลพื้นฐาน 3 ด้าน (Berwick et al., IHI):",
+                "body": "ตั้งเป้าหมายร่วมกัน 3 ด้าน คือ [[ยกระดับผลลัพธ์สุขภาพของประชากร]] [[พัฒนาประสบการณ์การรับบริการของผู้ป่วย]] และ [[ลดต้นทุนค่าใช้จ่ายด้านสุขภาพต่อหัว]]"
+            },
+            {
+                "lead": "ขั้นที่ 2 · Quadruple Aim (ค.ศ. 2014) — เพิ่มมิติที่ 4 ‘สุขภาวะของคนทำงาน’ (Bodenheimer & Sinsky):",
+                "body": "ขยายเป็นวงกลม 4 ส่วน เพราะหากแพทย์ พยาบาล และทีมสุขภาพเผชิญ [[ภาระงานล้นเกินและภาวะหมดไฟ (Burnout)]] ระบบย่อมไม่อาจส่งมอบการดูแลที่ปลอดภัยและมีคุณภาพได้อย่างยั่งยืน"
+            },
+            {
+                "lead": "ขั้นที่ 3 · Quintuple Aim (ค.ศ. 2022) — เพิ่มมิติที่ 5 ‘ความเป็นธรรมทางสุขภาพ’ (Nundy et al., JAMA):",
+                "body": "เติมเต็มเป็นรูปห้าเหลี่ยมสมบูรณ์ โดยชี้ว่าคุณภาพค่าเฉลี่ยที่ดีขึ้นยังไม่เพียงพอ หาก [[กลุ่มเปราะบางยังเข้าไม่ถึงบริการและเกิดช่องว่างความเหลื่อมล้ำทางสุขภาพกว้างขึ้น]]"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 16 (S32–S33): ไล่วิวัฒนาการเป้าหมายระบบบริการสุขภาพ 2008 → 2014 → 2022"
     },
     {
         "id": "what-is-system-cipo",
@@ -717,83 +767,27 @@
         "sectionLabel": "Stage 1 · Concept of Systems",
         "actClass": "",
         "actLabel": "STAGE 1 · ANATOMY (WHAT) × PHYSIOLOGY (HOW) · CIPO",
-        "timeA": "08.33 – 08.34 น.",
-        "timeB": "08.34 – 08.35 น.",
+        "timeA": "08.37 – 08.37 น.",
+        "timeB": "08.37 – 08.38 น.",
         "title": "กายวิภาค × สรีรวิทยาของระบบสุขภาพ และตัวแบบการวิเคราะห์เชิงระบบ CIPO (Context · Input · Process · Output)",
         "fwImg": "hs2/hd_what_is_system_cipo.jpg",
-        "overallSummaryHtml": "ตามตัวแบบ <code>CIPO</code> (Scheerens &amp; Bosker, 1997) การวิเคราะห์ระบบสุขภาพต้องแยกแยะให้ชัดระหว่าง <strong>โครงสร้าง (Structure = What?)</strong> ซึ่งเปรียบเสมือนกายวิภาคศาสตร์ กับ <strong>หน้าที่และรูปแบบการจัดบริการ (Functions &amp; Care Models = How?)</strong> ซึ่งเปรียบเสมือนสรีรวิทยา ที่ร้อยเรียงปัจจัยนำเข้าภายใต้บริบทแวดล้อมและเส้นแบ่งขอบเขตระบบ เพื่อมุ่งบรรลุ <strong>เป้าหมายทางสุขภาพ (Goals = Why?)</strong>",
+        "overallSummaryHtml": "ตามกรอบวิเคราะห์ <code>CIPO</code> (Scheerens &amp; Bosker, 1997) การเข้าใจระบบสุขภาพต้องแยกให้ชัดระหว่าง <strong>โครงสร้าง (Structure = What?)</strong> ซึ่งเปรียบเสมือนกายวิภาคศาสตร์ กับ <strong>หน้าที่และรูปแบบการจัดบริการ (Functions &amp; Care Models = How?)</strong> ซึ่งเปรียบเสมือนสรีรวิทยา ที่นำทรัพยากรมาจัดกระบวนการดูแลภายใต้บริบทแวดล้อม เพื่อมุ่งสู่ <strong>เป้าหมายทางสุขภาพ (Goals = Why?)</strong>",
         "anchorHtml": "<strong>หัวใจการวิเคราะห์ระบบ:</strong> <code>Structure = What?</code> &times; <code>Functions / Care Model = How?</code> &rarr; <code>Goals = Why?</code>",
         "keyPoints": [
             {
-                "lead": "กายวิภาคศาสตร์เทียบกับสรีรวิทยาของระบบสุขภาพ (Anatomy vs. Physiology):",
-                "body": "โครงสร้าง (Structure = What?) คือองค์ประกอบและทรัพยากร เช่น ทีมดูแล คลินิกปฐมภูมิ โรงพยาบาล และเครือข่ายกำกับดูแล ส่วนหน้าที่ (Functions = How?) คือกระบวนการขับเคลื่อนทรัพยากรเหล่านั้นให้เกิดบริการและผลลัพธ์ (Why?)"
+                "lead": "แยก ‘โครงสร้าง’ ออกจาก ‘กลไกการทำงาน’ (Anatomy vs. Physiology):",
+                "body": "[[โครงสร้าง (What?)]] คือทรัพยากรและหน่วยบริการ เช่น บุคลากร คลินิกปฐมภูมิ โรงพยาบาล และกองทุน ส่วน [[หน้าที่ (How?)]] คือกลไกที่ขับเคลื่อนทรัพยากรเหล่านั้นให้เกิดผลลัพธ์ตามเป้าหมาย (Why?)"
             },
             {
-                "lead": "ตัวแบบ CIPO และเส้นแบ่งขอบเขตระบบ (System Boundary):",
-                "body": "บริบทแวดล้อม (Context & SDH) ล้อมรอบการแปลงปัจจัยนำเข้า (Input) ผ่านกระบวนการจัดบริการ (Process) สู่ผลผลิตและผลลัพธ์ (Output) โดยมีเกณฑ์เส้นแบ่งขอบเขตเป็นตัวชี้วัดว่าสิ่งใดอยู่ในหรือนอกระบบ"
+                "lead": "กรอบวิเคราะห์ CIPO และเส้นแบ่งขอบเขตระบบ (System Boundary):",
+                "body": "[[บริบทแวดล้อม (Context & SDH)]] ล้อมรอบการนำ [[ปัจจัยนำเข้า (Input)]] มาผ่าน [[กระบวนการจัดบริการ (Process)]] จนเกิด [[ผลผลิตและผลลัพธ์ (Output)]] โดยมีเกณฑ์ขอบเขตเป็นตัวกำหนดความรับผิดชอบ"
             },
             {
-                "lead": "อุปมาการปรุงอาหาร: วัตถุดิบชุดเดียวกันแต่กระบวนการต่างกัน ให้ผลลัพธ์คนละเมนู:",
-                "body": "แม้มีปัจจัยนำเข้าชุดเดียวกัน (เช่น ไข่ หมูสับ กระทะ หรือแพทย์ พยาบาล และยา) แต่หากความต้องการของผู้ป่วยต่างกัน ระบบต้องออกแบบ 'กระบวนการจัดบริการ (Process = Model of Care)' ให้ต่างกันเพื่อตอบโจทย์เฉพาะกลุ่ม"
+                "lead": "ทรัพยากรชุดเดียวกัน แต่จัดกระบวนการต่างกัน ย่อมได้ผลลัพธ์ต่างกัน:",
+                "body": "เหมือนวัตถุดิบชุดเดียวกันที่ปรุงได้คนละเมนู แม้มีแพทย์ พยาบาล และยาเหมือนกัน แต่เมื่อปัญหาของผู้ป่วยต่างกัน ระบบต้องออกแบบ [[รูปแบบการดูแล (Model of Care = Process)]] ให้เหมาะกับผู้ป่วยแต่ละกลุ่ม"
             }
         ],
-        "notes": "สไลด์คู่ที่ 3 (S06–S07): เชื่อมแนวคิด Anatomy (What) × Physiology (How) → Goals (Why) และอุปมาการทำอาหาร (Inputs → Process → Outputs) จากสไลด์อาจารย์ณัฐวุฒิ/บวรศม เข้ากับตัวแบบ CIPO"
-    },
-    {
-        "id": "who-me-results-chain",
-        "section": "stage1",
-        "sectionLabel": "Stage 1 · Concept of Systems",
-        "actClass": "",
-        "actLabel": "STAGE 1 · RESULTS CHAIN (INPUT → PROCESS → OUTPUT → OUTCOME → IMPACT)",
-        "timeA": "08.35 – 08.35 น.",
-        "timeB": "08.35 – 08.36 น.",
-        "title": "ห่วงโซ่การติดตามและประเมินผลระบบสุขภาพ 4 ขั้น (WHO M&E Results Chain & Theory of Change · Case 1)",
-        "fwImg": "hs2/hd_concise_fig04.jpg",
-        "overallSummaryHtml": "การประเมินว่าการปรับปรุงระบบสุขภาพได้ผลจริงหรือไม่ต้องใช้กรอบ <strong>ห่วงโซ่ผลลัพธ์ 4 ขั้นของ WHO (2010)</strong> หรือทฤษฎีการเปลี่ยนแปลง (<em>Theory of Change</em>) ที่ไล่เรียงตามลำดับเหตุผลและกรอบเวลา ตั้งแต่ปัจจัยนำเข้าและกระบวนการ ผลผลิต ผลลัพธ์ ไปจนถึงผลกระทบระยะยาว เพื่อป้องกันความผิดพลาดจากการเลือกตัวชี้วัดผิดระดับเวลา เช่น การหวังผลลดอัตราตายภายในไม่กี่สัปดาห์หลังเริ่มโครงการ",
-        "anchorHtml": "<strong>ตอบ LO 4 (Spec 4 · Case 1):</strong> จับคู่ตัวชี้วัดให้ตรงระดับเวลา <code>Inputs/Processes</code> &rarr; <code>Outputs</code> &rarr; <code>Outcomes</code> &rarr; <code>Impact</code>",
-        "keyPoints": [
-            {
-                "lead": "ขั้นที่ 1 และ 2 — ปัจจัยนำเข้า/กระบวนการ สู่ผลผลิตระยะสั้น (Inputs & Processes ➔ Outputs):",
-                "body": "วัดทรัพยากรและกิจกรรมที่ทำ (เช่น งบประมาณ บุคลากร การจัดระบบคลังยา) และสิ่งที่เกิดขึ้นทันทีหลังทำกิจกรรมในระยะเป็นสัปดาห์ถึงเดือน เช่น อัตราความพร้อมมียาจำเป็นไม่ขาดคราว และสัดส่วนหน่วยบริการที่เชื่อมข้อมูลสำเร็จ"
-            },
-            {
-                "lead": "ขั้นที่ 3 — ผลลัพธ์ระดับกลางเมื่อประชาชนนำบริการไปใช้จริง (Outcomes):",
-                "body": "วัดในระยะหลายเดือนถึง 1–3 ปี เช่น ความครอบคลุมของการรับยาต่อเนื่อง (Effective coverage) พฤติกรรมความร่วมมือในการใช้ยา และสัดส่วนผู้ป่วยที่ควบคุมระดับ HbA1c หรือความดันโลหิตได้ตามเกณฑ์"
-            },
-            {
-                "lead": "ขั้นที่ 4 — ผลกระทบระยะยาวระดับประชากร (Impact):",
-                "body": "วัดในระยะยาวหลายปี เช่น การลดอุบัติการณ์โรคหลอดเลือดสมอง ภาวะไตวายเรื้อรัง อัตราตายก่อนวัยอันควร ความเป็นธรรมทางสุขภาพ และการลดรายจ่ายสุขภาพวิกฤตของครัวเรือน"
-            }
-        ],
-        "notes": "สไลด์คู่ที่ 12 (S24–S25): เชื่อมแผนภาพ Theory of Change / Results Chain (HITAP & WHO 2010) เพื่อใช้ตอบคำถามออกแบบ M&E ใน Case 1"
-    },
-    {
-        "id": "boundaries-who-vs-thai",
-        "section": "stage1",
-        "sectionLabel": "Stage 1 · Concept of Systems",
-        "actClass": "is-act-1",
-        "actLabel": "STAGE 1 · LO 1 · SYSTEM BOUNDARY (WHO vs. พ.ร.บ. 2550)",
-        "timeA": "08.36 – 08.36 น.",
-        "timeB": "08.36 – 08.37 น.",
-        "title": "เกณฑ์ขีดเส้นขอบเขตระบบสุขภาพ 3 วงซ้อน (WHO Primary Intent vs. Intersectoral Action vs. พ.ร.บ. 2550 ม.3)",
-        "fwImg": "hs2/hd_boundaries.jpg",
-        "overallSummaryHtml": "การกำหนดว่ากิจกรรมใดอยู่ในระบบสุขภาพขึ้นอยู่กับ 'เกณฑ์เส้นแบ่งขอบเขต' ที่เลือกใช้ โดยองค์การอนามัยโลก (WHO, 2000) ใช้เกณฑ์ <strong>เจตนาหลักเพื่อสุขภาพ (Primary Intent)</strong> ซึ่งกว้างกว่าระบบบริการทางการแพทย์แต่ไม่รวมกิจกรรมเศรษฐกิจหรือการศึกษาทั่วไป ขณะที่ <strong>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3</strong> ขยายขอบเขตกว้างที่สุดให้ครอบคลุมระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพทุกมิติ",
-        "anchorHtml": "<strong>ตอบ LO 1 (Spec 1):</strong> จำแนกแม่นยำระหว่าง <code>HSS</code> &subset; <code>WHO Primary Intent</code> &subset; <code>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 ม.3</code>",
-        "keyPoints": [
-            {
-                "lead": "วงในสุด — ระบบบริการสุขภาพ (Health Services System):",
-                "body": "ครอบคลุมเฉพาะการจัดบริการทางคลินิกและสาธารณสุขโดยบุคลากรและสถานพยาบาล ทั้งการสร้างเสริม ป้องกัน รักษา ฟื้นฟู และประคับประคอง"
-            },
-            {
-                "lead": "วงกลาง — ระบบสุขภาพตามเกณฑ์เจตนาหลักของ WHO (Primary Intent, 2000):",
-                "body": "นับรวมองค์กร บุคคล และกิจกรรมทั้งหมดที่มีวัตถุประสงค์หลักเพื่อสร้าง ซ่อม หรือรักษาสุขภาพ เช่น มารดาดูแลบุตรป่วยที่บ้านและกฎหมายหมวกนิรภัย ส่วนโรงเรียนหรือการค้าทั่วไปอยู่นอกวงแต่เชื่อมผ่านการทำงานข้ามภาคส่วน (Intersectoral Action)"
-            },
-            {
-                "lead": "วงนอกสุด — พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3 (กว้างที่สุด):",
-                "body": "นิยามเป็น 'ระบบความสัมพันธ์ทั้งมวลที่เกี่ยวข้องกับสุขภาพ' กาย จิต สังคม และปัญญา จึงนับรวมกิจกรรมเชิงพาณิชย์ที่มีผลกระทบต่อสุขภาพด้วย เช่น ร้านอาหารปรับสูตรลดโซเดียมเพื่อเพิ่มยอดขาย"
-            }
-        ],
-        "notes": "สไลด์คู่ที่ 4 (S08–S09): ตอบโจทย์ Spec 1 และข้อสอบคลาสสิกเรื่องมารดาดูแลลูกที่บ้าน กฎหมายจราจร การศึกษาทั่วไป และร้านอาหารลดโซเดียมเพื่อการค้า"
+        "notes": "สไลด์คู่ที่ 3 (S06–S07): เชื่อมแนวคิด Anatomy (What) × Physiology (How) → Goals (Why) และอุปมาการปรุงอาหารเข้ากับกรอบ CIPO"
     },
     {
         "id": "sdh-bidirectional",
@@ -801,27 +795,27 @@
         "sectionLabel": "Stage 1 · Concept of Systems",
         "actClass": "is-act-1",
         "actLabel": "STAGE 1 · LO 2 · 2-WAY INTERACTION WITH SDH & CDoH",
-        "timeA": "08.37 – 08.37 น.",
-        "timeB": "08.37 – 08.38 น.",
+        "timeA": "08.38 – 08.38 น.",
+        "timeB": "08.38 – 08.39 น.",
         "title": "ปฏิสัมพันธ์สองทิศทางระหว่างระบบบริการสุขภาพกับปัจจัยกำหนดสุขภาพทางสังคมและพาณิชย์ (SDH & CDoH)",
         "fwImg": "hs2/hd_concise_fig01.jpg",
-        "overallSummaryHtml": "ตามกรอบคณะกรรมาธิการปัจจัยกำหนดสุขภาพทางสังคมของ WHO (Solar &amp; Irwin, 2010) ระบบบริการสุขภาพไม่ได้เป็นเพียงผู้ตั้งรับความเจ็บป่วยที่เกิดจาก <code>SDH</code> เท่านั้น แต่ตัวระบบบริการสุขภาพเองยังทำหน้าที่เป็นหนึ่งในปัจจัยกำหนดสุขภาพขั้นกลางที่ส่งผลสะท้อนกลับได้ทั้งสองทิศทาง คือช่วยบรรเทาความเหลื่อมล้ำเมื่อเข้าถึงได้อย่างเป็นธรรม หรือกลับซ้ำเติมความยากจนเมื่อผลักภาระค่าใช้จ่ายให้ครัวเรือน",
-        "anchorHtml": "<strong>ตอบ LO 2 (Spec 2):</strong> วิเคราะห์ <code>2-Way Interaction</code> ระหว่างโครงสร้างสังคม/เศรษฐกิจ กับการออกแบบระบบบริการสุขภาพ",
+        "overallSummaryHtml": "ตามกรอบของ WHO (Solar &amp; Irwin, 2010) ระบบบริการสุขภาพไม่ได้เป็นเพียงปลายทางที่ตั้งรับความเจ็บป่วยจาก <code>SDH</code> เท่านั้น แต่การจัดระบบบริการเองยังส่งผลย้อนกลับได้ทั้งสองทาง คือ <strong>ช่วยลดความเหลื่อมล้ำ</strong> เมื่อประชาชนเข้าถึงบริการได้อย่างเป็นธรรม หรือ <strong>กลับซ้ำเติมความยากจน</strong> เมื่อผลักภาระค่ารักษาและค่าเดินทางให้ครัวเรือนต้องรับผิดชอบเอง",
+        "anchorHtml": "<strong>ตอบ LO 2 (Spec 2):</strong> วิเคราะห์ <code>ปฏิสัมพันธ์สองทาง (2-Way Interaction)</code> ระหว่างปัจจัยทางสังคม–เศรษฐกิจ กับระบบบริการสุขภาพ",
         "keyPoints": [
             {
-                "lead": "ทิศทางที่ 1 — ปัจจัยกำหนดสุขภาพต้นน้ำส่งผลต่อภาระโรคและการเข้าถึงบริการ (SDH ➔ Health & HSS):",
-                "body": "ฐานะเศรษฐกิจ อาชีพ การศึกษา สภาพแวดล้อมที่อยู่อาศัย และอิทธิพลเชิงพาณิชย์ (CDoH) กำหนดความเสี่ยงต่อการเกิดโรคและอุปสรรคในการมารับบริการของผู้ป่วยแต่ละกลุ่ม"
+                "lead": "ขาไป — ปัจจัยทางสังคมและพาณิชย์กำหนดความเสี่ยงโรคและการเข้าถึงบริการ (SDH ➔ Health):",
+                "body": "รายได้ อาชีพ การศึกษา สภาพที่อยู่อาศัย และ [[การตลาดสินค้าทำลายสุขภาพ (CDoH)]] เป็นตัวกำหนดโอกาสเจ็บป่วยและอุปสรรคในการมารับบริการของผู้ป่วยแต่ละกลุ่ม"
             },
             {
-                "lead": "ทิศทางที่ 2 (เชิงบวก) — ระบบบริการที่เข้มแข็งช่วยลดผลกระทบความเหลื่อมล้ำ (HSS Buffer Effect):",
-                "body": "การจัดบริการปฐมภูมิเชิงรุกและหลักประกันสุขภาพถ้วนหน้าช่วยป้องกันความพิการและลดช่องว่างผลลัพธ์ทางสุขภาพระหว่างกลุ่มเศรษฐานะต่างกัน"
+                "lead": "ขากลับเชิงบวก — ระบบบริการที่เข้มแข็งช่วยพยุงกลุ่มเปราะบาง (Buffer Effect):",
+                "body": "บริการปฐมภูมิเชิงรุกและ [[หลักประกันสุขภาพถ้วนหน้า]] ช่วยให้ผู้มีรายได้น้อยได้รับการรักษาทันท่วงที ลดความพิการ และลดช่องว่างทางสุขภาพในสังคม"
             },
             {
-                "lead": "ทิศทางที่ 2 (เชิงลบ) — ระบบบริการที่แยกส่วนอาจย้อนซ้ำเติมความยากจน (Medical Impoverishment):",
-                "body": "หากระบบเรียกเก็บเงินหน้างานสูงหรือผลักค่ายาและค่าเดินทางให้ผู้ป่วยจ่ายเอง (OOP) ความเจ็บป่วยจะฉุดครัวเรือนให้ล้มละลายและสูญเสียรายได้ย้อนกลับไปทำลาย SDH เดิม"
+                "lead": "ขากลับเชิงลบ — ระบบบริการที่ผลักภาระค่าใช้จ่ายจะซ้ำเติมความยากจน (Medical Impoverishment):",
+                "body": "หากผู้ป่วยต้อง [[ควักเงินจ่ายค่ายาหรือค่าเดินทางสูง (OOP)]] จนขาดรายได้ ความเจ็บป่วยจะฉุดให้ครัวเรือนล้มละลายและย้อนกลับไปทำให้เศรษฐานะแย่ลงกว่าเดิม"
             }
         ],
-        "notes": "สไลด์คู่ที่ 5 (S10–S11): เน้นความสัมพันธ์สองทางระหว่าง HSS กับ SDH ตาม Solar & Irwin (2010) และเอกสารคำสอนรามาธิบดี"
+        "notes": "สไลด์คู่ที่ 6 (S12–S13): ชี้ให้เห็นความสัมพันธ์สองทางระหว่างระบบบริการสุขภาพกับ SDH ตาม Solar & Irwin (2010)"
     },
     {
         "id": "fw-evolution-timeline",
@@ -831,25 +825,25 @@
         "actLabel": "STAGE 2 · 6-ERA FRAMEWORK EVOLUTION (1966–2024)",
         "timeA": "08.38 – 08.39 น.",
         "timeB": "08.39 – 08.39 น.",
-        "title": "วิวัฒนาการกรอบแนวคิดระบบสุขภาพ 6 ยุค (ค.ศ. 1966 – 2022): จากคุณภาพคลินิกสู่ระบบปรับตัวซับซ้อนและคุณค่า",
+        "title": "วิวัฒนาการกรอบแนวคิดระบบสุขภาพ 6 ยุค (ค.ศ. 1966 – 2022): จากคุณภาพคลินิกสู่ระบบซับซ้อนและคุณค่า",
         "fwImg": "hs2/hd_fw_evolution_timeline.jpg",
-        "overallSummaryHtml": "กรอบแนวคิดระบบสุขภาพไม่ได้เกิดขึ้นแบบแยกขาดจากกัน แต่พัฒนาต่อเนื่องถึง 6 ยุคตลอดกว่าครึ่งศตวรรษ เพื่ออุดจุดบอดของยุคก่อนหน้า เริ่มจากการวัดคุณภาพระดับสถานพยาบาลของ Donabedian สู่การกำหนดหน้าที่และเป้าหมายระดับชาติ (WHR 2000) กลไกปุ่มปรับนโยบาย (Control Knobs) องค์ประกอบพื้นฐาน 6 ด้าน (WHO 6BB) พลวัตระบบซับซ้อน (CAS) และระบบสุขภาพคุณภาพสูงที่มุ่งเน้นคุณค่าและความเป็นธรรม (Quintuple Aim)",
+        "overallSummaryHtml": "กรอบแนวคิดระบบสุขภาพพัฒนาต่อเนื่องถึง 6 ยุคเพื่อปิดจุดอ่อนของยุคก่อนหน้า เริ่มจากการประเมินคุณภาพสถานพยาบาลของ Donabedian สู่การกำหนดหน้าที่และเป้าหมายระดับประเทศ (WHR 2000) กลไกปุ่มปรับนโยบาย (Control Knobs) องค์ประกอบพื้นฐาน 6 ด้าน (WHO 6BB) พลวัตระบบซับซ้อน (CAS) จนถึงระบบสุขภาพคุณภาพสูงที่มุ่งเน้นคุณค่าและความเป็นธรรม (Quintuple Aim)",
         "anchorHtml": "<strong>พัฒนาการทางความคิด (Spec 2–4):</strong> <code>SPO (1966)</code> &rarr; <code>WHR 2000</code> &rarr; <code>Control Knobs (2004)</code> &rarr; <code>6BB (2007)</code> &rarr; <code>CAS</code> &rarr; <code>HQSS / Quintuple Aim</code>",
         "keyPoints": [
             {
-                "lead": "ยุคบุกเบิกคุณภาพบริการสู่หน้าที่ระดับมหภาค (ค.ศ. 1966 ➔ 2000):",
-                "body": "Donabedian (1966) วางรากฐาน Structure–Process–Outcome ในระดับคลินิก ก่อนที่ WHO World Health Report 2000 จะยกระดับสู่ 4 หน้าที่หลักและ 3 เป้าหมายคุณค่าในตัวของระบบสุขภาพระดับประเทศ (ทั้งค่าเฉลี่ยและความเป็นธรรม)"
+                "lead": "ค.ศ. 1966 ➔ 2000 · จากคุณภาพระดับโรงพยาบาลสู่เป้าหมายระดับประเทศ:",
+                "body": "Donabedian (1966) วางรากฐาน [[Structure–Process–Outcome]] ในคลินิก ก่อนที่ [[WHO (2000)]] จะขยายสู่ 4 หน้าที่หลักและ 3 เป้าหมายสูงสุดของระบบสุขภาพระดับชาติ"
             },
             {
-                "lead": "ยุคกลไกการปฏิรูปและรายการโครงสร้างหลัก (ค.ศ. 2004 ➔ 2007):",
-                "body": "Roberts, Hsiao และคณะ (2004) เสนอ 5 Control Knobs เพื่อชี้คานงัดเชิงนโยบายและตัววัดขั้นกลาง ขณะที่ WHO (2007) จัดหมวดหมู่โครงสร้างระบบบริการเป็น 6 Building Blocks ที่สื่อสารและตรวจเช็กความพร้อมได้ง่าย"
+                "lead": "ค.ศ. 2004 ➔ 2007 · จากคานงัดเชิงนโยบายสู่โครงสร้างหลัก 6 ด้าน:",
+                "body": "Roberts และคณะ (2004) เสนอ [[5 Control Knobs]] เพื่อชี้กลไกขับเคลื่อนการปฏิรูป ขณะที่ [[WHO (2007)]] จัดหมวดหมู่โครงสร้างพื้นฐานเป็น [[6 Building Blocks]] เพื่อให้สำรวจความพร้อมได้ชัดเจน"
             },
             {
-                "lead": "ยุคพลวัตระบบซับซ้อนสู่ระบบคุณภาพสูงเน้นคุณค่า (ค.ศ. 2009 ➔ 2022):",
-                "body": "de Savigny & Adam (2009) และ Atun (2012) ชี้ว่าทั้ง 6 บล็อกเชื่อมโยงไม่เชิงเส้นแบบ CAS และต่อยอดสู่ High-Quality Health System (Kruk, 2018) และ Quintuple Aim (2022) ที่ยึดผลลัพธ์ที่มีคุณค่าต่อประชาชนและความเป็นธรรมเป็นแกนกลาง"
+                "lead": "ค.ศ. 2009 ➔ 2022 · จากระบบปรับตัวซับซ้อนสู่คุณภาพและคุณค่าที่เป็นธรรม:",
+                "body": "de Savigny & Adam (2009) และ Atun (2012) ชี้ว่าทั้ง 6 บล็อกเชื่อมโยงกันแบบ [[ระบบปรับตัวซับซ้อน (CAS)]] ก่อนต่อยอดสู่ [[ระบบคุณภาพสูง (Kruk, 2018)]] และ [[Quintuple Aim (2022)]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 7 (S14–S15): แผนที่เวลา 6 ยุค ทำให้นักศึกษาเห็นเหตุผลเชิงวิวัฒนาการว่าทำไมจึงต้องเรียนทั้ง WHR 2000, Control Knobs, 6BB, CAS, Kruk 2018 และ Quintuple Aim"
+        "notes": "สไลด์คู่ที่ 7 (S14–S15): แผนที่ความคิด 6 ยุค ช่วยให้ผู้เรียนเข้าใจว่าแต่ละกรอบคิดเกิดขึ้นมาแก้โจทย์ใดของระบบสุขภาพ"
     },
     {
         "id": "whr2000-functions-objectives",
@@ -859,25 +853,25 @@
         "actLabel": "STAGE 2 · ERA 2000 · WHO WORLD HEALTH REPORT 2000",
         "timeA": "08.39 – 08.40 น.",
         "timeB": "08.40 – 08.41 น.",
-        "title": "ยุค ค.ศ. 2000 · WHO World Health Report 2000: 4 หน้าที่หลัก (Functions = How) สู่ 3 เป้าหมายร่วม (Goals = Why)",
+        "title": "ยุค ค.ศ. 2000 · WHO World Health Report 2000: 4 หน้าที่หลัก (Functions = How) สู่ 3 เป้าหมายสูงสุด (Goals = Why)",
         "fwImg": "hs2/hs2_nb_whr2000_hd.jpg",
-        "overallSummaryHtml": "รายงานสุขภาพโลก ค.ศ. 2000 ขององค์การอนามัยโลกเปลี่ยนวิธีประเมินระบบสุขภาพจากการนับทรัพยากรนำเข้า มาเป็นการวิเคราะห์ว่า <strong>ระบบทำหน้าที่หลัก 4 ประการอย่างไร (Means / How)</strong> เพื่อบรรลุ <strong>เป้าหมายคุณค่าในตัว 3 ประการ (Ultimate Ends / Why)</strong> โดยต้องประเมินควบคู่กันเสมอทั้งในมิติ 'ระดับค่าเฉลี่ยโดยรวม' และ 'การกระจายตัวอย่างเป็นธรรมในสังคม'",
-        "anchorHtml": "<strong>รากฐาน Functions &amp; Mutual Goals (Spec 2):</strong> 4 หน้าที่หลักขับเคลื่อนสู่ สุขภาพดี · ตอบสนองความคาดหวัง · การร่วมจ่ายที่เป็นธรรม",
+        "overallSummaryHtml": "รายงานสุขภาพโลก ค.ศ. 2000 เปลี่ยนวิธีประเมินระบบสุขภาพจากการนับจำนวนตึกหรือจำนวนบุคลากร มาดูว่า <strong>ระบบทำหน้าที่หลัก 4 ประการได้ดีเพียงใด (Functions / How)</strong> เพื่อนำไปสู่ <strong>เป้าหมายสูงสุด 3 ประการ (Intrinsic Goals / Why)</strong> โดยผู้บริหารต้องวัดผลควบคู่กันเสมอทั้ง <strong>ค่าเฉลี่ยภาพรวม</strong> และ <strong>ความเป็นธรรมในการกระจายตัว</strong>",
+        "anchorHtml": "<strong>รากฐาน Functions &amp; Goals (Spec 2):</strong> 4 หน้าที่หลักขับเคลื่อนสู่ <code>สุขภาพดี</code> · <code>ตอบสนองความคาดหวัง</code> · <code>คุ้มครองทางการเงินอย่างเป็นธรรม</code>",
         "keyPoints": [
             {
-                "lead": "หน้าที่หลัก 4 ประการของระบบสุขภาพ (Four Core Functions = How):",
-                "body": "ประกอบด้วย (1) การอภิบาลกำกับทิศทาง (Stewardship) (2) การสร้างและลงทุนทรัพยากรบุคคล-ความรู้-เทคโนโลยี (Creating Resources) (3) การคลังสุขภาพทั้งจัดเก็บ รวมความเสี่ยง และจัดซื้อบริการ (Financing) และ (4) การจัดบริการส่วนบุคคลและประชากร (Delivering Services)"
+                "lead": "หน้าที่หลัก 4 ประการที่ทุกระบบสุขภาพต้องทำ (4 Core Functions = How):",
+                "body": "ได้แก่ (1) [[การอภิบาลและกำกับทิศทาง (Stewardship)]] (2) [[การสร้างทรัพยากรบุคคลและเทคโนโลยี]] (3) [[การคลังสุขภาพ]] (ระดมทุน รวมความเสี่ยง จัดซื้อบริการ) และ (4) [[การจัดบริการสุขภาพ]]"
             },
             {
-                "lead": "เป้าหมายร่วมอันมีคุณค่าในตัว 3 ประการ (Three Intrinsic Objectives = Why):",
-                "body": "ได้แก่ (1) สุขภาวะของประชากรดีขึ้น (Good Health) (2) การตอบสนองต่อความคาดหวังอันชอบธรรมที่ไม่ใช่ทางคลินิก เช่น ศักดิ์ศรี ความลับ และการมีส่วนร่วมตัดสินใจ (Responsiveness) และ (3) ความเป็นธรรมในการร่วมจ่ายและคุ้มครองความเสี่ยงทางการเงิน (Fair Financial Contribution)"
+                "lead": "เป้าหมายสูงสุด 3 ประการของระบบสุขภาพ (3 Intrinsic Goals = Why):",
+                "body": "ได้แก่ (1) [[ประชาชนมีสุขภาพดี (Good Health)]] (2) [[บริการที่ตอบสนองความคาดหวังและเคารพศักดิ์ศรี (Responsiveness)]] และ (3) [[ความเป็นธรรมในการร่วมจ่ายและไม่ล้มละลายจากค่ารักษา]]"
             },
             {
-                "lead": "วัดทั้งค่าเฉลี่ยและความเหลื่อมล้ำ (Level & Equity):",
-                "body": "ระบบที่ค่าเฉลี่ยอายุคาดเฉลี่ยสูงแต่ทิ้งกลุ่มเปราะบางไว้ข้างหลัง ถือว่ายังไม่บรรลุเป้าหมายของ WHR 2000"
+                "lead": "เกณฑ์ตัดสินความสำเร็จต้องดูทั้ง ‘ค่าเฉลี่ย’ และ ‘ความเหลื่อมล้ำ’ (Level & Equity):",
+                "body": "แม้อายุคาดเฉลี่ยรวมของประเทศจะสูงขึ้น แต่หาก [[กลุ่มเปราะบางยังถูกทิ้งไว้ข้างหลัง]] ย่อมถือว่าระบบสุขภาพยังไม่บรรลุเป้าหมายตามกรอบ WHR 2000"
             }
         ],
-        "notes": "สไลด์คู่ที่ 8 (S16–S17): ภาพ WHR 2000 ฉบับคมชัดสูง เชื่อมกับสไลด์ Functions & Mutual Goals ในเอกสารสอนของอาจารย์ณัฐวุฒิ"
+        "notes": "สไลด์คู่ที่ 8 (S16–S17): ภาพกรอบแนวคิด WHR 2000 แยกแยะชัดเจนระหว่างกลไกการทำงาน (Functions) กับเป้าหมายปลายทาง (Intrinsic Goals)"
     },
     {
         "id": "control-knobs-2004",
@@ -887,56 +881,56 @@
         "actLabel": "STAGE 2 · ERA 2004 · FIVE CONTROL KNOBS (ROBERTS ET AL.)",
         "timeA": "08.41 – 08.41 น.",
         "timeB": "08.41 – 08.42 น.",
-        "title": "ยุค ค.ศ. 2004 · Five Control Knobs (Roberts, Hsiao et al.): 5 ปุ่มปรับนโยบายและสะพานตัววัดสมรรถนะขั้นกลาง",
+        "title": "ยุค ค.ศ. 2004 · Five Control Knobs (Roberts, Hsiao et al.): 5 ปุ่มปรับนโยบายและตัวชี้วัดสมรรถนะขั้นกลาง",
         "fwImg": "hs2/hs2_nb_control_knobs_2004.jpg",
-        "overallSummaryHtml": "กรอบแนวคิดปุ่มปรับเชิงนโยบาย 5 ด้านของมหาวิทยาลัยฮาร์วาร์ดและธนาคารโลก (Roberts, Hsiao, Berman, &amp; Reich, 2004) เปรียบผู้กำหนดนโยบายเสมือนวิศวกรที่หมุน <strong>ปุ่มปรับเชิงโครงสร้างและพฤติกรรม 5 ปุ่ม</strong> ซึ่งไม่สามารถกระโดดไปเปลี่ยนผลลัพธ์ประชากรได้โดยตรง แต่ต้องส่งผลผ่าน <strong>มาตรวัดสมรรถนะขั้นกลาง 3 ด้าน (Efficiency · Quality · Access)</strong> ก่อนจึงจะยกระดับเป้าหมายสูงสุดของประชากรเป้าหมายได้จริง",
-        "anchorHtml": "<strong>กลไกการปฏิรูประบบ (Spec 2 · Quiz ข้อ 2):</strong> <code>5 Policy Knobs</code> &rarr; <code>Efficiency · Quality · Access</code> &rarr; <code>3 Population Goals</code>",
+        "overallSummaryHtml": "กรอบแนวคิดปุ่มปรับนโยบาย 5 ด้านของมหาวิทยาลัยฮาร์วาร์ดและธนาคารโลก (Roberts, Hsiao et al., 2004) ชี้คานงัดที่ผู้บริหารและรัฐสามารถปรับเปลี่ยนได้จริง 5 ด้าน โดยเน้นว่านโยบายไม่สามารถเปลี่ยนผลลัพธ์ระดับประชากรได้โดยตรงในทันที แต่ต้องยกระดับ <strong>ตัวชี้วัดสมรรถนะขั้นกลาง 3 ด้าน (Efficiency · Quality · Access)</strong> ให้เกิดขึ้นก่อน",
+        "anchorHtml": "<strong>กลไกการปฏิรูประบบ (Spec 2 · Quiz ข้อ 2):</strong> <code>5 ปุ่มนโยบาย</code> &rarr; <code>ประสิทธิภาพ · คุณภาพ · การเข้าถึง</code> &rarr; <code>3 เป้าหมายประชากร</code>",
         "keyPoints": [
             {
-                "lead": "ปุ่มปรับเชิงนโยบาย 5 ด้านที่รัฐและผู้นำระบบหมุนปรับได้จริง (5 Adjustable Control Knobs):",
+                "lead": "คานงัดเชิงนโยบาย 5 ด้านที่ผู้บริหารหมุนปรับได้จริง (5 Control Knobs):",
                 "body": "",
                 "subBullets": [
                     "<em>1. Financing (การคลัง):</em> วิธีระดมทุน รวมกองทุนความเสี่ยง และจัดสรรงบประมาณ",
-                    "<em>2. Payment (การจ่ายเงินผู้ให้บริการ):</em> กลไกสร้างแรงจูงใจ เช่น Capitation, DRG หรือ Fee-for-Service",
-                    "<em>3. Organization (การจัดองค์กร):</em> สัดส่วนรัฐ–เอกชน การกระจายอำนาจ และการบริหารจัดการภายในหน่วยบริการ",
+                    "<em>2. Payment (วิธีจ่ายเงินผู้ให้บริการ):</em> แรงจูงใจการจ่ายเงิน เช่น เหมาจ่ายรายหัว (Capitation), DRG หรือจ่ายตามรายบริการ",
+                    "<em>3. Organization (การจัดองค์กร):</em> สัดส่วนภาครัฐ–เอกชน การกระจายอำนาจ และการบริหารภายในสถานพยาบาล",
                     "<em>4. Regulation (การกำกับดูแล):</em> กฎหมาย มาตรฐานวิชาชีพ การขึ้นทะเบียน และการรับรองคุณภาพ",
-                    "<em>5. Behavior (การปรับพฤติกรรม):</em> การสื่อสารข้อมูลและการจูงใจการตัดสินใจของทั้งประชาชนและบุคลากร"
+                    "<em>5. Behavior (การปรับพฤติกรรม):</em> การสื่อสารและจูงใจการตัดสินใจของทั้งบุคลากรและประชาชน"
                 ]
             },
             {
-                "lead": "สะพานเชื่อมเชิงสาเหตุผ่านสมรรถนะขั้นกลาง 3 มาตรวัด (Intermediate Performance Measures):",
-                "body": "การปรับปุ่มใดๆ ต้องทำให้เกิดประสิทธิภาพ (Efficiency) คุณภาพความปลอดภัย (Quality) และการเข้าถึงที่ปราศจากอุปสรรค (Access) เสียก่อน จึงจะบรรลุสถานะสุขภาพ ความพึงพอใจ และการคุ้มครองความเสี่ยงของประชากรเป้าหมาย"
+                "lead": "ต้องยกระดับสมรรถนะขั้นกลาง 3 ด้านก่อนเสมอ (Intermediate Performance Measures):",
+                "body": "การปรับปุ่มนโยบายใด ๆ จะเกิดผลลัพธ์ปลายทางได้ ก็ต่อเมื่อสามารถเพิ่ม [[ประสิทธิภาพ (Efficiency)]] ยกระดับ [[คุณภาพและความปลอดภัย (Quality)]] และขยาย [[การเข้าถึงบริการที่เป็นธรรม (Access)]] ได้จริง"
             }
         ],
-        "notes": "สไลด์คู่ที่ 9 (S18–S19): แผนภาพลูกบิดหมุน 5 ปุ่มและหน้าปัดมาตรวัดตามต้นฉบับ Roberts, Hsiao et al. (2004) Getting Health Reform Right"
+        "notes": "สไลด์คู่ที่ 9 (S18–S19): แผนภาพลูกบิดนโยบาย 5 ปุ่มและมาตรวัดขั้นกลางตามต้นฉบับ Roberts, Hsiao et al. (2004)"
     },
     {
         "id": "who-6bb-p4p-systems-pathway",
-        "title": "ยุค ค.ศ. 2007 → 2009 · WHO Six Building Blocks และทางเดินผลกระทบ P4P แบบเชิงเส้นเทียบกับเชิงระบบ (de Savigny & Adam, 2009)",
-        "fwImg": "hs2/hs2_nb_p4p_systems_pathway.jpg",
-        "overallSummaryHtml": "กรอบ <strong>WHO Six Building Blocks (2007)</strong> จัดหมวดหมู่องค์ประกอบพื้นฐานของระบบสุขภาพเป็น 6 ด้านที่นำไปสู่เป้าหมายสูงสุด 4 ประการ แต่ <strong>de Savigny &amp; Adam (2009)</strong> ชี้ให้เห็นว่าเมื่อนำมาตรการเชิงนโยบาย เช่น การจ่ายเงินตามผลลัพธ์ (<code>Pay-for-Performance: P4P</code>) เข้ามากระตุ้น ระบบจะไม่ทำงานเป็นเส้นตรงจากกล่องการคลังไปสู่การจัดบริการเพียงเส้นเดียว (<code>Figure 3.1</code>) แต่จะส่งคลื่นผลกระทบทั้งทางบวกและทางลบกระจายข้ามทั้ง 6 บล็อกพร้อมกัน (<code>Figure 3.2</code>) โดยมีประชาชน (<code>PEOPLE</code>) เป็นแกนกลาง",
-        "anchorHtml": "<strong>บทพิสูจน์ Systems Thinking (WHO, 2009):</strong> เทียบสมมติฐานเส้นตรง <code>Fig 3.1</code> กับผลสะท้อนจริงข้ามทั้ง 6 บล็อก <code>Fig 3.2</code>",
-        "keyPoints": [
-            {
-                "lead": "โครงสร้างพื้นฐาน 6 องค์ประกอบสู่เป้าหมาย 4 ประการ (Classic WHO 2007 Framework):",
-                "body": "จัดระเบียบการวิเคราะห์เป็น Service Delivery, Health Workforce, Information, Medical Products/Vaccines/Technologies, Financing และ Leadership/Governance เพื่อยกระดับสุขภาพ ความตอบสนอง การคุ้มครองทางการเงิน และประสิทธิภาพ"
-            },
-            {
-                "lead": "ภาพลวงตาของการคิดแบบเส้นตรงแยกส่วน (Linear Thinking — Figure 3.1):",
-                "body": "ผู้กำหนดนโยบายมักสมมติว่าการใช้กลไกการเงิน P4P จะส่งผลตรงไปเพิ่มปริมาณและคุณภาพการจัดบริการ แล้วทำให้สุขภาพประชาชนดีขึ้นทันทีโดยไม่กระทบองค์ประกอบอื่น"
-            },
-            {
-                "lead": "ความจริงเชิงระบบของมาตรการ P4P ข้ามทั้ง 6 บล็อก (Systems Perspective — Figure 3.2):",
-                "body": "แรงจูงใจทางการเงินอาจกระตุ้นแรงจูงใจและการคงอยู่ในพื้นที่ชนบทของบุคลากร (+Motivation/+Retention) แต่อาจก่อผลข้างเคียงให้เกิดการรายงานข้อมูลเกินจริงในระบบสารสนเทศ (+/-Improve/over report) เลือกดูแลเฉพาะโรคที่ได้แต้ม และกระทบความไว้วางใจด้านธรรมาภิบาล"
-            }
-        ],
-        "notes": "สไลด์คู่ WHO 2007 6BB ประกบ Figure 3.1 & Figure 3.2 (de Savigny & Adam, 2009 Systems Thinking for Health Systems Strengthening) ตามภาพต้นฉบับที่อาจารย์ระบุ",
         "section": "stage2",
         "sectionLabel": "Stage 2 · 6BB, CAS & Global Frameworks",
         "actClass": "is-act-2",
         "actLabel": "STAGE 2 · ERA 2007–2009 · 6BB & P4P SYSTEMS PATHWAY",
         "timeA": "08.42 – 08.42 น.",
-        "timeB": "08.42 – 08.43 น."
+        "timeB": "08.42 – 08.43 น.",
+        "title": "ยุค ค.ศ. 2007 → 2009 · WHO Six Building Blocks และผลกระทบเชิงระบบของมาตรการ P4P (de Savigny & Adam, 2009)",
+        "fwImg": "hs2/hs2_nb_p4p_systems_pathway.jpg",
+        "overallSummaryHtml": "กรอบ <strong>WHO Six Building Blocks (2007)</strong> จัดองค์ประกอบพื้นฐานของระบบสุขภาพเป็น 6 ด้าน แต่ <strong>de Savigny &amp; Adam (2009)</strong> เตือนว่า เมื่อนำนโยบายอย่างการจ่ายเงินตามผลงาน (<code>Pay-for-Performance: P4P</code>) มาใช้จริง ผลลัพธ์จะไม่วิ่งเป็นเส้นตรงจากการคลังไปสู่การจัดบริการเพียงจุดเดียว (<code>Figure 3.1</code>) แต่จะส่งผลกระทบทั้งด้านบวกและด้านลบกระจายข้ามทั้ง 6 บล็อกพร้อมกัน (<code>Figure 3.2</code>)",
+        "anchorHtml": "<strong>บทพิสูจน์การคิดเชิงระบบ (WHO, 2009):</strong> เทียบสมมติฐานเส้นตรง <code>Fig 3.1</code> กับผลสะท้อนจริงข้ามทั้ง 6 บล็อก <code>Fig 3.2</code>",
+        "keyPoints": [
+            {
+                "lead": "องค์ประกอบหลัก 6 ด้านสู่เป้าหมายระบบ 4 ประการ (WHO 6 Building Blocks, 2007):",
+                "body": "เชื่อมระบบบริการ กำลังคน สารสนเทศ ยา/เทคโนโลยี การคลัง และการอภิบาล เพื่อสร้าง [[สุขภาพที่ดี]] [[การตอบสนองความคาดหวังของผู้รับบริการ]] [[การคุ้มครองทางการเงิน]] และ [[ประสิทธิภาพ]]"
+            },
+            {
+                "lead": "กับดักการประเมินนโยบายแบบเส้นตรงแยกส่วน (Linear Thinking — Figure 3.1):",
+                "body": "ผู้กำหนดนโยบายมักคาดหวังง่าย ๆ ว่าการใช้แรงจูงใจทางการเงิน [[P4P]] จะไปเพิ่มปริมาณและคุณภาพบริการโดยตรง แล้วทำให้สุขภาพประชาชนดีขึ้นทันทีโดยไม่มีผลกระทบข้างเคียง"
+            },
+            {
+                "lead": "ผลสะท้อนจริงของ P4P ที่กระจายข้ามทั้ง 6 บล็อก (Systems Reality — Figure 3.2):",
+                "body": "แม้ช่วยเพิ่มแรงจูงใจและการคงอยู่ของบุคลากรได้ แต่หากขาดการกำกับที่ดีอาจเกิดผลข้างเคียง เช่น [[การรายงานตัวเลขเกินจริงในระบบข้อมูล]] [[การเลือกดูแลเฉพาะโรคที่ได้คะแนน]] และกระทบความไว้วางใจในองค์กร"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 10 (S20–S21): เปรียบเทียบ Figure 3.1 และ Figure 3.2 จาก de Savigny & Adam (2009) Systems Thinking for Health Systems Strengthening"
     },
     {
         "id": "who-6bb-to-cas",
@@ -948,23 +942,23 @@
         "timeB": "08.43 – 08.44 น.",
         "title": "ยุค ค.ศ. 2007 → 2012 · จาก WHO Six Building Blocks สู่พลวัตระบบปรับตัวซับซ้อน (CAS) และบริบทแวดล้อม 8 ด้าน",
         "fwImg": "hs2-concise-fig03.jpg",
-        "overallSummaryHtml": "กรอบ <strong>WHO Six Building Blocks (2007)</strong> จัดระเบียบโครงสร้างพื้นฐานของระบบบริการสุขภาพออกเป็น 6 องค์ประกอบที่ชัดเจนระหว่าง ฝั่งการบริหารทรัพยากรและระบบ ('คน–เงิน–ของ–ข้อมูล–การอภิบาล') กับฝั่งการส่งมอบบริการ แต่เมื่อนำไปใช้จริงต้องมองผ่านแว่น <strong>ระบบปรับตัวซับซ้อน (Complex Adaptive System: CAS)</strong> ที่มีประชาชนอยู่ตรงกลางและตอบสนองแบบไม่เชิงเส้นภายใต้บริบทแวดล้อม 8 ด้าน",
-        "anchorHtml": "<strong>ตอบ LO 3–4 (Spec 3–4 · Case 1):</strong> แยกแยะ <code>6 Building Blocks</code> และเข้าใจพลวัต <code>CAS</code> ภายใต้บริบทแวดล้อม",
+        "overallSummaryHtml": "กรอบ <strong>WHO Six Building Blocks</strong> ช่วยจำแนกองค์ประกอบระบบออกเป็นฝั่งบริหารจัดการทรัพยากร ('คน–เงิน–ของ–ข้อมูล–การอภิบาล') กับฝั่งการส่งมอบบริการ แต่ในทางปฏิบัติต้องวิเคราะห์ผ่านมุมมอง <strong>ระบบปรับตัวซับซ้อน (Complex Adaptive System: CAS)</strong> ที่มีประชาชนอยู่ตรงกลาง และมีการปรับตัวตอบสนองต่อกันตลอดเวลาภายใต้บริบทแวดล้อม 8 ด้าน",
+        "anchorHtml": "<strong>ตอบ LO 3–4 (Spec 3–4 · Case 1):</strong> จำแนก <code>6 Building Blocks</code> และอ่านพลวัต <code>CAS</code> ภายใต้บริบทแวดล้อมจริง",
         "keyPoints": [
             {
-                "lead": "โครงสร้างพื้นฐาน 6 องค์ประกอบของระบบบริการสุขภาพ (WHO Six Building Blocks):",
-                "body": "แบ่งเป็นกลไกหนุนเสริมและบริหารระบบ 5 ด้าน ได้แก่ ภาวะผู้นำและการอภิบาล (การจัดการระบบ) การคลังสุขภาพ (เงิน) กำลังคนด้านสุขภาพ (คน) ยาและเทคโนโลยี (ของ) และสารสนเทศสุขภาพ (ข้อมูล) ที่หล่อเลี้ยงองค์ประกอบที่ 6 คือ การจัดบริการสุขภาพ (การส่งมอบบริการ)"
+                "lead": "จำแนก 5 กลไกหนุนเสริมที่หล่อเลี้ยงจุดส่งมอบบริการ (6 Building Blocks):",
+                "body": "ประกอบด้วย [[การอภิบาลระบบ]] [[การคลังสุขภาพ (เงิน)]] [[กำลังคน (คน)]] [[ยาและเทคโนโลยี (ของ)]] และ [[สารสนเทศสุขภาพ (ข้อมูล)]] ที่ทำงานร่วมกันเพื่อขับเคลื่อน [[การจัดบริการสุขภาพ]]"
             },
             {
-                "lead": "ประชาชนเป็นศูนย์กลาง ไม่ใช่ผู้รับบริการเชิงรับ (People at the Center — de Savigny & Adam, 2009):",
-                "body": "ประชาชนเป็นทั้งผู้กำหนดความต้องการ ผู้ร่วมสร้างสุขภาพ และผู้ตัดสินใจเลือกเส้นทางการรักษาที่มีผลสะท้อนกลับต่อทุกบล็อก"
+                "lead": "ประชาชนคือผู้ร่วมขับเคลื่อนระบบ ไม่ใช่ผู้รอรับบริการฝ่ายเดียว (People at the Center):",
+                "body": "ความเชื่อ พฤติกรรมดูแลตนเอง และการตัดสินใจเลือกหน่วยบริการของประชาชน [[ส่งผลสะท้อนกลับไปกำหนดภาระงานและทิศทางของทุกบล็อก]]"
             },
             {
-                "lead": "คุณลักษณะระบบปรับตัวซับซ้อนภายใต้บริบท 8 ด้าน (CAS — Atun, 2012):",
-                "body": "องค์ประกอบทั้งหกมีวงจรป้อนกลับ (Feedback loops) ความหน่วงเวลา (Time delays) และการพึ่งพาเส้นทางในอดีต ภายใต้บริบทประชากร ระบาดวิทยา การเมือง กฎหมาย เศรษฐกิจ สังคม เทคโนโลยี และนิเวศวิทยา"
+                "lead": "ธรรมชาติของระบบปรับตัวซับซ้อนภายใต้บริบท 8 ด้าน (CAS — Atun, 2012):",
+                "body": "การเปลี่ยนแปลงจุดหนึ่งย่อมเกิด [[วงจรป้อนกลับ (Feedback Loops)]] [[ความล่าช้าของผลลัพธ์ (Time Delays)]] และ [[ข้อจำกัดจากโครงสร้างกติกาเดิมในอดีต]] ภายใต้บริบทประชากร เศรษฐกิจ การเมือง และเทคโนโลยี"
             }
         ],
-        "notes": "สไลด์คู่ที่ 10 (S20–S21): เชื่อมคำอธิบาย 'คน–เงิน–ของ–ข้อมูล–การอภิบาล–การส่งมอบบริการ' จากสไลด์อาจารย์ณัฐวุฒิ เข้ากับแผนภาพ 6BB & CAS"
+        "notes": "สไลด์คู่ที่ 11 (S22–S23): เชื่อมกรอบคน–เงิน–ของ–ข้อมูล–การอภิบาล–การจัดบริการ เข้ากับพลวัต CAS และบริบท 8 ด้านของ Atun (2012)"
     },
     {
         "id": "cas-stockout-loop-hss",
@@ -974,81 +968,109 @@
         "actLabel": "STAGE 2 · LO 3–4 · CAS STOCKOUT LOOP R & MULTI-BLOCK HSS",
         "timeA": "08.44 – 08.45 น.",
         "timeB": "08.45 – 08.45 น.",
-        "title": "การวินิจฉัยคอขวดข้ามบล็อก วงจรเสริมแรง (Loop R) และการเสริมสร้างความเข้มแข็งระบบสุขภาพ (HSS · Case 1)",
+        "title": "การวินิจฉัยคอขวดข้ามบล็อก วงจรซ้ำเติม (Loop R) และการยกระดับความเข้มแข็งระบบสุขภาพ (HSS · Case 1)",
         "fwImg": "hs2/hd_cas_6bb.jpg",
-        "overallSummaryHtml": "ในระบบปรับตัวซับซ้อน อาการผิดปกติที่ปรากฏ ณ จุดจัดบริการมักเป็นปลายเหตุของความเชื่อมโยงที่ขาดตอนระหว่างองค์ประกอบต้นน้ำ ดังตัวอย่างปัญหายาโรคเรื้อรังขาดคราวที่ก่อให้เกิด <strong>วงจรป้อนกลับเสริมแรงเชิงลบ (Reinforcing Loop R)</strong> และผลกระทบไม่ตั้งใจ การเสริมสร้างความเข้มแข็งของระบบสุขภาพ (<code>HSS</code>) จึงต้องออกแบบคานงัดประสานข้ามหลายบล็อกไปพร้อมกันแทนการแก้แยกส่วนทีละกล่อง",
-        "anchorHtml": "<strong>ฐานวิเคราะห์ Case Discussion ที่ 1:</strong> วินิจฉัยคอขวด รพช./รพ.สต. ด้วย <code>6BB</code> + ตัดวงจร <code>Loop R</code> ข้ามองค์ประกอบ",
+        "overallSummaryHtml": "ในระบบที่ซับซ้อน ปัญหาที่เห็นหน้างานมักเป็นปลายเหตุของความเชื่อมโยงที่บกพร่องระหว่างองค์ประกอบต้นน้ำ เช่น กรณียาโรคเรื้อรังที่ รพ.สต. ขาดสต็อกจนเกิด <strong>วงจรป้อนกลับที่ซ้ำเติมปัญหาให้รุนแรงขึ้น (Reinforcing Loop R)</strong> การพัฒนาระบบสุขภาพให้เข้มแข็ง (<code>HSS</code>) จึงต้องปรับแก้ประสานข้ามหลายบล็อกไปพร้อมกัน ไม่ใช่แก้แยกทีละส่วน",
+        "anchorHtml": "<strong>ฐานวิเคราะห์ Case Discussion ที่ 1:</strong> วินิจฉัยคอขวด รพช./รพ.สต. ด้วย <code>6BB</code> + ตัดวงจรซ้ำเติม <code>Loop R</code> ข้ามองค์ประกอบ",
         "keyPoints": [
             {
-                "lead": "แยกแยะขอบเขตของแต่ละบล็อกเพื่อไม่แก้ปัญหาผิดจุด (Diagnostic Scope):",
-                "body": "เช่น ปัญหายาขาดคราวหน้าห้องยาอาจไม่ได้เกิดจากเภสัชกรจ่ายยาช้า แต่เกิดจากการพยากรณ์ข้อมูล (HIS) คลาดเคลื่อน การจัดซื้อเวชภัณฑ์ล่าช้า หรือเพดานงบประมาณเครือข่าย (Financing)"
+                "lead": "ปัญหาที่จุดบริการมักมีต้นตอมาจากบล็อกอื่น (Cross-Block Root Cause):",
+                "body": "กรณียาที่ รพ.สต. ไม่พอจ่าย อาจไม่ได้เกิดจากเจ้าหน้าที่ห้องยาทำงานช้า แต่เกิดจาก [[ข้อมูลคาดการณ์ผู้ป่วยคลาดเคลื่อน (HIS)]] กระบวนการจัดซื้อล่าช้า หรือ [[เพดานงบประมาณจากแม่ข่าย (Financing)]]"
             },
             {
-                "lead": "ระวังวงจรป้อนกลับเสริมแรงที่บิดเบือนข้อมูลจริง (Reinforcing Stockout Loop R):",
-                "body": "เมื่อยาที่ รพ.สต. ขาดคราว ➔ ผู้ป่วยต้องไปซื้อยาเองข้างนอก ➔ ยอดเบิกจ่ายยาในระบบ HIS ดูลดลงเทียม ➔ คลังแม่ข่ายเข้าใจว่าความต้องการลดลงจึงตัดโควตาจัดสรรยารอบถัดไปให้ขาดหนักกว่าเดิม"
+                "lead": "ระวังวงจรซ้ำเติมเมื่อตัวเลขในระบบหลอกตาผู้บริหาร (Reinforcing Stockout Loop R):",
+                "body": "เมื่อยาที่ รพ.สต. ขาดสต็อก ➔ ผู้ป่วยต้องไปซื้อยาเองข้างนอก ➔ [[ยอดจ่ายยาในระบบ HIS ดูต่ำกว่าความต้องการจริง]] ➔ โรงพยาบาลแม่ข่ายเข้าใจผิดว่าใช้ยาน้อยลงจึง [[ปรับลดโควตายารอบถัดไป]] ทำให้ยายิ่งขาดแคลนหนักขึ้น"
             },
             {
-                "lead": "การเสริมสร้างความเข้มแข็งระบบสุขภาพต้องเชื่อมหลายบล็อก (Multi-Block HSS Leverage):",
-                "body": "ต้องเชื่อมทะเบียนผู้ป่วยโรคเรื้อรังตามจำนวนจริง (HIS) เข้ากับเกณฑ์สำรองคลังยาขั้นต่ำ (Medical Products) กติกาชดเชยงบประมาณเครือข่าย (Financing) และการกำกับติดตามร่วมกัน (Governance)"
+                "lead": "การแก้ปัญหาเชิงระบบต้องประสานหลายบล็อกพร้อมกัน (Multi-Block HSS Leverage):",
+                "body": "เชื่อม [[ทะเบียนผู้ป่วยโรคเรื้อรังตามจำนวนจริง (HIS)]] เข้ากับ [[เกณฑ์สำรองยาขั้นต่ำ (Medical Products)]] ปรับกติกาจัดสรรงบเครือข่าย (Financing) และตั้งกลไกกำกับติดตามร่วมกัน (Governance)"
             }
         ],
-        "notes": "สไลด์คู่ที่ 11 (S22–S23): เชื่อมตัวอย่างวงจรป้อนกลับและผลกระทบไม่ตั้งใจ (de Savigny & Adam 2009; Leerapan et al. 2021) เข้ากับโจทย์ Case 1"
+        "notes": "สไลด์คู่ที่ 12 (S24–S25): ตัวอย่างคลาสสิกของวงจรป้อนกลับเสริมแรง (Reinforcing Loop R) สำหรับใช้ผ่าโจทย์ Case Discussion ที่ 1"
+    },
+    {
+        "id": "who-me-results-chain",
+        "section": "stage2",
+        "sectionLabel": "Stage 2 · 6BB, CAS & Global Frameworks",
+        "actClass": "is-act-2",
+        "actLabel": "STAGE 2 · LO 4 · RESULTS CHAIN (INPUT → PROCESS → OUTPUT → OUTCOME → IMPACT)",
+        "timeA": "08.45 – 08.46 น.",
+        "timeB": "08.46 – 08.46 น.",
+        "title": "ห่วงโซ่การติดตามและประเมินผลระบบสุขภาพ 4 ขั้น (WHO M&E Results Chain & Theory of Change · Case 1)",
+        "fwImg": "hs2/hd_concise_fig04.jpg",
+        "overallSummaryHtml": "การติดตามว่าการพัฒนาระบบสุขภาพได้ผลจริงหรือไม่ ต้องใช้ <strong>ห่วงโซ่ผลลัพธ์ 4 ขั้นของ WHO (2010)</strong> ที่ผูกตัวชี้วัดเข้ากับลำดับเหตุผลและกรอบเวลา ตั้งแต่ปัจจัยนำเข้า/กระบวนการ ผลผลิต ผลลัพธ์ ไปจนถึงผลกระทบระยะยาว เพื่อป้องกันกับดักทางบริหารที่ <strong>เลือกตัวชี้วัดผิดช่วงเวลา</strong> เช่น คาดหวังให้อัตราตายลดลงภายในไม่กี่สัปดาห์หลังเริ่มโครงการ",
+        "anchorHtml": "<strong>ตอบ LO 4 (Spec 4 · Case 1):</strong> เลือกตัวชี้วัดให้ตรงกรอบเวลา <code>Inputs/Processes</code> &rarr; <code>Outputs</code> &rarr; <code>Outcomes</code> &rarr; <code>Impact</code>",
+        "keyPoints": [
+            {
+                "lead": "ระยะสั้น (สัปดาห์–เดือน) — ปัจจัยนำเข้าและผลผลิตหน้างาน (Inputs/Processes ➔ Outputs):",
+                "body": "วัดทรัพยากรและกิจกรรมที่ดำเนินการสำเร็จทันที เช่น งบประมาณ การปรับระบบคลังยา [[อัตราความพร้อมสำรองยาจำเป็นไม่ให้ขาดสต็อก]] และสัดส่วนหน่วยบริการที่เชื่อมข้อมูลสำเร็จ"
+            },
+            {
+                "lead": "ระยะกลาง (หลายเดือนถึง 1–3 ปี) — ผลลัพธ์ด้านพฤติกรรมและคลินิก (Outcomes):",
+                "body": "วัดเมื่อประชาชนเข้าถึงและใช้บริการอย่างต่อเนื่อง เช่น [[อัตราการรับยาสม่ำเสมอ (Effective Coverage)]] ความร่วมมือในการรักษา และ [[สัดส่วนผู้ป่วยที่คุม HbA1c หรือความดันโลหิตได้ตามเกณฑ์]]"
+            },
+            {
+                "lead": "ระยะยาว (หลายปี) — ผลกระทบระดับประชากรและความเป็นธรรม (Impact):",
+                "body": "วัดการเปลี่ยนแปลงปลายทางของสังคม เช่น [[การลดอุบัติการณ์อัมพาตและไตวาย]] การลดอัตราตายก่อนวัยอันควร ความเป็นธรรมทางสุขภาพ และ [[การลดรายจ่ายสุขภาพวิกฤตของครัวเรือน]]"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 4 (S08–S09): เชื่อมแผนภาพ Theory of Change / Results Chain (WHO 2010) เพื่อใช้ตอบโจทย์การออกแบบ M&E ใน Case 1"
     },
     {
         "id": "who-hspa-resilience",
-        "title": "กรอบการประเมินสมรรถนะระบบสุขภาพสากล WHO/UHC2030 (HSPA, 2022–2026) และความยืดหยุ่นของระบบ (System Resilience)",
-        "fwImg": "hs2/hs2_nb_who_hspa_resilience.jpg",
-        "overallSummaryHtml": "กรอบประเมินสมรรถนะระบบสุขภาพเพื่อหลักประกันสุขภาพถ้วนหน้าของ <strong>WHO, European Observatory และ UHC2030 (Papanicolas et al., 2022; Renewed Policy Brief, 2026)</strong> วาง <strong>การอภิบาล (Governance) เป็นรากฐานโอบอุ้มทุกฟังก์ชันย่อย</strong> เพื่อขับเคลื่อนผ่านสมรรถนะการจัดบริการสู่เป้าหมายสูงสุด 5 มิติ ควบคู่กับกรอบความยืดหยุ่นของระบบสุขภาพ (<strong>Blanchet et al., 2017</strong>) ที่ประเมินขีดความสามารถในการดูดซับ ปรับตัว และพลิกโฉมเมื่อเผชิญภาวะวิกฤต",
-        "anchorHtml": "<strong>กรอบสากลยุคหลังวิกฤตโรคระบาด:</strong> <code>WHO/UHC2030 HSPA (2022/2026)</code> &times; <code>Blanchet Resilience (Absorb · Adapt · Transform)</code>",
-        "keyPoints": [
-            {
-                "lead": "การอภิบาลเป็นฐานรากเชื่อมหน้าที่ย่อยทั้ง 4 ของระบบ (WHO HSPA Functions & Sub-functions):",
-                "body": "Governance โอบอุ้มการสร้างทรัพยากร การคลังสุขภาพ และการจัดบริการ (แยกชัดระหว่างการสาธารณสุข ปฐมภูมิ และบริการเฉพาะทาง) เพื่อสร้างคุณภาพ ความปลอดภัย ประสิทธิภาพ และการเข้าถึงที่เป็นธรรม"
-            },
-            {
-                "lead": "ขยายเป้าหมายระบบสู่ความมั่งคั่งทางสังคมและความมั่นคงทางสุขภาพ (5 Final Goals):",
-                "body": "นอกจากสุขภาพดี ยึดประชาชนเป็นศูนย์กลาง และคุ้มครองทางการเงินแล้ว ยังเชื่อมโยงถึงความเสมอภาคของระบบ และผลกระทบต่อสวัสดิการสังคม เศรษฐกิจ และความมั่นคงทางสุขภาพของประเทศ"
-            },
-            {
-                "lead": "ความยืดหยุ่นของระบบสุขภาพ 3 ระดับและ 4 ขีดความสามารถ (Blanchet Resilience Framework):",
-                "body": "อาศัยความรู้เท่าทันข้อมูล (Knowledge) การรับมือความไม่แน่นอน (Uncertainty) การประสานข้ามภาคส่วน (Interdependence) และความชอบธรรมได้รับความไว้วางใจ (Legitimacy) เพื่อดูดซับแรงกระแทก (Absorptive) ปรับวิธีจัดบริการ (Adaptive) และปฏิรูปโครงสร้างใหม่ (Transformative)"
-            }
-        ],
-        "notes": "สังเคราะห์จากเอกสารอ้างอิง WHO HSPA Framework for UHC (Papanicolas et al., 2022), Policy Brief 2026 และ Blanchet Resilience Framework",
         "section": "stage2",
         "sectionLabel": "Stage 2 · 6BB, CAS & Global Frameworks",
         "actClass": "is-act-2",
         "actLabel": "STAGE 2 · WHO/UHC2030 GLOBAL HSPA & SYSTEM RESILIENCE",
         "timeA": "08.45 – 08.46 น.",
-        "timeB": "08.46 – 08.47 น."
+        "timeB": "08.46 – 08.47 น.",
+        "title": "กรอบประเมินสมรรถนะระบบสุขภาพสากล WHO/UHC2030 (HSPA, 2022–2026) และความยืดหยุ่นต่อวิกฤต (Resilience)",
+        "fwImg": "hs2/hs2_nb_who_hspa_resilience.jpg",
+        "overallSummaryHtml": "กรอบประเมินสมรรถนะระบบสุขภาพของ <strong>WHO และ UHC2030 (Papanicolas et al., 2022)</strong> วาง <strong>การอภิบาล (Governance) เป็นฐานรากที่โอบอุ้มทุกหน้าที่ย่อยของระบบ</strong> เพื่อเชื่อมไปสู่เป้าหมายสูงสุด 5 มิติ ควบคู่กับกรอบความยืดหยุ่นของระบบสุขภาพ (<strong>Blanchet et al., 2017</strong>) ที่วัดความสามารถของระบบในการรับมือ ปรับตัว และปฏิรูปโครงสร้างเมื่อเผชิญภาวะวิกฤต",
+        "anchorHtml": "<strong>กรอบสากลยุคหลังโรคระบาด:</strong> <code>WHO/UHC2030 HSPA (2022/2026)</code> &times; <code>Blanchet Resilience (Absorb · Adapt · Transform)</code>",
+        "keyPoints": [
+            {
+                "lead": "การอภิบาลเป็นฐานรากเชื่อมหน้าที่หลักทั้ง 4 ด้าน (Governance-Anchored Functions):",
+                "body": "[[ธรรมาภิบาลและการอภิบาล]] กำกับดูแลการสร้างทรัพยากร การคลังสุขภาพ และการจัดบริการ (แยกชัดระหว่างสาธารณสุข ปฐมภูมิ และเฉพาะทาง) เพื่อให้เกิดคุณภาพ ประสิทธิภาพ และการเข้าถึงที่เป็นธรรม"
+            },
+            {
+                "lead": "เชื่อมเป้าหมายสุขภาพเข้ากับความมั่นคงทางเศรษฐกิจและสังคม (5 Final Goals):",
+                "body": "นอกจากสุขภาพดี บริการที่ยึดประชาชนเป็นศูนย์กลาง และการคุ้มครองทางการเงินแล้ว ยังวัดผลไปถึง [[ความเสมอภาคของระบบ]] และ [[ความมั่นคงทางสุขภาพและเศรษฐกิจของประเทศ]]"
+            },
+            {
+                "lead": "ขีดความสามารถในการยืนหยัดและฟื้นตัวจากวิกฤต 3 ระดับ (System Resilience — Blanchet, 2017):",
+                "body": "ใช้ข้อมูลที่แม่นยำ การประสานข้ามภาคส่วน และ [[ความไว้วางใจจากสังคม (Legitimacy)]] เพื่อ [[รับแรงกระแทกเบื้องต้น (Absorptive)]] [[ปรับวิธีจัดบริการให้ยืดหยุ่น (Adaptive)]] และ [[ปฏิรูปโครงสร้างใหม่เมื่อจำเป็น (Transformative)]]"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 13 (S26–S27): สังเคราะห์จาก WHO HSPA Framework for UHC (Papanicolas et al., 2022) และ Blanchet Resilience Framework"
     },
     {
         "id": "oecd-2024-hspa",
-        "title": "กรอบการประเมินสมรรถนะระบบสุขภาพฉบับปรับปรุงใหม่ของ OECD (Renewed People-Centred HSPA Framework, 2024)",
-        "fwImg": "hs2/hs2_nb_oecd_2024_hspa.jpg",
-        "overallSummaryHtml": "กรอบการประเมินสมรรถนะระบบสุขภาพฉบับปรับปรุงใหม่ของ <strong>OECD (2024)</strong> ยกระดับให้ <strong>การยึดประชาชนเป็นศูนย์กลาง (People-Centredness)</strong> และสุขภาวะประชากรเป็นยอดพีระมิดร่วมกัน โดยมีแกนสมรรถนะบริการ 2 เสาหลักคือ <strong>การเข้าถึงและการคุ้มครองทางการเงิน</strong> คู่กับ <strong>คุณภาพบริการครบวงจร</strong> บนรากฐานทรัพยากรและการอภิบาลที่ต้องคำนึงถึงประสิทธิภาพ ความยั่งยืนทางการคลัง สิ่งแวดล้อมสีเขียว และความยืดหยุ่นต่อวิกฤต",
-        "anchorHtml": "<strong>OECD Renewed HSPA (2024):</strong> ยึด <code>People-Centredness</code> + วัดผลด้วย <code>PROMs / PREMs</code> + ความยั่งยืนสิ่งแวดล้อม (<code>Green HS</code>)",
-        "keyPoints": [
-            {
-                "lead": "ยกระดับประสบการณ์และผลลัพธ์ในมุมมองผู้ป่วยขึ้นสู่เป้าหมายสูงสุด (PROMs & PREMs):",
-                "body": "ไม่วัดเพียงอัตราตายทางคลินิก แต่วัดผลลัพธ์ที่ผู้ป่วยรายงานเอง (Patient-Reported Outcome Measures: PROMs) และประสบการณ์การรับบริการร่วมตัดสินใจ (PREMs) ควบคู่กับความเสมอภาค"
-            },
-            {
-                "lead": "เสาหลักสมรรถนะคู่ขนาน — การเข้าถึงและคุณภาพการดูแลแบบบูรณาการ (Access × Integrated Quality):",
-                "body": "เชื่อมความสามารถในการเข้าถึงบริการที่ทันเวลาและไม่ล้มละลายทางการเงิน เข้ากับคุณภาพทั้งด้านประสิทธิผล ความปลอดภัย การเคารพความต้องการผู้ป่วย และการประสานบริการไร้รอยต่อ (Care Integration)"
-            },
-            {
-                "lead": "มิติใหม่ของฐานทรัพยากรยุคศตวรรษที่ 21 (Digital · Workforce Well-being · Environmental Sustainability):",
-                "body": "ให้ความสำคัญกับสุขภาพดิจิทัล สุขภาวะของกำลังคนด้านสุขภาพ ความยั่งยืนทางการคลังในสังคมสูงวัย และการลดรอยเท้าคาร์บอนของระบบบริการสุขภาพภายใต้บริบทประชากร เศรษฐกิจ และสิ่งแวดล้อม"
-            }
-        ],
-        "notes": "สังเคราะห์จากเอกสาร OECD (2024) Rethinking Health System Performance Assessment: A Renewed Framework",
         "section": "stage2",
         "sectionLabel": "Stage 2 · 6BB, CAS & Global Frameworks",
         "actClass": "is-act-2",
         "actLabel": "STAGE 2 · OECD (2024) RENEWED PEOPLE-CENTRED HSPA",
         "timeA": "08.47 – 08.47 น.",
-        "timeB": "08.47 – 08.48 น."
+        "timeB": "08.47 – 08.48 น.",
+        "title": "กรอบการประเมินสมรรถนะระบบสุขภาพฉบับปรับปรุงใหม่ของ OECD (Renewed People-Centred HSPA, 2024)",
+        "fwImg": "hs2/hs2_nb_oecd_2024_hspa.jpg",
+        "overallSummaryHtml": "กรอบประเมินระบบสุขภาพฉบับใหม่ของ <strong>OECD (2024)</strong> ยกให้ <strong>การยึดประชาชนเป็นศูนย์กลาง (People-Centredness)</strong> และสุขภาวะประชากรเป็นเป้าหมายสูงสุดร่วมกัน ขับเคลื่อนด้วย 2 เสาหลักคือ <strong>การเข้าถึงโดยไม่ล้มละลายทางการเงิน</strong> และ <strong>คุณภาพบริการแบบไร้รอยต่อ</strong> บนฐานทรัพยากรยุคใหม่ที่คำนึงถึงความยั่งยืนทางการคลัง สุขภาวะบุคลากร และสิ่งแวดล้อม",
+        "anchorHtml": "<strong>OECD Renewed HSPA (2024):</strong> ยึด <code>People-Centredness</code> + วัดผลด้วย <code>PROMs / PREMs</code> + ระบบสุขภาพที่เป็นมิตรต่อสิ่งแวดล้อม",
+        "keyPoints": [
+            {
+                "lead": "วัดความสำเร็จจากมุมมองและคุณภาพชีวิตจริงของผู้ป่วย (PROMs & PREMs):",
+                "body": "ไม่วัดเพียงอัตราการรอดชีวิตทางคลินิก แต่วัด [[ผลลัพธ์ด้านการใช้งานและคุณภาพชีวิตที่ผู้ป่วยรายงานเอง (PROMs)]] ควบคู่กับ [[ประสบการณ์การมีส่วนร่วมตัดสินใจในการรักษา (PREMs)]]"
+            },
+            {
+                "lead": "สองเสาหลักสมรรถนะบริการที่ต้องเดินคู่กัน (Access × Integrated Quality):",
+                "body": "ประชาชนต้อง [[เข้าถึงบริการได้ทันเวลาโดยไม่มีอุปสรรคทางการเงิน]] และได้รับบริการที่มีคุณภาพปลอดภัย เคารพผู้ป่วย และ [[เชื่อมโยงข้ามหน่วยบริการอย่างไร้รอยต่อ]]"
+            },
+            {
+                "lead": "โจทย์ความยั่งยืนของฐานทรัพยากรในศตวรรษที่ 21 (Future-Ready Foundations):",
+                "body": "ลงทุนด้าน [[ระบบสุขภาพดิจิทัล]] การดูแล [[สุขภาวะของบุคลากรทางการแพทย์]] ความยั่งยืนทางการคลังในสังคมสูงวัย และ [[การลดผลกระทบต่อสิ่งแวดล้อมและคาร์บอน]] ของสถานพยาบาล"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 14 (S28–S29): สังเคราะห์จาก OECD (2024) Rethinking Health System Performance Assessment: A Renewed Framework"
     },
     {
         "id": "kruk-hqss-2018",
@@ -1058,53 +1080,25 @@
         "actLabel": "STAGE 2 · KRUK ET AL. (2018) HIGH-QUALITY HEALTH SYSTEM",
         "timeA": "08.48 – 08.48 น.",
         "timeB": "08.48 – 08.49 น.",
-        "title": "ยุค ค.ศ. 2018 · กรอบแนวคิดระบบสุขภาพคุณภาพสูง (High-Quality Health System Framework — Kruk et al.)",
+        "title": "ยุค ค.ศ. 2018 · กรอบแนวคิดระบบสุขภาพคุณภาพสูง (High-Quality Health System — Kruk et al.)",
         "fwImg": "hs2/hs2_nb_kruk_hqss_2018.jpg",
-        "overallSummaryHtml": "คณะกรรมาธิการ Lancet Global Health (Kruk et al., 2018) ชี้ชัดว่าการขยายการเข้าถึงบริการและมีโครงสร้างพื้นฐานครบตาม 6 Building Blocks เพียงอย่างเดียวยังไม่เพียงพอ หากปราศจากคุณภาพ ระบบสุขภาพคุณภาพสูงที่ทำ <strong>เพื่อประชาชน (For people)</strong> ต้องเปลี่ยนจุดเน้นจากการนับรากฐานทรัพยากรไปสู่ <strong>กระบวนการบริบาลที่มีสมรรถนะและประสบการณ์ที่ดี</strong> เพื่อสร้างผลกระทบด้านสุขภาพ ความเชื่อมั่น และประโยชน์ทางเศรษฐกิจภายใต้กลไกการเรียนรู้พัฒนาต่อเนื่อง",
-        "anchorHtml": "<strong>จุดเปลี่ยนกระบวนทัศน์คุณภาพ:</strong> ย้ายจุดเน้นจาก <code>Foundations (Inputs)</code> สู่ <code>Processes of Care</code> &amp; <code>Quality Impacts</code> บนฐานการเรียนรู้",
+        "overallSummaryHtml": "คณะกรรมาธิการ Lancet Global Health (Kruk et al., 2018) ชี้ชัดว่า <strong>การเข้าถึงบริการเพียงอย่างเดียวโดยขาดคุณภาพไม่อาจลดอัตราตายได้จริง</strong> ระบบสุขภาพคุณภาพสูงจึงต้องเปลี่ยนจุดเน้นจากการนับทรัพยากรพื้นฐาน ไปสู่การวัด <strong>คุณภาพของกระบวนการดูแลรักษาและประสบการณ์ของผู้รับบริการ</strong> เพื่อสร้างสุขภาพที่ดี ความเชื่อมั่นของประชาชน และความคุ้มค่าทางเศรษฐกิจ",
+        "anchorHtml": "<strong>จุดเปลี่ยนกระบวนทัศน์คุณภาพ:</strong> ขยับจากการนับ <code>Foundations (ปัจจัยตั้งต้น)</code> สู่การวัด <code>Processes of Care</code> &amp; <code>Quality Impacts</code>",
         "keyPoints": [
             {
-                "lead": "รากฐาน 5 ด้านเป็นเพียงเงื่อนไขเริ่มต้น ไม่ใช่หลักประกันคุณภาพ (Foundations):",
-                "body": "ได้แก่ ประชากรและความคาดหวัง (Population) การอภิบาลและภาคส่วนนอกสุขภาพ (Governance) แพลตฟอร์มการจัดบริการ (Platforms) กำลังคน (Workforce) และเครื่องมือ-ยา-ข้อมูล (Tools)"
+                "lead": "การมีตึก คน และยาครบ เป็นเพียงจุดเริ่มต้น ไม่ใช่หลักประกันคุณภาพ (Foundations):",
+                "body": "ฐานทรัพยากรทั้ง 5 ด้าน (ประชากร การอภิบาล รูปแบบหน่วยบริการ กำลังคน และเครื่องมือ/ข้อมูล) เป็นเงื่อนไขจำเป็นเบื้องต้น แต่ [[ยังไม่ได้รับประกันว่าผู้ป่วยจะได้รับการรักษาที่ถูกต้องปลอดภัย]]"
             },
             {
-                "lead": "หัวใจสำคัญอยู่ที่กระบวนการดูแล 2 มิติ (Processes of Care):",
-                "body": "ต้องมีทั้งการดูแลและระบบที่มีสมรรถนะตามหลักฐานวิชาการ (Competent care and systems — วินิจฉัยแม่น รักษาทัน เชื่อมต่อไม่ขาดตอน) ควบคู่กับประสบการณ์ที่ดีของผู้รับบริการที่เคารพศักดิ์ศรี (Positive user experience)"
+                "lead": "หัวใจสำคัญอยู่ที่คุณภาพกระบวนการดูแล 2 มิติ (Processes of Care):",
+                "body": "ต้องมีทั้ง [[การวินิจฉัยและรักษาที่แม่นยำทันเวลา เชื่อมต่อไม่ขาดตอน (Competent Care & Systems)]] คู่กับ [[การปฏิบัติต่อผู้ป่วยด้วยความเคารพและสื่อสารชัดเจน (Positive User Experience)]]"
             },
             {
-                "lead": "ผลกระทบด้านคุณภาพ 3 ประการและวงจรการเรียนรู้ (Quality Impacts & Learning Loop):",
-                "body": "สร้างสุขภาพที่ดีขึ้น ความเชื่อมั่นต่อระบบ (Confidence in system) และผลประโยชน์ทางเศรษฐกิจ โดยมีกลไก Learning and improvement ป้อนกลับบนหลักความเป็นธรรม ยืดหยุ่นฟื้นตัวไว และมีประสิทธิภาพ (Equitable · Resilient · Efficient)"
+                "lead": "ผลลัพธ์ของระบบคุณภาพสูงและวงจรการเรียนรู้พัฒนาต่อเนื่อง (Quality Impacts):",
+                "body": "ก่อให้เกิดสุขภาพที่ดีขึ้น [[ความเชื่อมั่นของประชาชนต่อระบบบริการ]] และผลประโยชน์ทางเศรษฐกิจ บนหลักความเป็นธรรม ความยืดหยุ่น และการใช้ทรัพยากรอย่างคุ้มค่า"
             }
         ],
-        "notes": "สไลด์คู่ที่ 13 (S26–S27): ภาพ Kruk et al. (2018) ฉบับสมบูรณ์ตามต้นฉบับ Lancet Global Health Commission ที่อาจารย์ใช้ในสไลด์ P49"
-    },
-    {
-        "id": "quintuple-aim",
-        "section": "stage2",
-        "sectionLabel": "Stage 2 · 6BB, CAS & Global Frameworks",
-        "actClass": "is-act-3",
-        "actLabel": "STAGE 2 · EVOLUTION TO QUINTUPLE AIM (2008–2022)",
-        "timeA": "08.49 – 08.49 น.",
-        "timeB": "08.49 – 08.50 น.",
-        "title": "วิวัฒนาการเข็มทิศเป้าหมายระบบบริการสุขภาพ: จาก Triple Aim สู่ Quadruple Aim และ Quintuple Aim",
-        "fwImg": "hs2/hd_concise_fig02.jpg",
-        "overallSummaryHtml": "เป้าหมายของระบบบริการสุขภาพยุคใหม่ขยายขอบเขตความรับผิดชอบจาก <strong>Triple Aim (2008)</strong> ที่มุ่งยกระดับสุขภาพประชากร ประสบการณ์ผู้ป่วย และควบคุมต้นทุนต่อหัว สู่การเพิ่ม <strong>ความสุขภาวะของบุคลากร (Quadruple Aim, 2014)</strong> และบรรจุ <strong>ความเป็นธรรมทางสุขภาพ (Health Equity — Quintuple Aim, 2022)</strong> เพื่อให้มั่นใจว่าการพัฒนาคุณภาพจะไม่เกิดบนภาวะหมดไฟของคนทำงานหรือทิ้งกลุ่มเปราะบางไว้ข้างหลัง",
-        "anchorHtml": "<strong>เข็มทิศ 5 เป้าหมายร่วม (Spec 2):</strong> <code>Population Health</code> + <code>Patient Experience</code> + <code>Per-Capita Cost</code> + <code>Workforce Well-Being</code> + <code>Health Equity</code>",
-        "keyPoints": [
-            {
-                "lead": "2008 · Triple Aim (IHI — Berwick et al.):",
-                "body": "วางสมดุล 3 เป้าหมายพื้นฐาน ได้แก่ การยกระดับผลลัพธ์สุขภาพของประชากร (Population Health) การพัฒนาประสบการณ์การรับบริการของผู้ป่วย (Patient Experience) และการบริหารต้นทุนต่อหัวให้คุ้มค่า (Lowering Per-Capita Cost)"
-            },
-            {
-                "lead": "2014 · Quadruple Aim (+ Workforce Well-Being — Bodenheimer & Sinsky):",
-                "body": "ชี้ว่าหากบุคลากรทางการแพทย์เผชิญภาวะหมดไฟและภาระงานล้นเกิน ระบบย่อมไม่อาจส่งมอบการดูแลที่ปลอดภัยและเห็นอกเห็นใจได้อย่างยั่งยืน"
-            },
-            {
-                "lead": "2022 · Quintuple Aim (+ Health Equity — Nundy et al.):",
-                "body": "ยกระดับ 'ความเป็นธรรมทางสุขภาพ' ขึ้นเป็นเป้าหมายหลักที่ขาดไม่ได้ เพราะค่าเฉลี่ยคุณภาพที่ดีขึ้นอาจซ่อนความเหลื่อมล้ำที่กว้างขึ้นในกลุ่มเปราะบาง"
-            }
-        ],
-        "notes": "สไลด์คู่ที่ 14 (S28–S29): ไล่วิวัฒนาการ 2008 → 2014 → 2022 สอดคล้องกับสไลด์ P48 & P50 ของอาจารย์ณัฐวุฒิ"
+        "notes": "สไลด์คู่ที่ 15 (S30–S31): กรอบ Kruk et al. (2018) Lancet Global Health Commission ย้ำว่าการขยายความครอบคลุมต้องมาพร้อมคุณภาพเสมอ"
     },
     {
         "id": "value-based-healthcare",
@@ -1114,25 +1108,25 @@
         "actLabel": "STAGE 2 · VALUE-BASED HEALTHCARE & GOVERNANCE ALIGNMENT",
         "timeA": "08.50 – 08.51 น.",
         "timeB": "08.51 – 08.51 น.",
-        "title": "การจัดบริการสุขภาพแบบเน้นคุณค่า (Value-Based Healthcare): สมการคุณค่าและกลไกอภิบาลสอดประสานเชิงระบบ",
+        "title": "การจัดบริการสุขภาพแบบเน้นคุณค่า (Value-Based Healthcare): สมการคุณค่าและกลไกอภิบาลเชิงระบบ",
         "fwImg": "hs2/hs2_nb_vbhc_alignment.jpg",
-        "overallSummaryHtml": "แนวคิดการจัดบริการสุขภาพแบบเน้นคุณค่า (Porter &amp; Teisberg) นิยาม 'คุณค่า' จากอัตราส่วนของผลลัพธ์ทางคลินิกและประสบการณ์ที่มีความหมายต่อผู้ป่วย หารด้วยต้นทุนทางตรงและทางอ้อมตลอดทั้งวงจรการดูแล การบรรลุ <code>Quintuple Aim</code> จึงไม่อาจทำแบบแยกส่วนตามแผนก แต่ต้องอาศัยกลไกอภิบาลที่เชื่อมร้อยการปรับรูปแบบบริการ การวัดผลลัพธ์ระดับระบบ และการออกแบบแรงจูงใจการจ่ายเงินให้เป็นเอกภาพ",
-        "anchorHtml": "<strong>หัวใจ VBHC:</strong> <code>Value = (Patient-Relevant Outcomes + Experience) / Full-Cycle Total Cost</code> ขับเคลื่อนด้วย <code>Redesign · Measure · Pay</code>",
+        "overallSummaryHtml": "การจัดบริการสุขภาพแบบเน้นคุณค่า (Porter &amp; Teisberg) วัดความสำเร็จจาก <strong>ผลลัพธ์ทางสุขภาพและประสบการณ์ที่มีความหมายต่อผู้ป่วย เทียบกับต้นทุนรวมตลอดทั้งวงจรการรักษา</strong> การบรรลุ <code>Quintuple Aim</code> จึงไม่สามารถทำแยกตามแผนก แต่ต้องใช้อภิบาลระบบเชื่อม <strong>การจัดทีมดูแลครบวงจร การวัดผลลัพธ์ร่วม และการจ่ายเงินที่จูงใจคุณภาพ</strong> เข้าด้วยกัน",
+        "anchorHtml": "<strong>หัวใจ VBHC:</strong> <code>Value = (ผลลัพธ์ที่ผู้ป่วยให้ความสำคัญ + ประสบการณ์) / ต้นทุนรวมตลอดวงจร</code> ขับเคลื่อนด้วย <code>Redesign · Measure · Pay</code>",
         "keyPoints": [
             {
-                "lead": "การลดต้นทุนไม่ใช่เป้าหมายตั้งต้น แต่เป็นผลพลอยได้ของระบบที่มีคุณภาพ (Optimize Value, Not Blind Cost-Cutting):",
-                "body": "การตัดงบทางตรงที่ทำให้คุณภาพการรักษาลดลง เกิดภาวะแทรกซ้อนกลับมานอนโรงพยาบาลซ้ำ หรือผลักต้นทุนทางอ้อมให้ครอบครัว ถือเป็นการทำลายคุณค่า (Value Destruction)"
+                "lead": "‘ความคุ้มค่า’ ไม่ใช่การหั่นงบระยะสั้นแบบเหมารวม (Value vs. Blind Cost-Cutting):",
+                "body": "การตัดงบที่ทำให้คุณภาพการรักษาลดลง จนผู้ป่วยเกิดภาวะแทรกซ้อน [[ต้องกลับมานอนโรงพยาบาลซ้ำ หรือผลักภาระค่าใช้จ่ายให้ครอบครัว]] จะทำให้ต้นทุนรวมสูงขึ้นและบั่นทอนคุณค่าของระบบ"
             },
             {
-                "lead": "วัดผลลัพธ์ที่ผู้ป่วยให้ความสำคัญตลอดทั้งวงจรการดูแล (Full-Cycle & PROMs/PREMs):",
-                "body": "ก้าวข้ามตัวชี้วัดเชิงปริมาณกิจกรรมรายแผนก (Volume/Checklist) ไปวัดผลลัพธ์ 3 ขั้น คือ การรอดชีวิต กระบวนการฟื้นคืนสู่ชีวิตประจำวัน (ADL/PROMs) และความยั่งยืนของสุขภาพไม่เกิดโรคแทรกซ้อนซ้ำ"
+                "lead": "วัดผลลัพธ์ที่ผู้ป่วยให้ความสำคัญตลอดทั้งวงจรโรค (Full-Cycle Outcomes):",
+                "body": "เปลี่ยนจากการนับปริมาณกิจกรรมรายแผนก มาวัดผลลัพธ์ครบ 3 มิติ คือ [[อัตราการรอดชีวิต]] [[การฟื้นตัวกลับไปใช้ชีวิตประจำวันได้จริง (ADL/PROMs)]] และ [[การไม่เกิดภาวะแทรกซ้อนซ้ำระยะยาว]]"
             },
             {
-                "lead": "กลไกอภิบาลเชื่อมร้อย 3 คานงัดเชิงยุทธศาสตร์ (Governance-Driven Alignment):",
-                "body": "(1) Redesign จัดทีมบูรณาการดูแลผู้ป่วยครบวงจร (IPUs) (2) Measure วัดคุณค่าระดับระบบ และ (3) Pay ปรับวิธีจ่ายเงินแบบเหมาจ่ายครบวงจรหรืออิงคุณค่าแทนการจ่ายตามปริมาณ"
+                "lead": "กลไกอภิบาลเชื่อม 3 คานงัดให้ไปในทิศทางเดียวกัน (Governance Alignment):",
+                "body": "(1) [[Redesign]] จัดทีมสหวิชาชีพดูแลครบวงจรตามกลุ่มโรค (2) [[Measure]] วัดผลลัพธ์และต้นทุนตลอดเส้นทางการรักษา และ (3) [[Pay]] ปรับการจ่ายเงินให้หนุนคุณภาพและความต่อเนื่องแทนการจ่ายตามปริมาณ"
             }
         ],
-        "notes": "สไลด์คู่ที่ 15 (S30–S31): สังเคราะห์เนื้อหา Value-Based Healthcare (P51–P61 ของอาจารย์ณัฐวุฒิ) เชื่อมสมการคุณค่าเข้ากับการวัด PROMs/PREMs และ Bundled Payment"
+        "notes": "สไลด์คู่ที่ 17 (S34–S35): เชื่อมสมการ Value-Based Healthcare เข้ากับการวัด PROMs/PREMs และการออกแบบระบบจ่ายเงิน"
     },
     {
         "id": "che-and-eqesarr",
@@ -1144,135 +1138,135 @@
         "timeB": "08.52 – 08.53 น.",
         "title": "การคุ้มครองความเสี่ยงทางการเงินของครัวเรือน (CHE ≥ 40%) และคุณลักษณะพึงประสงค์ 6 ประการ (EQESaRR)",
         "fwImg": "hs2/hd_che_eqesarr.jpg",
-        "overallSummaryHtml": "การประเมินความคุ้มค่าของระบบสุขภาพต้องแยก 'ต้นทุนงบประมาณของโรงพยาบาล' ออกจาก 'ภาระรายจ่ายควักกระเป๋าของครัวเรือน (<code>OOP</code>)' อย่างเด็ดขาด เพื่อป้องกันไม่ให้การประหยัดงบของสถานพยาบาลผลักประชาชนเข้าสู่ภาวะรายจ่ายสุขภาพวิกฤต (<code>CHE ≥ 40%</code>) ควบคู่กับการสร้างสมดุลคุณลักษณะพึงประสงค์ของระบบบริการสุขภาพทั้ง 6 ประการ (<code>EQESaRR</code>)",
-        "anchorHtml": "<strong>ตอบ LO 2 &amp; เชื่อมคาบ HS3:</strong> แยกแยะกับดัก <code>Cost-Shifting</code> &rarr; <code>CHE &ge; 40%</code> และถ่วงดุลสมรรถนะ <code>EQESaRR</code>",
+        "overallSummaryHtml": "การประเมินความคุ้มค่าในมุมมองระบบสุขภาพต้องแยก <strong>‘งบประมาณของโรงพยาบาล’</strong> ออกจาก <strong>‘รายจ่ายควักกระเป๋าของครัวเรือน (<code>OOP</code>)’</strong> อย่างชัดเจน เพื่อไม่ให้การประหยัดงบของสถานพยาบาลผลักประชาชนเข้าสู่ภาวะรายจ่ายสุขภาพวิกฤต (<code>CHE ≥ 40%</code>) พร้อมทั้งรักษาสมดุลคุณลักษณะพึงประสงค์ของระบบบริการทั้ง 6 ประการ (<code>EQESaRR</code>)",
+        "anchorHtml": "<strong>ตอบ LO 2 &amp; เชื่อมคาบ HS3:</strong> ระวังกับดัก <code>ผลักภาระต้นทุนสู่ประชาชน</code> &rarr; <code>CHE &ge; 40%</code> และถ่วงดุลเกณฑ์ <code>EQESaRR</code>",
         "keyPoints": [
             {
-                "lead": "กับดักการผลักภาระต้นทุนสู่ครัวเรือน (Hospital Cost-Shifting vs. Financial Risk Protection):",
-                "body": "หากโรงพยาบาลตัดรายการยาจำเป็นหรือนัดตรวจถี่เกินจำเป็นจนผู้ป่วยต้องควักเงินซื้อยาและเสียค่าเดินทางขาดรายได้ แม้ต้นทุนโรงพยาบาลจะดูลดลง แต่ความเสี่ยงเกิดรายจ่ายวิกฤต (CHE ≥ 40% ของความสามารถในการจ่ายหลังหักค่าอาหาร) ของครัวเรือนจะพุ่งสูงขึ้น"
+                "lead": "ระวังกับดัก ‘โรงพยาบาลประหยัดงบ แต่ครัวเรือนล้มละลาย’ (Cost-Shifting Trap):",
+                "body": "การตัดรายการยาจำเป็นหรือนัดมาโรงพยาบาลถี่เกินความจำเป็น ทำให้ผู้ป่วยต้องเสียค่ายา ค่าเดินทาง และขาดรายได้ จนเสี่ยงเกิด [[รายจ่ายสุขภาพวิกฤต (CHE ≥ 40% ของความสามารถในการจ่ายหลังหักค่าอาหาร)]]"
             },
             {
-                "lead": "คุณลักษณะพึงประสงค์ 6 ประการของระบบบริการสุขภาพ (EQESaRR):",
-                "body": "ได้แก่ ความเป็นธรรม (Equity) คุณภาพ (Quality) ประสิทธิภาพ (Efficiency) ความรับผิดชอบต่อสังคม (Social Accountability) ความสอดคล้องตรงปัญหาตามบริบท (Relevancy) และความยืดหยุ่นฟื้นตัวไวต่อวิกฤต (Resilience)"
+                "lead": "เกณฑ์ตัดสินระบบบริการสุขภาพที่พึงประสงค์ 6 มิติ (EQESaRR):",
+                "body": "ประกอบด้วย [[ความเป็นธรรม (Equity)]] [[คุณภาพ (Quality)]] [[ประสิทธิภาพ (Efficiency)]] [[ความรับผิดชอบต่อสังคม (Social Accountability)]] [[ความสอดคล้องกับปัญหาและความต้องการของพื้นที่ (Relevance)]] และ [[ความยืดหยุ่นต่อวิกฤต (Resilience)]]"
             },
             {
-                "lead": "การบริหารความตึงเครียดระหว่างคุณลักษณะ (Performance Trade-Offs):",
-                "body": "การมุ่งเพิ่ม Efficiency เพียงด้านเดียวโดยรวมศูนย์บริการอาจบั่นทอน Equity และ Relevancy ของชุมชนห่างไกล จึงต้องใช้ธรรมาภิบาลถ่วงดุลอย่างรอบด้าน (ต่อยอดเชิงลึกในคาบ HS3)"
+                "lead": "บทบาทผู้บริหารคือการถ่วงดุลเป้าหมายที่ขัดแย้งกัน (Managing Trade-Offs):",
+                "body": "การมุ่งเน้น [[ประสิทธิภาพ (Efficiency)]] เพียงด้านเดียวด้วยการยุบรวมบริการไว้ในเมือง อาจทำลาย [[ความเป็นธรรม (Equity)]] ของคนในพื้นที่ห่างไกล จึงต้องชั่งน้ำหนักอย่างรอบด้าน (เรียนเจาะลึกในคาบ HS3)"
             }
         ],
-        "notes": "สไลด์คู่ที่ 16 (S32–S33): เชื่อมโจทย์ Quiz ข้อ 3 เรื่องโรงพยาบาลตัดรายการยาให้คนไข้ไปซื้อเอง เข้ากับ CHE ≥ 40% และปูสะพาน EQESaRR ไปสู่คาบ HS3"
+        "notes": "สไลด์คู่ที่ 18 (S36–S37): เชื่อมโจทย์ Quiz ข้อ 3 เรื่องการผลักภาระค่ายาสู่ครัวเรือน (CHE ≥ 40%) และปูสะพานเข้าสู่คาบ HS3 (EQESaRR)"
     },
     {
         "id": "bb-1-2-gov-workforce",
-        "title": "เจาะลึกรายองค์ประกอบ (Blocks 1 & 2): ภาวะผู้นำและการอภิบาลระบบ (Governance) และกำลังคนด้านสุขภาพ (Health Workforce)",
-        "fwImg": "hs2/hs2_nb_bb_1_2_gov_workforce.jpg",
-        "overallSummaryHtml": "การเจาะลึกรายองค์ประกอบของ <code>WHO Six Building Blocks</code> เริ่มต้นจาก 2 กลไกผู้กำหนดทิศทางและผู้ลงมือปฏิบัติ ได้แก่ <strong>องค์ประกอบที่ 1 ภาวะผู้นำและการอภิบาล</strong> ซึ่งวางนโยบาย กฎหมาย มาตรฐานวิชาชีพ และกลไกความรับผิดชอบต่อสังคม และ <strong>องค์ประกอบที่ 2 กำลังคนด้านสุขภาพ</strong> ซึ่งต้องบริหารครบวงจรตั้งแต่การผลิต การกระจายตัวสู่ชนบท สัดส่วนสหวิชาชีพ (<code>Skill-mix</code>) แรงจูงใจ และการป้องกันภาวะหมดไฟ",
-        "anchorHtml": "<strong>Stage 3 · เจาะลึกรายบล็อก (1–2):</strong> <code>Governance</code> (เข็มทิศกติกา) &times; <code>Health Workforce</code> (จำนวน · การกระจาย · Skill-Mix · ขวัญกำลังใจ)",
-        "keyPoints": [
-            {
-                "lead": "Block 1 — ภาวะผู้นำและการอภิบาลระบบสุขภาพ (Leadership & Governance / Stewardship):",
-                "body": "กำหนดทิศทางยุทธศาสตร์ชาติ กฎหมายคุ้มครองผู้บริโภคและมาตรฐานสถานพยาบาล การกระจายอำนาจ การมีส่วนร่วมของภาคประชาสังคม (เช่น สมัชชาสุขภาพ) และความโปร่งใสตรวจสอบได้"
-            },
-            {
-                "lead": "Block 2 — กำลังคนด้านสุขภาพ (Health Workforce: Available · Competent · Responsive):",
-                "body": "ไม่ใช่เพียงการเพิ่มจำนวนแพทย์หรือพยาบาลรวมทั้งประเทศ แต่ต้องแก้ความเหลื่อมล้ำของการกระจายตัวระหว่างเมืองกับชนบท และออกแบบสัดส่วนทักษะสหวิชาชีพและผู้ดูแลในชุมชน (Skill-mix & Task-sharing) ให้เหมาะกับภาระโรค"
-            },
-            {
-                "lead": "การธำรงรักษาบุคลากรและสุขภาวะคนทำงาน (Retention & Workforce Well-being):",
-                "body": "ภาระงานล้นเกิน ค่าตอบแทนไม่สอดคล้อง และความไม่ปลอดภัยในการทำงานนำไปสู่การลาออกและสมองไหลออกจากภาครัฐ ซึ่งย้อนกลับไปบั่นทอนคุณภาพและความปลอดภัยของผู้ป่วยโดยตรง"
-            }
-        ],
-        "notes": "สไลด์เปิด Stage 3 เจาะลึกรายองค์ประกอบที่ 1 และ 2 เชื่อมเข้าสู่โจทย์กำลังคนและธรรมาภิบาลใน Case Discussion ที่ 1",
         "section": "stage3",
         "sectionLabel": "Stage 3 · Each Block → IPCHS & Delivery",
         "actClass": "is-act-3",
         "actLabel": "STAGE 3 · BLOCKS 1 & 2: GOVERNANCE & HEALTH WORKFORCE",
         "timeA": "08.53 – 08.53 น.",
-        "timeB": "08.53 – 08.54 น."
+        "timeB": "08.53 – 08.54 น.",
+        "title": "เจาะลึกรายองค์ประกอบ (Blocks 1 & 2): ภาวะผู้นำและการอภิบาลระบบ (Governance) และกำลังคนด้านสุขภาพ (Workforce)",
+        "fwImg": "hs2/hs2_nb_bb_1_2_gov_workforce.jpg",
+        "overallSummaryHtml": "การเจาะลึก <code>WHO Six Building Blocks</code> เริ่มจาก 2 กลไกหลักด้านกติกาและคนทำงาน ได้แก่ <strong>องค์ประกอบที่ 1 ภาวะผู้นำและการอภิบาล</strong> ซึ่งกำหนดทิศทางนโยบาย กฎหมาย และความโปร่งใสรับผิดชอบ และ <strong>องค์ประกอบที่ 2 กำลังคนด้านสุขภาพ</strong> ซึ่งต้องบริหารครบวงจรตั้งแต่การผลิต การกระจายตัวสู่ชนบท สัดส่วนทีมสหวิชาชีพ (<code>Skill-Mix</code>) ไปจนถึงการรักษาคนให้อยู่ในระบบ",
+        "anchorHtml": "<strong>Stage 3 · เจาะลึกบล็อก 1–2:</strong> <code>Governance</code> (เข็มทิศและกติกา) &times; <code>Health Workforce</code> (จำนวน · การกระจายตัว · Skill-Mix · ขวัญกำลังใจ)",
+        "keyPoints": [
+            {
+                "lead": "Block 1 — ภาวะผู้นำและการอภิบาลระบบสุขภาพ (Leadership & Governance):",
+                "body": "วางยุทธศาสตร์ชาติ กฎหมายคุ้มครองผู้รับบริการ มาตรฐานสถานพยาบาล การกระจายอำนาจสู่ท้องถิ่น [[การมีส่วนร่วมของประชาชน (เช่น สมัชชาสุขภาพ)]] และกลไกตรวจสอบความโปร่งใส"
+            },
+            {
+                "lead": "Block 2 — กำลังคนด้านสุขภาพต้องพอดีทั้งจำนวน การกระจาย และทักษะ (Health Workforce):",
+                "body": "ไม่ดูแค่จำนวนแพทย์หรือพยาบาลรวมทั้งประเทศ แต่ต้องแก้ [[การกระจุกตัวในเมืองใหญ่]] และจัดสัดส่วน [[ทีมสหวิชาชีพและผู้ดูแลในชุมชน (Skill-Mix & Task-Sharing)]] ให้สอดคล้องกับปัญหาสุขภาพในพื้นที่"
+            },
+            {
+                "lead": "การรักษาคนทำงานให้อยู่ในระบบอย่างมีคุณภาพ (Retention & Well-Being):",
+                "body": "ภาระงานหนักเกินกำลัง ค่าตอบแทนไม่สอดคล้อง และสภาพแวดล้อมที่ไม่ปลอดภัย นำไปสู่ [[ปัญหาการลาออกและสมองไหลจากภาครัฐ]] ซึ่งกระทบต่อความปลอดภัยของผู้ป่วยโดยตรง"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 19 (S38–S39): เปิด Stage 3 เจาะลึกบล็อกที่ 1 และ 2 เชื่อมโจทย์กำลังคนและธรรมาภิบาลใน Case Discussion ที่ 1"
     },
     {
         "id": "bb-3-4-5-fin-med-his",
-        "title": "เจาะลึกรายองค์ประกอบ (Blocks 3, 4 & 5): การคลังสุขภาพ [HS6] · ยาและเทคโนโลยีสุขภาพ (HTA) · ระบบสารสนเทศสุขภาพ (HIS/HIE)",
-        "fwImg": "hs2/hs2_nb_bb_3_4_5_fin_med_his.jpg",
-        "overallSummaryHtml": "กลไกหนุนเสริมด้านเงิน ของ และข้อมูลต้องทำงานสอดประสานกันอย่างแยกไม่ออก ได้แก่ <strong>องค์ประกอบที่ 3 การคลังสุขภาพ (เรียนเจาะลึกใน HS6)</strong> ที่รวมความเสี่ยงและจัดซื้อบริการเชิงยุทธศาสตร์ <strong>องค์ประกอบที่ 4 ยา วัคซีน และเทคโนโลยีทางการแพทย์</strong> ที่คัดเลือกด้วยบัญชียาหลักและการประเมินความคุ้มค่า (<code>HTA</code>) พร้อมระบบห่วงโซ่อุปทานที่แม่นยำ และ <strong>องค์ประกอบที่ 5 ระบบสารสนเทศสุขภาพ</strong> ที่เชื่อมโยงข้อมูลการรักษาระหว่างหน่วยบริการและเฝ้าระวังโรค",
-        "anchorHtml": "<strong>Stage 3 · เจาะลึกรายบล็อก (3–5):</strong> <code>Financing [HS6]</code> &middot; <code>Essential Meds &amp; HTA</code> &middot; <code>Interoperable HIS/HIE</code>",
-        "keyPoints": [
-            {
-                "lead": "Block 3 — การคลังสุขภาพ 3 หน้าที่ย่อย (Health Financing — เชื่อมสู่คาบ HS6):",
-                "body": "ประกอบด้วยการระดมทุน (Revenue Collection เช่น ภาษีหรือเงินสมทบ) การรวมกองทุนกระจายความเสี่ยง (Risk Pooling) และการจัดซื้อบริการเชิงยุทธศาสตร์ (Strategic Purchasing) เพื่อคุ้มครองไม่ให้ครัวเรือนล้มละลายยามเจ็บป่วย"
-            },
-            {
-                "lead": "Block 4 — ยา วัคซีน และเทคโนโลยีสุขภาพ (Medical Products, Vaccines & Technologies):",
-                "body": "ครอบคลุมการประกันคุณภาพความปลอดภัย การใช้บัญชียาหลักแห่งชาติและการประเมินเทคโนโลยีด้านสุขภาพ (HTA) เพื่อความคุ้มค่า การบริหารคลังยาและห่วงโซ่ความเย็นไม่ให้ขาดคราว (Stockout) และการใช้ยาอย่างสมเหตุผล (RDU)"
-            },
-            {
-                "lead": "Block 5 — ระบบสารสนเทศสุขภาพและการแลกเปลี่ยนข้อมูลข้ามระดับ (Health Information Systems & HIE):",
-                "body": "แปลงเวชระเบียน ทะเบียนโรคเรื้อรัง และข้อมูลระบาดวิทยาให้เชื่อมโยงกันได้ระหว่างโรงพยาบาลและหน่วยปฐมภูมิ (Interoperability) เพื่อการดูแลต่อเนื่องและการตัดสินใจเชิงนโยบายบนฐานข้อมูลจริง"
-            }
-        ],
-        "notes": "เจาะลึกองค์ประกอบที่ 3, 4 และ 5 พร้อมปักหมุดเชื่อม HS6 (Health Insurance & Financing) และโจทย์ยาขาดคราว/ข้อมูลแยกส่วนใน Case 1",
         "section": "stage3",
         "sectionLabel": "Stage 3 · Each Block → IPCHS & Delivery",
         "actClass": "is-act-3",
         "actLabel": "STAGE 3 · BLOCKS 3, 4 & 5: FINANCING [HS6] · MEDS/HTA · HIS",
         "timeA": "08.54 – 08.54 น.",
-        "timeB": "08.54 – 08.55 น."
+        "timeB": "08.54 – 08.55 น.",
+        "title": "เจาะลึกรายองค์ประกอบ (Blocks 3, 4 & 5): วงจรการคลังเพื่อความยั่งยืน (Kutzin Loop · HS6) · ยา/HTA · สารสนเทศ (HIS)",
+        "fwImg": "hs2/hs2_nb_bb_3_4_5_fin_med_his.jpg",
+        "overallSummaryHtml": "กลไกด้านเงิน ของ และข้อมูลต้องเชื่อมโยงกันอย่างเป็นระบบ โดยเฉพาะ <strong>องค์ประกอบที่ 3 การคลังสุขภาพ (กรอบ Kutzin · เรียนเจาะลึกใน HS6)</strong> ที่ไม่ได้เดินเป็นเส้นตรงทางเดียว แต่เป็น <strong>วงจรป้อนกลับเพื่อความยั่งยืน (Feedback Loop for Sustainability)</strong> ตั้งแต่การระดมทุน การรวมความเสี่ยง และการจัดซื้อบริการเชิงยุทธศาสตร์ไปสู่การจัดบริการให้ประชาชน ซึ่งย้อนกลับมาสร้างสุขภาพ เศรษฐกิจ และความเชื่อมั่นที่หล่อเลี้ยงฐานกองทุนระยะยาว",
+        "anchorHtml": "<strong>Stage 3 · เจาะลึกบล็อก 3–5:</strong> <code>Kutzin Financing Loop [HS6]</code> &middot; <code>Essential Meds &amp; HTA</code> &middot; <code>ระบบข้อมูลเชื่อมโยง (HIS/HIE)</code>",
+        "keyPoints": [
+            {
+                "lead": "Block 3 — วงจรการคลังสุขภาพเพื่อความยั่งยืน (Kutzin Sustainability Loop — เชื่อมคาบ HS6):",
+                "body": "ภายใต้การกำกับของรัฐ ประชาชนจ่ายภาษี/เงินสมทบเข้าสู่ [[(1) การระดมทุน]] ➔ [[(2) การรวมกองทุนเฉลี่ยความเสี่ยง]] (บัตรทอง/ประกันสังคม/ข้าราชการ) ➔ [[(3) การจัดซื้อบริการเชิงยุทธศาสตร์]] ➔ ส่งมอบบริการสุขภาพโดยควบคุมส่วนร่วมจ่ายไม่ให้เกิด [[รายจ่ายวิกฤต (Zero CHE)]] เมื่อประชาชนแข็งแรงและเศรษฐกิจเดินหน้าได้ จึงเกิด [[วงจรป้อนกลับที่สร้างฐานรายได้และความยั่งยืนให้กองทุน]]"
+            },
+            {
+                "lead": "Block 4 — ยา วัคซีน และเทคโนโลยีทางการแพทย์ (Medical Products & HTA):",
+                "body": "ใช้ [[การประเมินความคุ้มค่าทางเทคโนโลยีสุขภาพ (HTA)]] จัดทำบัญชียาหลักแห่งชาติ ควบคู่กับการบริหารคลังเวชภัณฑ์และห่วงโซ่ความเย็น [[ไม่ให้ยาขาดสต็อก (Stockout)]] และส่งเสริมการใช้ยาอย่างสมเหตุผล (RDU)"
+            },
+            {
+                "lead": "Block 5 — ระบบสารสนเทศสุขภาพที่แลกเปลี่ยนข้อมูลกันได้จริง (Interoperable HIS & HIE):",
+                "body": "เชื่อมโยงเวชระเบียนและทะเบียนโรคเรื้อรังระหว่างโรงพยาบาลกับหน่วยปฐมภูมิ เพื่อให้เกิด [[การดูแลต่อเนื่องไร้รอยต่อ]] และช่วยให้ผู้บริหารตัดสินใจจัดสรรทรัพยากรจากข้อมูลจริง"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 20 (S40–S41): เจาะลึกบล็อก 3, 4 และ 5 พร้อมเชื่อมโยงคาบ HS6 และกรณีศึกษาระบบคลังยา–ข้อมูลใน Case 1"
     },
     {
         "id": "bb-6-service-delivery-bridge",
-        "title": "เจาะลึกองค์ประกอบที่ 6: การจัดบริการสุขภาพ (Service Delivery) ที่เชื่อมโยงสองทาง (↔) กับทั้ง 5 บล็อก สู่การจัดระบบบริการ 4 มิติ",
-        "fwImg": "hs2/hs2_nb_bb_6_service_delivery.jpg",
-        "overallSummaryHtml": "<strong>การจัดบริการสุขภาพ (Block 6: Service Delivery)</strong> ไม่ได้เป็นปลายทางที่รอรับปัจจัยนำเข้าทางเดียว แต่มี <strong>ปฏิสัมพันธ์สองทิศทางและเชื่อมโยงซึ่งกันและกัน (Bidirectional &amp; Mutually Interconnected ↔)</strong> กับทั้งการอภิบาล การคลัง กำลังคน ยา/เทคโนโลยี และสารสนเทศตลอดเวลา เพื่อจัดบริการที่เข้าถึงได้ ปลอดภัย และต่อเนื่อง โดยสามารถจำแนกโครงสร้างการจัดบริการสุขภาพออกเป็น 4 มิติหลักเพื่อก้าวเข้าสู่ครึ่งหลังของบทเรียน",
-        "anchorHtml": "<strong>จุดเชื่อมต่อสำคัญของบทเรียน:</strong> <code>5 Interconnected Blocks &harr; Block 6 Service Delivery</code> &rarr; จำแนกโครงสร้างบริการ <code>4 มิติ</code>",
-        "keyPoints": [
-            {
-                "lead": "ปฏิสัมพันธ์สองทิศทางระหว่างการจัดบริการกับอีก 5 องค์ประกอบ (Two-Way Dynamic Interdependence ↔):",
-                "body": "หน้างานบริการต้องพึ่งพากำลังคน งบประมาณ ยา และข้อมูลที่พร้อม ขณะเดียวกันข้อมูลภาระงาน ผลลัพธ์ทางคลินิก และคอขวดจากจุดจัดบริการก็จะส่งสัญญาณย้อนกลับไปปรับการอภิบาล การจัดสรรงบ การผลิตคน และการจัดซื้อยา"
-            },
-            {
-                "lead": "คุณลักษณะของการจัดบริการสุขภาพที่ดี (Effective, Safe, Accessible & Continuity of Care):",
-                "body": "ส่งมอบบริการทั้งระดับบุคคลและประชากรที่ได้มาตรฐานวิชาชีพ ลดอันตรายที่ไม่พึงประสงค์ เข้าถึงได้โดยไม่มีอุปสรรคทางภูมิศาสตร์หรือการเงิน และประสานต่อเนื่องข้ามระดับบริการ"
-            },
-            {
-                "lead": "กรอบจำแนกการจัดระบบบริการสุขภาพ 4 มิติหลัก (4 Service Organization Dimensions):",
-                "body": "จำแนกตาม (#1) ความเป็นเจ้าของรัฐ–เอกชนและแผน SAP 2568 (#2) หน้าที่บริการตลอดช่วงชีวิต 5 ประเภท (#3) ระดับความซับซ้อนของทรัพยากร 4 ระดับ และ (#4) รูปแบบการบริบาลตามความต้องการของประชากรทั้ง 7 รูปแบบ (Models of Care)"
-            }
-        ],
-        "notes": "สไลด์สะพานเชื่อมจาก Six Building Blocks เข้าสู่การจัดระบบบริการสุขภาพ 4 มิติ (แสดงลูกศรสองหัว ↔ ครบทุกทิศทางตามที่อาจารย์ตรวจทาน)",
         "section": "stage3",
         "sectionLabel": "Stage 3 · Each Block → IPCHS & Delivery",
         "actClass": "is-act-3",
         "actLabel": "STAGE 3 · BLOCK 6: SERVICE DELIVERY (↔ 5 BLOCKS) & 4 DIMENSIONS",
         "timeA": "08.55 – 08.55 น.",
-        "timeB": "08.55 – 08.56 น."
+        "timeB": "08.55 – 08.56 น.",
+        "title": "เจาะลึกองค์ประกอบที่ 6: การจัดบริการสุขภาพ (Service Delivery) ที่เชื่อมสองทาง (↔) กับทั้ง 5 บล็อก สู่การจัดระบบ 4 มิติ",
+        "fwImg": "hs2/hs2_nb_bb_6_service_delivery.jpg",
+        "overallSummaryHtml": "<strong>การจัดบริการสุขภาพ (Block 6: Service Delivery)</strong> ไม่ใช่ปลายทางที่รอรับทรัพยากรทางเดียว แต่ <strong>เชื่อมโยงและส่งสัญญาณย้อนกลับสองทิศทาง (↔)</strong> กับทั้งการอภิบาล การคลัง กำลังคน ยา/เทคโนโลยี และสารสนเทศตลอดเวลา เพื่อส่งมอบบริการที่ปลอดภัย เข้าถึงง่าย และต่อเนื่อง โดยจำแนกโครงสร้างการจัดระบบบริการออกเป็น <strong>4 มิติหลัก</strong> เพื่อเข้าสู่ครึ่งหลังของบทเรียน",
+        "anchorHtml": "<strong>จุดเชื่อมต่อสำคัญของบทเรียน:</strong> <code>5 บล็อกหนุนเสริม &harr; Block 6 การจัดบริการ</code> &rarr; จำแนกการจัดระบบบริการ <code>4 มิติ</code>",
+        "keyPoints": [
+            {
+                "lead": "ความเชื่อมโยงสองทิศทางระหว่างหน้างานบริการกับ 5 บล็อกต้นน้ำ (Two-Way Link ↔):",
+                "body": "จุดบริการต้องพึ่งพาคน งบ ยา และข้อมูลที่พร้อม ขณะเดียวกัน [[ข้อมูลภาระงานและปัญหาคอขวดจากหน้างาน]] ก็ต้องส่งกลับไปปรับนโยบาย งบประมาณ การกระจายคน และการจัดซื้อยาให้ตรงจุด"
+            },
+            {
+                "lead": "เกณฑ์ของการจัดบริการสุขภาพที่ดี (Effective · Safe · Accessible · Continuous):",
+                "body": "ดูแลครอบคลุมทั้งระดับบุคคลและประชากรอย่างได้มาตรฐาน ปลอดภัย [[ไม่มีอุปสรรคด้านระยะทางหรือค่าใช้จ่าย]] และประสานส่งต่อข้ามระดับบริการอย่างไม่ขาดตอน"
+            },
+            {
+                "lead": "กรอบจำแนกการจัดระบบบริการสุขภาพ 4 มิติหลัก (4 Dimensions of Service Delivery):",
+                "body": "จำแนกตาม (#1) [[ความเป็นเจ้าของรัฐ–เอกชนและรหัส SAP 2568]] (#2) [[หน้าที่บริการตลอดช่วงชีวิต 5 ด้าน]] (#3) [[ระดับความซับซ้อนของทรัพยากร 4 ระดับ]] และ (#4) [[รูปแบบการดูแลสุขภาพทั้ง 7 รูปแบบ (Models of Care)]]"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 21 (S42–S43): สะพานเชื่อมจาก Six Building Blocks เข้าสู่การจัดระบบบริการสุขภาพ 4 มิติ"
     },
     {
         "id": "complex-6bb-paired-ipchs",
-        "title": "สะพานเชื่อมแนวคิด: จาก \"Health Systems = Complex Systems\" (6 Building Blocks) ประกบคู่สู่บริการที่ยึดคน–ครอบครัว–ชุมชนเป็นศูนย์กลาง (WHO IPCHS, 2016)",
-        "fwImg": "hs2/hs2_nb_complex_6bb_ipchs.jpg",
-        "overallSummaryHtml": "การวางแผนภาพ <strong>องค์ประกอบระบบซับซ้อนทั้ง 6 ด้านที่มีประชาชน (<code>PEOPLE</code>) เป็นแกนกลางและวงล้อการอภิบาลขับเคลื่อน (WHO, 2007/2009)</strong> ประกบคู่กับกรอบ <strong>บริการสุขภาพบูรณาการที่ยึดประชาชนเป็นศูนย์กลาง (<code>WHO IPCHS, 2016</code>)</strong> เผยให้เห็นวิวัฒนาการสำคัญของการจัดบริการยุคใหม่ ที่เปลี่ยนจากระบบซึ่งยึดสถานพยาบาลและโรคเป็นตัวตั้ง มาเป็นการจัดวาง <strong>บุคคล ครอบครัว และชุมชนไว้ที่ใจกลาง</strong> โดยมีระบบสุขภาพและภาคส่วนอื่นนอกสาธารณสุขร่วมกันโอบรับ",
-        "anchorHtml": "<strong>ภาพคู่เปรียบเทียบแก่นความคิด:</strong> <code>Panel A: Interconnected 6BB Around PEOPLE</code> &harr; <code>Panel B: WHO IPCHS (Person · Family · Community)</code>",
-        "keyPoints": [
-            {
-                "lead": "ฝั่งซ้าย (Panel A) — ระบบสุขภาพคือระบบซับซ้อนที่มีประชาชนเป็นจุดตัดกลางและมีธรรมาภิบาลขับเคลื่อน:",
-                "body": "กลีบทั้ง 6 ของ Building Blocks ซ้อนทับกันรอบตัวประชาชน (PEOPLE) โดยมีภาวะผู้นำและการอภิบาลเป็นแกนหมุนประสานสารสนเทศ ยา/เทคโนโลยี การคลัง กำลังคน และการจัดบริการเข้าด้วยกัน"
-            },
-            {
-                "lead": "ฝั่งขวา (Panel B) — การจัดวางระบบบริการใหม่รอบตัวบุคคล ครอบครัว และชุมชน (WHO IPCHS, 2016):",
-                "body": "ขยายวงจากใจกลางคือ บุคคล (Person) โอบล้อมด้วยครอบครัวและชุมชน อยู่ในวงการจัดบริการสุขภาพ (รูปแบบการดูแล การจัดองค์กรผู้ให้บริการ และการพัฒนาคุณภาพต่อเนื่อง) ที่ประสานแนบแน่นกับภาคส่วนอื่น เช่น การศึกษา สวัสดิการสังคม ที่อยู่อาศัย และสิ่งแวดล้อม"
-            },
-            {
-                "lead": "นัยสำคัญต่อการออกแบบ Models of Care ในครึ่งหลังของคาบ:",
-                "body": "การเลือกรูปแบบการดูแลทั้ง 7 รูปแบบจึงต้องเริ่มจากความต้องการ เป้าหมายชีวิต และบริบทครอบครัว-ชุมชนของผู้ป่วยเป็นศูนย์กลางเสมอ"
-            }
-        ],
-        "notes": "สไลด์ประกบคู่ภาพกลีบดอกไม้ PEOPLE + วงล้อสีชมพู Leadership & Governance คู่กับวงกลมซ้อน WHO IPCHS (2016) ตามคำขอของอาจารย์",
         "section": "stage3",
         "sectionLabel": "Stage 3 · Each Block → IPCHS & Delivery",
         "actClass": "is-act-3",
         "actLabel": "STAGE 3 · COMPLEX 6BB (PEOPLE) PAIRED WITH WHO IPCHS (2016)",
         "timeA": "08.56 – 08.57 น.",
-        "timeB": "08.57 – 08.57 น."
+        "timeB": "08.57 – 08.57 น.",
+        "title": "สะพานเชื่อมแนวคิด: จาก \"Health Systems = Complex Systems\" (6BB) สู่บริการที่ยึดคน–ครอบครัว–ชุมชนเป็นศูนย์กลาง (WHO IPCHS)",
+        "fwImg": "hs2/hs2_nb_complex_6bb_ipchs.jpg",
+        "overallSummaryHtml": "เมื่อวางแผนภาพ <strong>องค์ประกอบระบบซับซ้อนทั้ง 6 ด้านที่มีประชาชน (<code>PEOPLE</code>) อยู่ตรงกลางและขับเคลื่อนด้วยวงล้อการอภิบาล</strong> ประกบคู่กับกรอบ <strong>บริการสุขภาพบูรณาการที่ยึดประชาชนเป็นศูนย์กลาง (<code>WHO IPCHS, 2016</code>)</strong> จะเห็นจุดเปลี่ยนสำคัญของระบบสุขภาพยุคใหม่ ที่ย้ายจุดตั้งต้นจากการยึดโรงพยาบาลหรือตัวโรค มาเป็นการวาง <strong>บุคคล ครอบครัว และชุมชนไว้ที่ใจกลาง</strong> โดยมีระบบสุขภาพและภาคส่วนอื่นร่วมกันหนุนเสริม",
+        "anchorHtml": "<strong>ภาพคู่เปรียบเทียบแก่นความคิด:</strong> <code>Panel A: 6BB เชื่อมโยงรอบตัวประชาชน</code> &harr; <code>Panel B: WHO IPCHS (บุคคล · ครอบครัว · ชุมชน)</code>",
+        "keyPoints": [
+            {
+                "lead": "ภาพซ้าย (Panel A) — ทั้ง 6 บล็อกต้องประสานกันรอบตัวประชาชนโดยมีธรรมาภิบาลกำกับ:",
+                "body": "กลีบทั้ง 6 ของ Building Blocks ซ้อนทับกันรอบ [[ประชาชน (PEOPLE)]] โดยมี [[ภาวะผู้นำและการอภิบาล]] เป็นวงล้อเชื่อมข้อมูล ยา การคลัง กำลังคน และการจัดบริการให้ทำงานสอดรับกัน"
+            },
+            {
+                "lead": "ภาพขวา (Panel B) — ขยายวงการดูแลรอบตัวบุคคล ครอบครัว และชุมชน (WHO IPCHS, 2016):",
+                "body": "วาง [[ตัวบุคคล ครอบครัว และชุมชน]] ไว้ตรงกลาง โอบล้อมด้วยระบบจัดบริการสุขภาพที่ทำงานเชื่อมกับ [[ภาคส่วนอื่นในสังคม]] เช่น สวัสดิการท้องถิ่น การศึกษา ที่อยู่อาศัย และสิ่งแวดล้อม"
+            },
+            {
+                "lead": "หลักคิดสำคัญก่อนเข้าสู่ทั้ง 7 รูปแบบการดูแล (Models of Care):",
+                "body": "การเลือกรูปแบบการดูแลไม่ได้ยึดตามชื่อแผนกของโรงพยาบาล แต่ต้องเริ่มจาก [[ความต้องการทางสุขภาพ เป้าหมายชีวิต และความพร้อมของครอบครัว–ชุมชน]] เป็นตัวตั้งเสมอ"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 22 (S44–S45): ประกบคู่ภาพ Complex 6BB รอบ PEOPLE กับกรอบวงกลมซ้อน WHO IPCHS (2016)"
     },
     {
         "id": "who-ipchs-2016",
@@ -1284,23 +1278,23 @@
         "timeB": "08.58 – 08.59 น.",
         "title": "กรอบบริการสุขภาพแบบบูรณาการที่ยึดประชาชนเป็นศูนย์กลาง (WHO Integrated People-Centred Health Services: IPCHS)",
         "fwImg": "hs2/hs2_nb_ipchs_who2016.jpg",
-        "overallSummaryHtml": "กรอบแนวคิด <strong>Integrated People-Centred Health Services (WHO, 2016)</strong> วาง <strong>'ตัวบุคคล (Person)'</strong> ที่แวดล้อมด้วยครอบครัวและชุมชนไว้เป็นแกนกลางสูงสุด โดยชี้ว่าการจัดส่งมอบบริการสุขภาพ (<em>Health Services Delivery</em> — ซึ่งประกอบด้วยรูปแบบการบริบาล การจัดองค์กรผู้ให้บริการ และการพัฒนาคุณภาพต่อเนื่อง) จะเกิดประสิทธิผลสูงสุดเมื่อทำหน้าที่เป็นพื้นที่ทับซ้อนที่เชื่อมร้อยองค์ประกอบระบบสุขภาพอีก 5 ด้านเข้ากับภาคส่วนอื่นๆ ของสังคมภายใต้บริบทจำเพาะของแต่ละพื้นที่",
-        "anchorHtml": "<strong>สะพานเชื่อมจากโครงสร้างระบบสู่ Models of Care:</strong> <code>PERSON</code> &rarr; <code>FAMILIES / COMMUNITIES</code> &rarr; <code>HEALTH SERVICES DELIVERY</code>",
+        "overallSummaryHtml": "กรอบ <strong>WHO IPCHS (2016)</strong> วาง <strong>‘ตัวบุคคล ครอบครัว และชุมชน’</strong> ไว้ที่แกนกลางสูงสุด และชี้ว่าการจัดส่งมอบบริการสุขภาพ (รูปแบบการดูแล การจัดเครือข่ายผู้ให้บริการ และการพัฒนาคุณภาพ) จะเกิดผลดีที่สุดเมื่อทำหน้าที่เชื่อมร้อยองค์ประกอบระบบสุขภาพอีก 5 ด้านเข้ากับภาคส่วนอื่น ๆ ของสังคม ภายใต้บริบทจริงของแต่ละพื้นที่",
+        "anchorHtml": "<strong>สะพานเชื่อมสู่ Models of Care:</strong> <code>บุคคล</code> &rarr; <code>ครอบครัว / ชุมชน</code> &rarr; <code>การจัดระบบและรูปแบบบริการสุขภาพ</code>",
         "keyPoints": [
             {
-                "lead": "ยึดตัวบุคคล ครอบครัว และชุมชนเป็นจุดตั้งต้นของการออกแบบ (Person, Families & Communities Core):",
-                "body": "เปลี่ยนจากการจัดบริการตามความสะดวกของแผนกวิชาชีพหรือโรคเดี่ยวๆ มาเป็นการออกแบบบริการรอบชีวิต เป้าหมาย และบริบทครอบครัวของผู้คนจริง"
+                "lead": "เปลี่ยนจุดตั้งต้นจาก ‘ความสะดวกของแผนก’ สู่ ‘ชีวิตจริงของผู้ป่วย’:",
+                "body": "แทนที่จะแยกผู้ป่วยไปตามคลินิกของโรคเดี่ยว ๆ ระบบต้องออกแบบการดูแลให้สอดคล้องกับ [[วิถีชีวิต เป้าหมาย และบริบทครอบครัวของผู้ป่วยแต่ละคน]]"
             },
             {
-                "lead": "การจัดส่งมอบบริการสุขภาพประกอบด้วย 4 กลไกย่อยสำคัญ (Health Services Delivery Ring):",
-                "body": "ได้แก่ การเลือกรูปแบบการบริบาล (Model of care) การจัดองค์กรเครือข่ายผู้ให้บริการ (Organization of providers) การบริหารจัดการบริการ และการพัฒนาสมรรถนะต่อเนื่อง"
+                "lead": "วงการจัดบริการสุขภาพประกอบด้วย 4 กลไกที่ต้องปรับไปพร้อมกัน (Service Delivery Ring):",
+                "body": "ได้แก่ [[การเลือกรูปแบบการดูแล (Model of Care)]] การจัดเครือข่ายหน่วยบริการ (Organization of Providers) การบริหารจัดการบริการ และการพัฒนาคุณภาพอย่างต่อเนื่อง"
             },
             {
-                "lead": "พื้นที่บรรจบระหว่างระบบสุขภาพกับภาคส่วนอื่นภายใต้บริบทพื้นที่ (Health System ∩ Other Sectors in Context):",
-                "body": "บริการสุขภาพที่ไร้รอยต่อต้องเชื่อมทั้ง 5 Building Blocks (การอภิบาล การคลัง ยา ข้อมูล กำลังคน) เข้ากับภาคการศึกษา สวัสดิการสังคม ที่อยู่อาศัย แรงงาน และสิ่งแวดล้อม ภายใต้บริบทระบาดวิทยาและวัฒนธรรมของสังคมนั้น"
+                "lead": "เชื่อมระบบสุขภาพเข้ากับสวัสดิการและภาคส่วนอื่นในพื้นที่ (Intersectoral Integration):",
+                "body": "ผู้ป่วยโรคเรื้อรัง ผู้สูงอายุ หรือผู้ป่วยติดเตียงจะกลับมาใช้ชีวิตในชุมชนได้ดี ต้องเชื่อม [[ระบบบริการสุขภาพ]] เข้ากับ [[องค์กรปกครองส่วนท้องถิ่น สวัสดิการสังคม ที่อยู่อาศัย และสิ่งแวดล้อม]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 17 (S34–S35): ภาพ WHO IPCHS (2016) ตามที่อาจารย์ระบุให้บรรจุในคาบนี้ ทำหน้าที่เป็นจุดเปลี่ยนผ่านอย่างสมบูรณ์จาก Health System Structure สู่ Organization of Providers และ Models of Care"
+        "notes": "สไลด์คู่ที่ 23 (S46–S47): กรอบ WHO IPCHS (2016) เชื่อมโครงสร้างระบบสุขภาพเข้าสู่การจัดองค์กรหน่วยบริการและ Models of Care"
     },
     {
         "id": "ownership-and-sap2568",
@@ -1312,24 +1306,24 @@
         "timeB": "08.59 – 09.00 น.",
         "title": "การจำแนกหน่วยบริการตามความเป็นเจ้าของ 3 ภาคส่วน และการปรับรหัสศักยภาพโรงพยาบาล สธ. (SAP พ.ศ. 2568)",
         "fwImg": "hs2/hd_ownership_sap2568.jpg",
-        "overallSummaryHtml": "โครงสร้างองค์กรผู้ให้บริการสุขภาพในประเทศไทยจำแนกตาม <strong>ความเป็นเจ้าของและเป้าหมายผลกำไร</strong> ออกเป็น 3 ภาคส่วน (ไม่ใช่จำแนกตามกองทุนผู้จ่ายเงิน) รวมถึงพลวัตการกระจายอำนาจถ่ายโอน รพ.สต. สู่ อบจ. ขณะเดียวกันในฝั่งโรงพยาบาลสังกัดสำนักงานปลัดกระทรวงสาธารณสุขได้ปรับระบบรหัสศักยภาพใหม่เป็น <strong>SAP พ.ศ. 2568 (<code>S+ · S · M+ · A · P</code>)</strong> ซึ่งสลับความหมายของตัวอักษรเดิมจนต้องระมัดระวังในการสื่อสารส่งต่อ",
-        "anchorHtml": "<strong>ข้อควรระวังในการทำงานจริง (Spec 5 · Quiz ข้อ 5):</strong> จำแนกตาม <code>Ownership</code> และระวังรหัสสลับ <code>SAP 2568</code> (<code>S</code> = รพช. · <code>A</code> = รพท. · <code>P</code> = รพศ.)",
+        "overallSummaryHtml": "หน่วยบริการสุขภาพในไทยจำแนกตาม <strong>ความเป็นเจ้าของและเป้าหมายผลกำไร</strong> ออกเป็น 3 ภาคส่วน (ไม่จำแนกตามกองทุนผู้จ่ายเงิน) รวมถึงการถ่ายโอน รพ.สต. ไปสังกัด อบจ. ขณะเดียวกัน โรงพยาบาลในสังกัดสำนักงานปลัดกระทรวงสาธารณสุขได้เปลี่ยนระบบรหัสศักยภาพใหม่เป็น <strong>SAP พ.ศ. 2568 (<code>S+ · S · M+ · A · P</code>)</strong> ซึ่งสลับความหมายจากรหัสเดิมจนต้องระวังในการส่งต่อผู้ป่วย",
+        "anchorHtml": "<strong>ข้อควรระวังในการทำงานจริง (Spec 5 · Quiz ข้อ 5):</strong> แยกตาม <code>ความเป็นเจ้าของ</code> และจำรหัสใหม่ <code>SAP 2568</code> (<code>S</code> = รพช. · <code>A</code> = รพท. · <code>P</code> = รพศ.)",
         "keyPoints": [
             {
-                "lead": "จำแนกองค์กรผู้ให้บริการตามความเป็นเจ้าของ 3 ประเภท (#1 By Ownership of Organizations):",
-                "body": "ได้แก่ (1) ภาครัฐ (สธ., มหาวิทยาลัย, กลาโหม, กทม., และ รพ.สต. สังกัด อบจ. ซึ่งยังคงเป็นหน่วยงานรัฐท้องถิ่น) (2) เอกชนไม่แสวงหากำไร เช่น มูลนิธิ/สภากาชาด และ (3) เอกชนแสวงหากำไร — โดยคลินิกเอกชนที่ขึ้นทะเบียนรับผู้ป่วยบัตรทองยังคงจัดเป็นเอกชนที่มีผู้ซื้อบริการภาครัฐ"
+                "lead": "จำแนกหน่วยบริการตาม ‘ความเป็นเจ้าของ’ ไม่ใช่ ‘กองทุนผู้จ่ายเงิน’ (3 Ownership Types):",
+                "body": "แบ่งเป็น (1) [[ภาครัฐ]] (สธ., มหาวิทยาลัย, กลาโหม, กทม. รวมถึง [[รพ.สต. สังกัด อบจ.]] ซึ่งยังเป็นหน่วยงานรัฐส่วนท้องถิ่น) (2) [[เอกชนไม่แสวงหากำไร]] (มูลนิธิ/สภากาชาด) และ (3) [[เอกชนแสวงหากำไร]] (แม้ขึ้นทะเบียนรับบัตรทองก็ยังนับเป็นเอกชนที่รัฐจัดซื้อบริการ)"
             },
             {
-                "lead": "สัญญาณเตือนการสลับรหัสโรงพยาบาล สธ. ระบบใหม่ SAP พ.ศ. 2568:",
+                "lead": "ระวังสับสน! รหัสศักยภาพโรงพยาบาล สธ. ระบบใหม่ SAP พ.ศ. 2568 สลับตัวอักษรเดิม:",
                 "body": "",
                 "subBullets": [
-                    "<em>รพ.ชุมชนระดับอำเภอ:</em> เปลี่ยนจากรหัสเดิม <code>F1–F3, M2</code> เป็น <strong>S (Standard)</strong> และ <strong>S+</strong> (ตรงข้ามกับ S เดิมที่เคยหมายถึง รพ.ทั่วไป!)",
-                    "<em>รพ.ชุมชนแม่ข่าย/ขนาดใหญ่:</em> ใช้รหัส <strong>M+ (Master+)</strong> ทำหน้าที่รับส่งต่อระดับกลาง",
-                    "<em>รพ.ทั่วไปและ รพ.ศูนย์:</em> ใช้รหัส <strong>A (Advanced = รพ.ทั่วไป)</strong> และ <strong>P (Premier = รพ.ศูนย์ความเชี่ยวชาญขั้นสูง)</strong> (ตรงข้ามกับ P เดิมที่เคยหมายถึงปฐมภูมิ!)"
+                    "<em>S และ S+ (Standard):</em> หมายถึง <strong>โรงพยาบาลชุมชนระดับอำเภอ</strong> (สลับจากรหัส S เดิมที่เคยหมายถึง รพ.ทั่วไป!)",
+                    "<em>M+ (Master+):</em> หมายถึง <strong>โรงพยาบาลชุมชนแม่ข่ายขนาดใหญ่</strong> ที่รับส่งต่อผู้ป่วยในพื้นที่",
+                    "<em>A (Advanced) และ P (Premier):</em> หมายถึง <strong>โรงพยาบาลทั่วไป (A)</strong> และ <strong>โรงพยาบาลศูนย์เชี่ยวชาญขั้นสูง (P)</strong> (สลับจาก P เดิมที่เคยหมายถึงปฐมภูมิ!)"
                 ]
             }
         ],
-        "notes": "สไลด์คู่ที่ 18 (S36–S37): เชื่อมการจำแนก #1 By Ownership จากสไลด์ P32 ของอาจารย์ณัฐวุฒิ เข้ากับการถ่ายโอน รพ.สต. สู่ อบจ. และตารางเทียบ GIS Service Plan เดิม vs SAP พ.ศ. 2568"
+        "notes": "สไลด์คู่ที่ 24 (S48–S49): จำแนกหน่วยบริการตามความเป็นเจ้าของ 3 ประเภท การถ่ายโอน รพ.สต. สู่ อบจ. และรหัส SAP พ.ศ. 2568"
     },
     {
         "id": "lifelong-services-physician-roles",
@@ -1339,25 +1333,25 @@
         "actLabel": "STAGE 3 · #2 BY 5 LIFELONG FUNCTIONS & 3 PHYSICIAN ROLES",
         "timeA": "09.00 – 09.00 น.",
         "timeB": "09.00 – 09.01 น.",
-        "title": "บริการสุขภาพตลอดช่วงชีวิต 5 ประเภท และบทบาทแพทย์ 3 มิติในระบบสุขภาพ",
+        "title": "บริการสุขภาพตลอดช่วงชีวิต 5 ประเภท และบทบาทของแพทย์ 3 มิติในระบบสุขภาพ",
         "fwImg": "hs2/hd_physician_roles.jpg",
-        "overallSummaryHtml": "การจำแนกบริการสุขภาพตามหน้าที่ทางคลินิกครอบคลุมพันธกิจต่อเนื่องตลอดช่วงชีวิต 5 ประเภท ตั้งแต่การสร้างเสริมสุขภาพไปจนถึงการดูแลประคับประคอง ซึ่งเรียกร้องให้แพทย์ก้าวข้ามบทบาทผู้ตรวจรักษาเฉพาะโรคในห้องตรวจ ไปสู่การเป็นผู้ประสานเส้นทางบริการและพลเมืองของระบบสุขภาพที่ร่วมปรับปรุงคุณภาพและความเป็นธรรม",
-        "anchorHtml": "<strong>พันธกิจวิชาชีพแพทย์:</strong> 5 ประเภทบริการสุขภาพตลอดช่วงชีวิต &times; บทบาทแพทย์ 3 ระดับ (ไมโคร–มีโซ–แมโคร)",
+        "overallSummaryHtml": "หากจำแนกบริการสุขภาพตามหน้าที่ทางคลินิก จะครอบคลุมการดูแลต่อเนื่องตลอดช่วงชีวิต 5 ประเภท ตั้งแต่การสร้างเสริมสุขภาพไปจนถึงการดูแลประคับประคอง แพทย์ยุคใหม่จึงไม่อาจทำหน้าที่เพียงตรวจรักษาโรคในห้องตรวจ แต่ต้องเป็นทั้ง <strong>ผู้ดูแลผู้ป่วยแบบองค์รวม ผู้ประสานระบบส่งต่อ และผู้ร่วมพัฒนาระบบบริการให้เป็นธรรม</strong>",
+        "anchorHtml": "<strong>พันธกิจวิชาชีพแพทย์:</strong> บริการสุขภาพ 5 ด้านตลอดช่วงชีวิต &times; บทบาทแพทย์ 3 ระดับ (ระดับผู้ป่วย · หน่วยบริการ · ระบบและชุมชน)",
         "keyPoints": [
             {
-                "lead": "บริการสุขภาพ 5 ประเภทตามหน้าที่ตลอดช่วงชีวิต (By Functions of Services):",
-                "body": "ครอบคลุม (1) การสร้างเสริมสุขภาพ (Health Promotion) (2) การป้องกันโรค 1°–4° (Disease Prevention) (3) การตรวจวินิจฉัยและรักษาโรค (Treatment) (4) การฟื้นฟูสมรรถภาพ (Rehabilitation) และ (5) การดูแลประคับประคอง (Palliative Care)"
+                "lead": "ขอบเขตบริการสุขภาพ 5 ด้านตลอดช่วงชีวิต (#2 By Functions of Services):",
+                "body": "ครอบคลุม [[(1) การสร้างเสริมสุขภาพ]] [[(2) การป้องกันโรค 4 ระดับ (1°–4°)]] [[(3) การตรวจวินิจฉัยและรักษา]] [[(4) การฟื้นฟูสมรรถภาพ]] และ [[(5) การดูแลแบบประคับประคอง]]"
             },
             {
-                "lead": "บทบาทที่ 1 — ผู้ให้การบริบาลทางคลินิกอย่างองค์รวม (Holistic Clinician):",
-                "body": "ดูแลผู้ป่วยเฉพาะรายด้วยมาตรฐานวิชาชีพ ปลอดภัย และเข้าใจบริบทครอบครัว-สังคมโดยไม่ลดทอนผู้ป่วยเหลือเพียงอวัยวะที่บกพร่อง (รวมถึง Quaternary Prevention ป้องกันการตรวจรักษาเกินจำเป็น)"
+                "lead": "บทบาทที่ 1 — ผู้ให้การรักษาดูแลผู้ป่วยแบบองค์รวม (Holistic Clinician):",
+                "body": "รักษาตามมาตรฐานวิชาชีพอย่างปลอดภัย เข้าใจบริบทครอบครัวและสังคมของผู้ป่วย รวมถึงใช้หลัก [[การป้องกันระดับที่ 4 (Quaternary Prevention)]] เพื่อหลีกเลี่ยงการตรวจหรือรักษาที่เกินความจำเป็น"
             },
             {
-                "lead": "บทบาทที่ 2 และ 3 — ผู้ประสานระบบและผู้นำการเปลี่ยนแปลง (System Navigator & Change Agent):",
-                "body": "ช่วยเชื่อมต่อสิทธิ์ การส่งต่อสองทาง และทีมสหวิชาชีพไม่ให้ผู้ป่วยตกหล่น พร้อมใช้ข้อมูลหน้างานสะท้อนและแก้ไขคอขวดเชิงระบบขององค์กรและชุมชน"
+                "lead": "บทบาทที่ 2 และ 3 — ผู้ประสานการดูแลและผู้ร่วมพัฒนาระบบ (Navigator & Change Agent):",
+                "body": "ช่วยประสานสิทธิการรักษา การส่งต่อสองทาง และทีมสหวิชาชีพ [[ไม่ให้ผู้ป่วยตกหล่นระหว่างทาง]] พร้อมนำข้อมูลปัญหาหน้างานไปร่วมปรับปรุงระบบของโรงพยาบาลและชุมชน"
             }
         ],
-        "notes": "สไลด์คู่ที่ 6 (S12–S13): เชื่อมการจำแนกบริการตามหน้าที่ (#2 By Functions of Services) เข้ากับบทบาทแพทย์ 3 มิติ"
+        "notes": "สไลด์คู่ที่ 25 (S50–S51): เชื่อมบริการสุขภาพ 5 ประเภทตลอดช่วงชีวิตเข้ากับบทบาทแพทย์ทั้ง 3 มิติ"
     },
     {
         "id": "levels-of-care-4cs",
@@ -1367,25 +1361,25 @@
         "actLabel": "STAGE 3 · #3 BY 4 RESOURCE LEVELS & PRIMARY CARE HUB",
         "timeA": "09.01 – 09.01 น.",
         "timeB": "09.01 – 09.02 น.",
-        "title": "ระดับทรัพยากรบริการสุขภาพ 4 ระดับ ระบบส่งต่อสองทาง และศูนย์กลางประสานงานบริการปฐมภูมิ",
+        "title": "ระดับทรัพยากรบริการสุขภาพ 4 ระดับ ระบบส่งต่อสองทาง และบริการปฐมภูมิในฐานะศูนย์กลางประสานงาน",
         "fwImg": "hs2-concise-fig05.jpg",
-        "overallSummaryHtml": "การจำแนกบริการตามระดับความซับซ้อนของทรัพยากรแบ่งออกเป็น 4 ระดับบนฐานของการดูแลตนเองในชุมชน ตั้งแต่ระดับปฐมภูมิ ทุติยภูมิ ตติยภูมิ ไปจนถึงจตุตถภูมิขั้นสูง ความเข้มแข็งของเครือข่ายไม่ได้เกิดจากการส่งผู้ป่วยขึ้นสู่ยอดพีระมิดทางเดียว แต่เกิดจาก <strong>ระบบส่งต่อสองทิศทาง (Bidirectional Referral)</strong> ที่มีหน่วยบริการปฐมภูมิทำหน้าที่เป็นศูนย์กลางประสานการดูแล (<code>Coordination Hub</code>) ตามคุณลักษณะหลักของ Starfield และแนวคิด <code>5S–5M–5C</code>",
-        "anchorHtml": "<strong>ตอบ LO 5 (Spec 5):</strong> พีระมิด 4 ระดับบริการ + <code>Up-referral / Down-referral</code> + ปฐมภูมิเป็นศูนย์กลาง (<code>4Cs / 5S–5M–5C</code>)",
+        "overallSummaryHtml": "การแบ่งระดับหน่วยบริการตามความซับซ้อนของทรัพยากรออกเป็น 4 ระดับ (ปฐมภูมิ ทุติยภูมิ ตติยภูมิ และจตุตถภูมิ/ตติยภูมิขั้นสูง) บนฐานการดูแลตนเองในชุมชน จะทำงานได้อย่างมีประสิทธิภาพเมื่อมี <strong>ระบบส่งต่อสองทิศทาง (Bidirectional Referral)</strong> โดยมี <strong>บริการปฐมภูมิเป็นศูนย์กลางประสานการดูแล (Coordination Hub)</strong> ตามหลัก <code>4Cs</code> ของ Starfield",
+        "anchorHtml": "<strong>ตอบ LO 5 (Spec 5):</strong> พีระมิดบริการ 4 ระดับ + <code>ส่งต่อขึ้นและส่งกลับพร้อมข้อมูล</code> + ปฐมภูมิเป็นศูนย์กลาง (<code>4Cs / 5S–5M–5C</code>)",
         "keyPoints": [
             {
-                "lead": "พีระมิดระดับบริการสุขภาพ 4 ระดับบนฐานการพึ่งตนเอง (#3 By Level of Health Resources):",
-                "body": "ฐานล่างสุดคือการดูแลตนเองและครอบครัว เชื่อมสู่ (1) ปฐมภูมิใกล้บ้าน (2) ทุติยภูมิโดยแพทย์เฉพาะทางสาขาหลักและหอผู้ป่วยใน (3) ตติยภูมิซับซ้อนสูง และ (4) จตุตถภูมิ/ซุปราตติยภูมิ เช่น การปลูกถ่ายอวัยวะและโรคหายากซับซ้อน"
+                "lead": "พีระมิดบริการสุขภาพ 4 ระดับบนฐานการดูแลตนเอง (#3 By Resource Complexity):",
+                "body": "ฐานล่างสุดคือการดูแลตนเองและครอบครัว เชื่อมสู่ [[(1) ปฐมภูมิใกล้บ้าน]] [[(2) ทุติยภูมิ]] (แพทย์เฉพาะทางสาขาหลักและผู้ป่วยใน) [[(3) ตติยภูมิซับซ้อนสูง]] และ [[(4) ตติยภูมิขั้นสูง/จตุตถภูมิ]] เช่น ศูนย์ปลูกถ่ายอวัยวะและโรคหายาก"
             },
             {
-                "lead": "ระบบส่งต่อสองทิศทางพร้อมข้อมูลย้อนกลับ (Bidirectional Referral Loop):",
-                "body": "ส่งต่อขึ้น (Up-referral) เมื่อเกินขีดความสามารถ และต้องส่งต่อย้อนกลับพร้อมแผนการดูแลชัดเจน (Down-referral + Discharge summary) เมื่อพ้นระยะวิกฤตเพื่อให้ชุมชนรับช่วงดูแลต่อเนื่องได้ปลอดภัย"
+                "lead": "หัวใจของเครือข่ายคือ ‘ส่งต่อขึ้นเมื่อเกินกำลัง และส่งกลับเมื่ออาการคงที่’ (2-Way Referral):",
+                "body": "ส่งต่อผู้ป่วยขึ้น (Up-referral) เมื่อต้องการเครื่องมือหรือผู้เชี่ยวชาญ และต้อง [[ส่งกลับพื้นที่พร้อมแผนการดูแลชัดเจน (Down-referral)]] เมื่อพ้นระยะวิกฤตเพื่อให้ทีมใกล้บ้านดูแลต่อเนื่อง"
             },
             {
-                "lead": "บริการปฐมภูมิคือหน้าที่เชิงระบบ ไม่ใช่แค่ขนาดตึกเล็ก (Starfield's 4Cs & 5S–5M–5C):",
-                "body": "นิยามด้วยด่านแรกที่เข้าถึงง่าย (First-contact) ความต่อเนื่องระยะยาว (Continuity) ความครอบคลุมองค์รวม (Comprehensiveness) และการประสานงานข้ามระดับ (Coordination)"
+                "lead": "บริการปฐมภูมินิยามด้วย ‘หน้าที่หลัก 4 ประการ’ ไม่ใช่ขนาดอาคาร (Starfield's 4Cs):",
+                "body": "ต้องทำหน้าที่เป็น [[ด่านแรกที่เข้าถึงง่าย (First-contact)]] [[ดูแลต่อเนื่องระยะยาว (Continuity)]] [[ครอบคลุมองค์รวมทั้งกาย–ใจ–สังคม (Comprehensiveness)]] และ [[ประสานการดูแลข้ามระดับ (Coordination)]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 19 (S38–S39): สอดคล้องกับสไลด์ P34–P35 ของอาจารย์ณัฐวุฒิ และ WHO World Health Report 2008 Primary Care as Coordination Hub"
+        "notes": "สไลด์คู่ที่ 26 (S52–S53): พีระมิดบริการสุขภาพ 4 ระดับ ระบบส่งต่อสองทาง และหน้าที่ 4Cs ของบริการปฐมภูมิ (Starfield, 2005; WHO, 2008)"
     },
     {
         "id": "ecology-of-medical-care",
@@ -1395,25 +1389,25 @@
         "actLabel": "STAGE 3 · ECOLOGY OF MEDICAL CARE (1,000 PEOPLE / MONTH)",
         "timeA": "09.02 – 09.03 น.",
         "timeB": "09.03 – 09.03 น.",
-        "title": "นิเวศวิทยาของการบริบาลทางการแพทย์ (Ecology of Medical Care): ความต้องการสุขภาพของประชากร 1,000 คนใน 1 เดือน",
+        "title": "ภาพรวมการใช้บริการสุขภาพจริงของประชากร 1,000 คนใน 1 เดือน (Ecology of Medical Care)",
         "fwImg": "hs2/hd_concise_fig09.jpg",
-        "overallSummaryHtml": "การศึกษาคลาสสิกด้านนิเวศวิทยาการบริบาลทางการแพทย์ (White et al., 1961; Green et al., 2001) แสดงให้เห็นว่าในประชากรทั่วไป 1,000 คนต่อเดือน ผู้ที่มีอาการผิดปกติส่วนใหญ่ดูแลตนเองในชุมชน มีผู้มารับบริการผู้ป่วยนอกมากกว่าผู้ที่ต้องนอนโรงพยาบาลถึงประมาณ <strong>30 เท่า</strong> และมีไม่ถึง 1 คนที่ต้องพึ่งพาโรงพยาบาลโรงเรียนแพทย์ตติยภูมิขั้นสูง สะท้อนว่าด่านหน้าผู้ป่วยนอกและปฐมภูมิคือฐานรากตัวจริงของระบบสุขภาพ",
-        "anchorHtml": "<strong>มุมมองประชากรศาสตร์คลินิก:</strong> สัดส่วนผู้ป่วยนอกต่อผู้ป่วยใน <code>~30 : 1</code> — โรงพยาบาลตติยภูมิเห็นเพียงยอดภูเขาน้ำแข็ง",
+        "overallSummaryHtml": "งานศึกษาคลาสสิกเรื่อง <em>Ecology of Medical Care</em> (White et al., 1961; Green et al., 2001) ชี้ให้เห็นว่า ในประชากรทั่วไป 1,000 คนต่อเดือน ผู้ที่มีอาการเจ็บป่วยส่วนใหญ่ดูแลตนเองหรือรับบริการใกล้บ้าน โดยมีผู้รับบริการผู้ป่วยนอกมากกว่าผู้ป่วยในถึงราว <strong>30 เท่า</strong> และมีไม่ถึง 1 คนที่ต้องนอนรักษาในโรงพยาบาลโรงเรียนแพทย์ ยืนยันว่า <strong>บริการปฐมภูมิและผู้ป่วยนอกคือฐานรากหลักของระบบสุขภาพ</strong>",
+        "anchorHtml": "<strong>มุมมองระดับประชากร:</strong> ผู้ป่วยนอกมากกว่าผู้ป่วยใน <code>~30 : 1</code> — หอผู้ป่วยในโรงเรียนแพทย์เป็นเพียงยอดภูเขาน้ำแข็ง",
         "keyPoints": [
             {
-                "lead": "ภาพลวงตาจากการฝึกในโรงพยาบาลมหาวิทยาลัย (Tertiary Referral Bias):",
-                "body": "ในแต่ละเดือนจากประชากร 1,000 คน มีผู้มีอาการเจ็บป่วยราว 800 คน มารับบริการผู้ป่วยนอกประมาณ 217–327 คน นอนโรงพยาบาลทั่วไปเพียง 8 คน และเข้าถึงโรงพยาบาลโรงเรียนแพทย์เพียง < 1 คน"
+                "lead": "ระวังอคติจากการเห็นเฉพาะเคสหนักในโรงเรียนแพทย์ (Hospital-Centric Bias):",
+                "body": "จากประชากร 1,000 คนในแต่ละเดือน มีผู้มีอาการป่วยราว 800 คน ไปตรวจแบบผู้ป่วยนอก 217 คน [[รับไว้เป็นผู้ป่วยในโรงพยาบาลทั่วไปเพียง 8 คน]] และ [[นอนโรงพยาบาลโรงเรียนแพทย์เพียง 0.7 คน]]"
             },
             {
-                "lead": "การดูแลตนเองและระบบบริการปฐมภูมิรับภาระส่วนใหญ่ของสังคม:",
-                "body": "หากระบบปฐมภูมิและบริการผู้ป่วยนอกอ่อนแอ เพียงร้อยละเล็กน้อยของผู้ป่วยที่ทะลักข้ามระดับจะทำให้ห้องฉุกเฉินและหอผู้ป่วยในของโรงพยาบาลใหญ่แออัดจนล่มสลายทันที"
+                "lead": "ทำไมความเข้มแข็งของหน่วยปฐมภูมิและ OPD จึงชี้ชะตาโรงพยาบาลใหญ่:",
+                "body": "หากประชาชนไม่มั่นใจหน่วยบริการใกล้บ้าน เพียงผู้ป่วยสัดส่วนเล็กน้อยที่ [[ข้ามระดับมารวมตัวกันที่โรงพยาบาลศูนย์]] ก็จะทำให้ห้องฉุกเฉินและหอผู้ป่วยในแออัดเกินขีดความสามารถทันที"
             },
             {
-                "lead": "การออกแบบระบบบริการต้องสอดคล้องกับสัดส่วนความต้องการจริงของประชากร:",
-                "body": "ต้องกระจายทรัพยากร เสริมศักยภาพการดูแลตนเอง (Self-care literacy) และจัดระบบคัดกรองส่งต่อให้แม่นยำตามระดับความรุนแรงของปัญหา"
+                "lead": "จัดสรรทรัพยากรให้สอดคล้องกับความต้องการจริงของประชากรส่วนใหญ่:",
+                "body": "ผู้บริหารต้องลงทุนยกระดับ [[ความรอบรู้ด้านการดูแลตนเอง]] เสริมความพร้อมของยาและการตรวจทางห้องปฏิบัติการในหน่วยปฐมภูมิ และวางระบบคัดกรองส่งต่อที่แม่นยำ"
             }
         ],
-        "notes": "สไลด์คู่ที่ 20 (S40–S41): อธิบายตัวเลขคลาสสิก Green et al. (2001) NEJM เพื่อให้ผู้เรียนเห็นเหตุผลเชิงประจักษ์ว่าทำไม Ambulatory & Primary Care จึงสำคัญยิ่ง"
+        "notes": "สไลด์คู่ที่ 27 (S54–S55): ตัวเลขคลาสสิก Ecology of Medical Care (White 1961; Green 2001) ชี้ให้เห็นความสำคัญของบริการผู้ป่วยนอกและปฐมภูมิ"
     },
     {
         "id": "ambulatory-ods-newnormal",
@@ -1423,25 +1417,25 @@
         "actLabel": "STAGE 3 · AMBULATORY CARE, SELF-CONTAINED ODS & NEW OPD",
         "timeA": "09.03 – 09.04 น.",
         "timeB": "09.04 – 09.04 น.",
-        "title": "การจัดระบบบริการผู้ป่วยนอก (Ambulatory Care), ศัลยกรรมวันเดียวกลับ (ODS) และคลินิกวิถีใหม่ (New Normal OPD)",
+        "title": "การจัดระบบบริการผู้ป่วยนอก (Ambulatory Care), ศัลยกรรมวันเดียวกลับ (ODS) และบริการผู้ป่วยนอกวิถีใหม่",
         "fwImg": "hs2/hd_concise_fig10.jpg",
-        "overallSummaryHtml": "บริการผู้ป่วยนอก (<em>Ambulatory Care</em>) นิยามด้วยรูปแบบการรับบริการที่ไม่ต้องรับไว้ค้างคืนในโรงพยาบาล ซึ่งครอบคลุมกว้างกว่าบริการปฐมภูมิ การพัฒนาระบบผู้ป่วยนอกยุคใหม่มุ่งย้ายหัตถการที่ปลอดภัยออกจากหอผู้ป่วยในสู่ <strong>หน่วยผ่าตัดวันเดียวกลับแบบเบ็ดเสร็จ (Self-Contained ODS)</strong> และกระจายบริการติดตามโรคคงที่ออกสู่เครือข่ายใกล้บ้านและระบบการแพทย์ทางไกลเพื่อลดความแออัดและต้นทุนทางอ้อมของครอบครัว",
-        "anchorHtml": "<strong>แยกคำสำคัญ (Quiz ข้อ 5):</strong> <code>Ambulatory Care</code> (รูปแบบไม่ค้างคืน — รวมคลินิกเฉพาะทาง รพศ.) &ne; <code>Primary Care</code> (หน้าที่ 4Cs) + เกณฑ์คัดกรอง <code>ODS 3 มิติ</code>",
+        "overallSummaryHtml": "บริการผู้ป่วยนอก (<em>Ambulatory Care</em>) หมายถึงบริการทุกชนิดที่ผู้ป่วยมารับแล้วกลับบ้านได้โดยไม่ต้องนอนค้างคืน ซึ่งกว้างกว่าบริการปฐมภูมิ การจัดระบบยุคใหม่มุ่งย้ายหัตถการที่ปลอดภัยมาทำใน <strong>หน่วยผ่าตัดวันเดียวกลับที่แยกพื้นที่เฉพาะ (Self-Contained ODS)</strong> และกระจายการติดตามโรคเรื้อรังอาการคงที่ออกสู่ใกล้บ้านและการแพทย์ทางไกล เพื่อลดความแออัดและลดค่าใช้จ่ายแฝงของครอบครัว",
+        "anchorHtml": "<strong>แยกคำสำคัญ (Quiz ข้อ 5):</strong> <code>Ambulatory Care</code> (ไม่ค้างคืน — รวมคลินิกเฉพาะทาง รพศ.) &ne; <code>Primary Care</code> (หน้าที่ 4Cs) + เกณฑ์คัดกรอง <code>ODS 3 มิติ</code>",
         "keyPoints": [
             {
-                "lead": "แยกแยะ Ambulatory Care ออกจาก Primary Care อย่างแม่นยำ:",
-                "body": "คลินิกเฉพาะทางโรคหัวใจในโรงพยาบาลศูนย์จัดเป็น Ambulatory Care เพราะผู้ป่วยกลับบ้านได้ในวันเดียว แต่ไม่ใช่ Primary Care เพราะไม่ได้ทำหน้าที่ด่านแรกที่ดูแลองค์รวมต่อเนื่อง"
+                "lead": "แยก ‘บริการผู้ป่วยนอก’ ออกจาก ‘บริการปฐมภูมิ’ ให้ชัดเจน:",
+                "body": "คลินิกเฉพาะทางโรคหัวใจในโรงพยาบาลศูนย์ [[จัดเป็น Ambulatory Care]] เพราะผู้ป่วยไม่นอนค้างคืน แต่ [[ไม่ใช่ Primary Care]] เพราะไม่ได้ทำหน้าที่ด่านแรกที่ดูแลองค์รวมต่อเนื่อง"
             },
             {
-                "lead": "รูปแบบหน่วยผ่าตัดวันเดียวกลับแบบเบ็ดเสร็จ (Self-Contained ODS) และเกณฑ์คัดกรอง 3 มิติ:",
-                "body": "แยกพื้นที่ห้องผ่าตัดและพักฟื้นออกจากคิวฉุกเฉินของ IPD เพื่อไม่ให้ถูกเลื่อนผ่าตัด โดยต้องคัดกรองครบ 3 มิติ คือ (1) ชนิดหัตถการความเสี่ยงต่ำ-ปานกลาง (2) สภาวะผู้ป่วยคงที่ (เช่น ASA I–II หรือ III ที่คุมโรคดี) และ (3) ความพร้อมทางสังคม มีผู้ดูแลพากลับและติดต่อฉุกเฉินได้สะดวก"
+                "lead": "หน่วยผ่าตัดวันเดียวกลับแบบแยกสัดส่วนเฉพาะ (Self-Contained ODS) และเกณฑ์ 3 มิติ:",
+                "body": "แยกห้องผ่าตัดและจุดพักฟื้นออกจากผู้ป่วยใน [[เพื่อไม่ให้ถูกเคสฉุกเฉินเบียดเลื่อนคิว]] โดยคัดกรองครบ 3 มิติ คือ (1) โรคประจำตัวคงที่ (2) หัตถการเสี่ยงเสียเลือดต่ำ–คุมปวดด้วยยากินได้ และ (3) [[มีผู้ดูแลที่บ้าน 24 ชม. แรก และเดินทางกลับ รพ. ได้ใน 1 ชม.]]"
             },
             {
-                "lead": "การจัดบริการผู้ป่วยนอกวิถีใหม่ลดความแออัด (Decentralized / New Normal OPD):",
-                "body": "ผสานการเจาะเลือดใกล้บ้าน การแพทย์ทางไกล (Telemedicine) และการรับยาที่ร้านยาเครือข่ายหรือทางไปรษณีย์สำหรับผู้ป่วยอาการคงที่"
+                "lead": "บริการผู้ป่วยนอกวิถีใหม่ช่วยลดความแออัดและต้นทุนครัวเรือน (New Normal OPD):",
+                "body": "ผู้ป่วยโรคเรื้อรังที่อาการคงที่สามารถ [[เจาะเลือดใกล้บ้าน]] พบแพทย์ผ่าน [[ระบบการแพทย์ทางไกล (Telemedicine)]] และรับยาที่ร้านยาชุมชนอบอุ่นหรือทางไปรษณีย์"
             }
         ],
-        "notes": "สไลด์คู่ที่ 21 (S42–S43): ครอบคลุม Berman (2000), Castoro et al. (2007) Self-Contained ODS + 3D Selection Criteria และ DMS New Normal OPD"
+        "notes": "สไลด์คู่ที่ 28 (S56–S57): ครอบคลุมความต่าง Ambulatory vs Primary Care, หน่วย Self-Contained ODS เกณฑ์ 3 มิติ และ New Normal OPD"
     },
     {
         "id": "care-cycle-trajectories-7models",
@@ -1451,25 +1445,25 @@
         "actLabel": "STAGE 4 · CARE CYCLE, TRAJECTORIES & 7 MODELS OF CARE",
         "timeA": "09.04 – 09.05 น.",
         "timeB": "09.05 – 09.06 น.",
-        "title": "ธรรมชาติการดำเนินโรค วงจรการดูแล (Care Cycle) และการจำแนก 7 รูปแบบการบริบาลตามความต้องการของประชากร",
+        "title": "ธรรมชาติการดำเนินโรค วงจรการดูแล (Care Cycle) และการจำแนก 7 รูปแบบการดูแลตามความต้องการของประชากร",
         "fwImg": "hs2/hs2_nb_care_cycle_7models.jpg",
-        "overallSummaryHtml": "การเปลี่ยนผ่านทางระบาดวิทยาจากยุคการเสียชีวิตเฉียบพลัน (<em>Sudden Death</em>) สู่ยุคเส้นทางโรคเรื้อรังที่มีระลอกกำเริบสลับฟื้นตัว (<em>The Hilly Road</em>) และสังคมสูงวัยที่เสื่อมถอยยาวนาน (<em>Delayed Death</em>) ทำให้รูปแบบโรงพยาบาลเฉียบพลันเพียงแบบเดียวไม่อาจตอบโจทย์ประชากรได้อีกต่อไป ระบบสุขภาพจึงต้องจำแนก <strong>รูปแบบการบริบาลออกเป็น 7 รูปแบบ</strong> ทั้งสายผู้ป่วยนอก/ควบคุมโรคเรื้อรังระยะยาวที่ไม่ต้องรอให้ทรุดเฉียบพลัน และสายวิกฤต–ฟื้นฟู–พึ่งพิง–ระยะท้าย",
-        "anchorHtml": "<strong>แกนหลัก Models of Care:</strong> แยกเส้นทาง <code>Episodic Ambulatory vs. (3) Chronic Care</code> ออกจากเส้นทาง <code>(1) Emergency &rarr; (2) Acute &rarr; (4) IMC / (5) LTC / (6) Palliative &rarr; (7) EoLC</code>",
+        "overallSummaryHtml": "เมื่อโครงสร้างประชากรเปลี่ยนจากยุคโรคติดเชื้อที่เสียชีวิตฉับพลัน (<em>Sudden Death</em>) มาสู่ยุคโรคเรื้อรังที่มีอาการกำเริบสลับฟื้นตัว (<em>The Hilly Road</em>) และสังคมสูงวัยที่เสื่อมถอยยาวนาน (<em>Delayed Death</em>) <strong>การตั้งรับรักษาเฉพาะระยะเฉียบพลันในโรงพยาบาลเพียงรูปแบบเดียวจึงไม่ตอบโจทย์อีกต่อไป</strong> ระบบสุขภาพต้องจัดบริการให้ครบทั้ง <strong>7 รูปแบบการดูแล</strong> ครอบคลุมทั้งสายคุมโรคต่อเนื่องในชุมชนและสายวิกฤต–ฟื้นฟู–พึ่งพิง–ระยะท้าย",
+        "anchorHtml": "<strong>แกนหลัก Models of Care:</strong> แยกเส้นทาง <code>ผู้ป่วยนอกทั่วไป vs. (4) Chronic Care</code> ออกจากเส้นทาง <code>(1) Emergency &rarr; (2) Acute &rarr; (3) IMC / (5) LTC / (6) Palliative &rarr; (7) EoLC</code>",
         "keyPoints": [
             {
-                "lead": "ธรรมชาติของโรคและวงจรการดูแลพื้นฐาน (Natural Course & Generic Care Cycle — Verbeek & Lord, 2007):",
-                "body": "เชื่อมร้อยตั้งแต่ระยะเสี่ยงและก่อนมีอาการ (ส่งเสริม-ป้องกันและคัดกรองในระดับประชากร/กลุ่มเสี่ยง) สู่ระยะมีอาการทางคลินิก (วินิจฉัย รักษา จัดการต่อเนื่อง และฟื้นฟูในระดับบุคคล)"
+                "lead": "วงจรการดูแลครบตั้งแต่ก่อนป่วยจนถึงระยะฟื้นฟู (Generic Care Cycle — Verbeek & Lord, 2007):",
+                "body": "เชื่อมตั้งแต่การส่งเสริมสุขภาพและป้องกันโรคในประชากร การคัดกรองกลุ่มเสี่ยง ไปจนถึงการวินิจฉัย รักษา ติดตามควบคุมโรค และฟื้นฟูสมรรถภาพรายบุคคล"
             },
             {
-                "lead": "เส้นทางผู้ป่วยนอกและโรคเรื้อรังไม่จำเป็นต้องเริ่มจากภาวะทรุดเฉียบพลัน (Outpatient vs. Chronic Trajectory):",
-                "body": "ผู้ไม่มีโรคประจำตัวที่มีอาการเจ็บป่วยเล็กน้อยใช้บริการผู้ป่วยนอกแบบครั้งคราว (Episodic Ambulatory Care) แล้วกลับสู่ปกติ ขณะที่ผู้ป่วยโรคไม่ติดต่อเรื้อรัง เช่น เบาหวานหรือความดันโลหิตสูง ต้องเข้าสู่ (3) Chronic Care เชิงรุกต่อเนื่องระยะยาวเพื่อประคองสุขภาพและป้องกันไม่ให้เกิด Acute Drop"
+                "lead": "เส้นทางผู้ป่วยนอกและโรคเรื้อรังไม่ต้องรอให้ทรุดหนักก่อนจึงเริ่มดูแล (Outpatient & Chronic):",
+                "body": "ความเจ็บป่วยเล็กน้อยใช้บริการผู้ป่วยนอกครั้งคราว (Episodic OPD) แล้วหายกลับสู่ปกติ ส่วนผู้ป่วยเบาหวานหรือความดันโลหิตสูงต้องเข้าสู่ [[(4) Chronic Care เชิงรุกต่อเนื่อง]] เพื่อคุมโรคและป้องกันไม่ให้เกิดภาวะวิกฤตเฉียบพลัน"
             },
             {
-                "lead": "เส้นทางภาวะวิกฤต หลังพ้นวิกฤต และระยะท้ายของชีวิต (Acute, Post-Acute & Advanced Trajectories):",
-                "body": "เมื่อเกิดวิกฤตคุกคามชีวิตต้องใช้ (1) Emergency Care และ (2) Acute Care เพื่อกู้ชีพและทำให้โรคสงบ ก่อนส่งต่อสู่สะพานฟื้นฟู (4) IMC (≤ 6 เดือน) หรือการพยุงกิจวัตรระยะยาว (5) LTC และผสาน (6) Palliative Care ตั้งแต่เริ่มมีความทุกข์ทรมานไปจนถึง (7) End-of-Life Care ในช่วง ≤ 12 เดือนสุดท้าย"
+                "lead": "เส้นทางวิกฤต หลังพ้นวิกฤต และระยะท้ายของชีวิต (Acute, Post-Acute & End-of-Life):",
+                "body": "เมื่อเกิดภาวะคุกคามชีวิตใช้ [[(1) Emergency]] และ [[(2) Acute Care]] เพื่อกู้ชีพและทำให้อาการสงบ จากนั้นส่งต่อสู่สะพานฟื้นฟู [[(3) IMC]] (≤ 6 เดือน) หรือ [[(5) LTC]] (ดูแลภาวะพึ่งพิงระยะยาว) พร้อมผสาน [[(6) Palliative]] และ [[(7) EoLC]] (≤ 12 เดือนสุดท้าย)"
             }
         ],
-        "notes": "สไลด์คู่ที่ 22 (S44–S45): สังเคราะห์สไลด์ P02–P07 ของอาจารย์ณัฐวุฒิ พร้อมแยกกราฟ Episodic Ambulatory vs Chronic Care (เช่น เบาหวาน) ออกจากกราฟ Acute Drop ตามคำแนะนำของอาจารย์"
+        "notes": "สไลด์คู่ที่ 29 (S58–S59): ภาพรวมธรรมชาติการดำเนินโรคและเหตุผลเชิงระบบที่ต้องมีครบทั้ง 7 Models of Care"
     },
     {
         "id": "6w-service-design-engine",
@@ -1479,63 +1473,63 @@
         "actLabel": "STAGE 4 · LO 6 · TWO-STEP 6W SERVICE DESIGN ENGINE",
         "timeA": "09.06 – 09.06 น.",
         "timeB": "09.06 – 09.07 น.",
-        "title": "เครื่องยนต์การออกแบบบริการสุขภาพ 2 ขั้นตอนตามกรอบ 6W (Function Drives Structure)",
+        "title": "หลักการออกแบบบริการสุขภาพ 2 ขั้นตอนตามกรอบ 6W (Function Drives Structure)",
         "fwImg": "hs2/hd_6w_engine.jpg",
-        "overallSummaryHtml": "หลักสำคัญของการออกแบบรูปแบบการบริบาลคือ <strong>'เป้าหมายและหน้าที่เป็นตัวกำหนดโครงสร้าง' (Function Drives Structure)</strong> โดยใช้กรอบคำถาม <code>6W</code> แบ่งเป็น 2 ขั้นตอน เริ่มจากการวินิจฉัยสถานะผู้ป่วยและเป้าหมายทางคลินิก (<code>WHO &amp; WHY</code>) เสียก่อน แล้วจึงออกแบบกรอบเวลา กิจกรรมบริการ สหวิชาชีพ และสถานที่รับบริการ (<code>WHEN · WHAT · WHICH · WHERE</code>) ให้สอดรับกันอย่างแม่นยำ",
-        "anchorHtml": "<strong>เครื่องมือวิเคราะห์ Case 2 &amp; Case 3 (Spec 6):</strong> ขั้นที่ 1 <code>WHO &amp; WHY</code> กำหนด ขั้นที่ 2 <code>WHEN · WHAT · WHICH · WHERE</code>",
+        "overallSummaryHtml": "หลักคิดสำคัญของการเลือกรูปแบบการดูแลคือ <strong>‘เป้าหมายการดูแลเป็นตัวกำหนดโครงสร้างบริการ’ (Function Drives Structure)</strong> โดยใช้คำถาม <code>6W</code> แบ่งเป็น 2 ขั้นตอน คือประเมินสภาวะผู้ป่วยและเป้าหมายหลัก (<code>WHO &amp; WHY</code>) ให้ชัดก่อน แล้วจึงออกแบบกรอบเวลา กิจกรรม ทีมผู้ดูแล และสถานที่จัดบริการ (<code>WHEN · WHAT · WHICH · WHERE</code>) ให้สอดคล้องกัน",
+        "anchorHtml": "<strong>เครื่องมือวิเคราะห์ Case 2 &amp; Case 3 (Spec 6):</strong> ขั้นที่ 1 <code>WHO &amp; WHY</code> เป็นตัวกำหนด ขั้นที่ 2 <code>WHEN · WHAT · WHICH · WHERE</code>",
         "keyPoints": [
             {
-                "lead": "ขั้นตอนที่ 1 — ตั้งต้นจากสภาวะผู้ป่วยและเป้าหมายหลักของการดูแล (Step 1: WHO & WHY):",
-                "body": "ถามว่าผู้ป่วยอยู่ในสภาวะความคงที่ทางคลินิกและขีดความสามารถในการพึ่งตนเองระดับใด (WHO) และเป้าหมายสูงสุดในระยะนั้นคือกู้ชีพ ทำให้โรคสงบ ฟื้นฟูสมรรถภาพ คุมโรคเรื้อรัง พยุงกิจวัตร หรือบรรเทาความทุกข์ทรมาน (WHY)"
+                "lead": "ขั้นตอนที่ 1 — ตั้งต้นจากสภาวะผู้ป่วยและเป้าหมายหลักในระยะนั้น (Step 1: WHO & WHY):",
+                "body": "ประเมินว่าผู้ป่วยมีสัญญาณชีพคงที่หรือยัง และช่วยเหลือตนเองได้เพียงใด ([[WHO]]) เพื่อกำหนดเป้าหมายหลัก ([[WHY]]) ว่าต้องการกู้ชีพ ทำให้อาการสงบ ฟื้นฟูสมรรถภาพ คุมโรคเรื้อรัง พยุงกิจวัตร หรือบรรเทาความทุกข์ทรมาน"
             },
             {
-                "lead": "ขั้นตอนที่ 2 — ออกแบบระบบจัดบริการ 4 มิติให้สอดคล้องกัน (Step 2: WHEN · WHAT · WHICH · WHERE):",
-                "body": "กำหนดกรอบเวลาความเร่งด่วนและความถี่ (WHEN) ชุดกิจกรรมและกระบวนการดูแลหลัก (WHAT) องค์ประกอบทีมสหวิชาชีพและผู้ดูแล (WHICH) และสถานที่จัดบริการพร้อมทิศทางส่งต่อ (WHERE)"
+                "lead": "ขั้นตอนที่ 2 — ออกแบบระบบรองรับทั้ง 4 ด้านให้สอดรับกัน (Step 2: WHEN · WHAT · WHICH · WHERE):",
+                "body": "กำหนดความเร่งด่วนและกรอบเวลา ([[WHEN]]) กิจกรรมการรักษาดูแล ([[WHAT]]) บทบาททีมสหวิชาชีพและครอบครัว ([[WHICH]]) ตลอดจนสถานที่รับบริการและทิศทางส่งต่อ ([[WHERE]])"
             },
             {
-                "lead": "ผู้ป่วยหนึ่งคนต้องเปลี่ยนผ่านหลายรูปแบบการดูแลตามจังหวะโรค (Dynamic Longitudinal Journey):",
-                "body": "เช่น ผู้ป่วยโรคหลอดเลือดสมองตีบเฉียบพลันต้องเคลื่อนจาก Emergency (นาทีทอง) ➔ Acute Stroke Unit (วัน-สัปดาห์) ➔ IMC ฟื้นฟูเข้มข้น (≤ 6 เดือน) ➔ Chronic Care คุมปัจจัยเสี่ยงที่ปฐมภูมิระยะยาว"
+                "lead": "ผู้ป่วยหนึ่งคนเคลื่อนผ่านหลายรูปแบบการดูแลตามระยะของโรค (Dynamic Patient Journey):",
+                "body": "เช่น ผู้ป่วยโรคหลอดเลือดสมองตีบต้องเปลี่ยนผ่านจาก [[Emergency]] (นาทีทอง) ➔ [[Acute Stroke Unit]] (วัน–สัปดาห์) ➔ [[IMC ฟื้นฟูเข้มข้น]] (≤ 6 เดือน) ➔ [[Chronic Care]] คุมปัจจัยเสี่ยงที่หน่วยปฐมภูมิระยะยาว"
             }
         ],
-        "notes": "สไลด์คู่ที่ 23 (S46–S47): กรอบ 6W เป็นแกนวิเคราะห์หลักที่นักศึกษาต้องนำไปใช้เปรียบเทียบรูปแบบการดูแลในใบงาน Case Discussion ที่ 2 และ 3"
+        "notes": "สไลด์คู่ที่ 30 (S60–S61): กรอบ 6W เป็นเครื่องมือหลักสำหรับวิเคราะห์กรณีศึกษาที่ 2 และ 3 ในห้องย่อย"
     },
     {
         "vdoTrigger": true,
         "id": "hs2-vdo-01-emergency",
-        "title": "กรณีศึกษาจากภาพเคลื่อนไหวก่อนเข้า Model (1) Emergency Care: นาทีวิกฤตจากจุดเกิดเหตุหกล้ม ➔ ER & ICU",
+        "title": "กรณีศึกษาจากภาพเคลื่อนไหวก่อนเข้า Model (1) Emergency Care: จุดเกิดเหตุ ➔ EMS 1669 ➔ ER รพช. ส่งต่อด่วน",
         "vdoPoster": "hs2/vdo_01_emergency.jpg",
         "clips": [
             {
                 "ytId": "PLLubuaAJgQ",
                 "start": 2,
                 "end": 28,
-                "tabLabel": "คลิป A: รามาฯ ICU กู้ชีพวิกฤต (00:02–00:28 · 26s)",
-                "caption": "โฆษณา มูลนิธิรามาธิบดี — นาทีวิกฤตคุกคามชีวิตในห้องฉุกเฉินและหอผู้ป่วยวิกฤต (ตัดเฉพาะ 26 วินาทีสำคัญ)"
+                "tabLabel": "คลิป A: รามาฯ ICU กู้ชีพ (00:02–00:28)",
+                "caption": "โฆษณามูลนิธิรามาธิบดี — นาทีวิกฤตคุกคามชีวิตในห้องฉุกเฉินและหอผู้ป่วยวิกฤต (หยุดอัตโนมัติที่ 00:28)"
             },
             {
                 "ytId": "Lufoqu8CCRQ",
                 "start": 15,
-                "end": 62,
-                "tabLabel": "คลิป B: รพ.แพร่ ล้มสะโพกหัก & EMS 1669 (00:15–01:02 · 47s)",
-                "caption": "รพ.แพร่ Fast Track Hip Fracture — จังหวะผู้สูงอายุหกล้มสะโพกหักที่บ้าน ทีมกู้ชีพดามสะโพก ณ จุดเกิดเหตุและนำส่ง ER"
+                "end": 183,
+                "tabLabel": "คลิป B: หกล้ม ➔ EMS ➔ ER รพช. ส่งต่อ (00:15–03:03)",
+                "caption": "รพ.สูงเม่น–รพ.แพร่ — หกล้มสะโพกหัก ➔ EMS ดามสะโพก ➔ ER รพ.สูงเม่น เอกซเรย์ ระงับปวด และส่งต่อ Fast Track (หยุดอัตโนมัติที่ 03:03)"
             }
         ],
         "prompts": [
             {
-                "lead": "WHO & WHEN (สภาวะคุกคามชีวิตและกรอบเวลา):",
-                "body": "สังเกตความวิกฤตต่อเวลาเป็น 'นาที–ชั่วโมง' ทั้งภาวะฉุกเฉินใน ICU และอุบัติเหตุหกล้มสะโพกหักเฉียบพลันในผู้สูงอายุที่ไม่สามารถนัดหมายล่วงหน้าได้"
+                "lead": "WHO & WHEN (ภาวะคุกคามชีวิตที่ต้องแข่งกับเวลาเป็นนาที–ชั่วโมง):",
+                "body": "สังเกตความเร่งด่วนตั้งแต่ [[ภาวะวิกฤตใน ICU]] ไปจนถึงอุบัติเหตุผู้สูงอายุหกล้มสะโพกหักที่บ้านซึ่งต้องการการช่วยเหลือฉุกเฉินโดยไม่นัดหมาย"
             },
             {
-                "lead": "WHAT & WHERE (ห่วงโซ่กู้ชีพเริ่มตั้งแต่จุดเกิดเหตุ):",
-                "body": "Emergency Care ไม่ได้เริ่มเมื่อถึงโรงพยาบาล แต่เชื่อมตั้งแต่การรู้จำอาการเร็ว การดามสะโพกและเคลื่อนย้ายปลอดภัยโดยทีม EMS 1669 สู่ช่องทางด่วนห้องฉุกเฉิน (ER Fast Track)"
+                "lead": "WHAT & WHERE (ห่วงโซ่ฉุกเฉินตั้งแต่จุดเกิดเหตุถึงห้องฉุกเฉิน รพช. — นาที 00:15–02:25):",
+                "body": "เริ่มตั้งแต่ [[ทีมกู้ชีพ EMS 1669 ดามสะโพกเคลื่อนย้ายปลอดภัย]] นำส่งห้องฉุกเฉิน รพ.สูงเม่น เอกซเรย์พบคอกระดูกต้นขาหัก และ [[โทรประสานช่องทางด่วนศัลยแพทย์ รพ.แพร่ ทันที]]"
             },
             {
-                "lead": "WHY (เป้าหมายหลักก่อนส่งไม้ต่อ):",
-                "body": "กู้ชีพ ประคองสัญญาณชีพ ระงับปวดเฉียบพลัน และส่งต่อไปยังการรักษาจำเพาะในระยะ Acute Care โดยไม่เสียเวลาทอง"
+                "lead": "WHY (ประคองอาการ ระงับปวด และส่งต่อไร้รอยต่อ — นาที 02:26–03:03):",
+                "body": "แพทย์ห้องฉุกเฉิน [[เปิดเส้นน้ำเกลือ ให้มอร์ฟีนระงับปวด งดน้ำ–อาหาร และส่งต่อเข้า ER Fast Track]] เพื่อเข้าสู่ระยะ Acute Care โดยไม่เสียเวลาทอง"
             }
         ],
         "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (1) Emergency Care และห่วงโซ่บริการฉุกเฉินของ WHO &rarr;",
-        "notes": "เล่นคลิปสั้นกระชับ 26–47 วินาที (ตัดอารัมภบทออกทั้งหมด) เพื่อกระตุ้นการสังเกตห่วงโซ่ Emergency Care ตั้งแต่จุดเกิดเหตุถึงห้องฉุกเฉินและ ICU",
+        "notes": "เล่นคลิปตัดกระชับ 26–47 วินาที เพื่อชี้ให้เห็นห่วงโซ่ Emergency Care ตั้งแต่จุดเกิดเหตุถึงห้องฉุกเฉินและ ICU",
         "section": "stage4",
         "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
         "actClass": "is-act-4",
@@ -1550,25 +1544,25 @@
         "actLabel": "STAGE 4 · MODEL (1) EMERGENCY CARE",
         "timeA": "09.08 – 09.08 น.",
         "timeB": "09.08 – 09.09 น.",
-        "title": "รูปแบบที่ (1) Emergency Care: การดูแลผู้ป่วยฉุกเฉินภาวะคุกคามชีวิตเร่งด่วนและห่วงโซ่กู้ชีพ 1669",
+        "title": "รูปแบบที่ (1) Emergency Care: การดูแลภาวะฉุกเฉินคุกคามชีวิตเร่งด่วนและห่วงโซ่กู้ชีพ 1669",
         "fwImg": "hs2-concise-fig06.png",
-        "overallSummaryHtml": "การดูแลผู้ป่วยฉุกเฉิน (<em>Emergency Care</em>) นิยามด้วย <strong>ความวิกฤตต่อเวลาและภาวะคุกคามชีวิตเฉพาะหน้า</strong> ที่ต้องการการกู้ชีพและคัดแยกโดยไม่นัดหมายล่วงหน้า ในกรอบเวลาเป็นนาทีถึงชั่วโมง ไม่ได้นิยามด้วยสถานที่เพียงอย่างเดียว ประสิทธิผลของระบบจึงขึ้นอยู่กับความไร้รอยต่อของห่วงโซ่กู้ชีพตั้งแต่จุดเกิดเหตุ (<code>EMS 1669</code>) ห้องฉุกเฉิน (<code>ED</code>) ไปจนถึงการส่งต่อเข้าสู่หน่วยรักษาจำเพาะอย่างทันท่วงที",
-        "anchorHtml": "<strong>Model (1) Anatomy:</strong> <code>Physiologically Unstable / Time-Critical</code> &middot; เป้าหมายกู้ชีพ (นาที–ชั่วโมง) &middot; <code>Pre-hospital 1669 &rarr; ED</code>",
+        "overallSummaryHtml": "การดูแลผู้ป่วยฉุกเฉิน (<em>Emergency Care</em>) นิยามด้วย <strong>ภาวะคุกคามชีวิตเฉพาะหน้าที่ต้องกู้ชีพและคัดแยกความเร่งด่วนทันทีโดยไม่นัดหมาย</strong> ในกรอบเวลาเป็นนาทีถึงชั่วโมง ไม่ได้นิยามตามชื่อห้องฉุกเฉินเพียงอย่างเดียว ความสำเร็จจึงขึ้นอยู่กับความต่อเนื่องของห่วงโซ่กู้ชีพตั้งแต่จุดเกิดเหตุ (<code>สายด่วน 1669</code>) ห้องฉุกเฉิน (<code>ED</code>) ไปจนถึงการส่งต่อเข้าหอผู้ป่วยรักษาจำเพาะ",
+        "anchorHtml": "<strong>Model (1) Anatomy:</strong> <code>สัญญาณชีพไม่คงที่ / แข่งกับเวลา</code> &middot; เป้าหมายกู้ชีพ (นาที–ชั่วโมง) &middot; <code>จุดเกิดเหตุ 1669 &rarr; ห้องฉุกเฉิน</code>",
         "keyPoints": [
             {
-                "lead": "สภาวะผู้ป่วยและจุดเน้นหลัก (Core Focus & Patient Status — WHO Emergency Care Framework, 2018):",
-                "body": "ผู้ป่วยมีสัญญาณชีพไม่คงที่หรือเสี่ยงเสียชีวิต/พิการรุนแรงเฉียบพลัน เช่น หัวใจหยุดเต้น การหายใจล้มเหลว ช็อก บาดเจ็บรุนแรง หรือโรคหลอดเลือดสมอง/หัวใจขาดเลือดเฉียบพลัน ที่ต้องกู้ชีพและเปิดทางเดินหายใจ-ไหลเวียนเลือดทันที"
+                "lead": "ผู้ป่วยเป้าหมายและหัวใจของการดูแล (WHO Emergency Care System, 2018):",
+                "body": "ผู้ป่วยมี [[สัญญาณชีพไม่คงที่หรือเสี่ยงเสียชีวิตและพิการรุนแรงเฉียบพลัน]] เช่น หัวใจหยุดเต้น ช็อก หายใจล้มเหลว บาดเจ็บรุนแรง หรือโรคหลอดเลือดสมองและหัวใจตีบเฉียบพลัน ที่ต้องกู้ชีพทันที"
             },
             {
-                "lead": "ห่วงโซ่บริการฉุกเฉินไร้รอยต่อ (Scene ➔ Transport 1669 ➔ ED / Rapid Response):",
-                "body": "เชื่อมตั้งแต่การรู้จำอาการเร็วของผู้พบเหตุ ศูนย์สั่งการและปฏิบัติการฉุกเฉินนอกโรงพยาบาล (สายด่วน 1669) การคัดแยกความเร่งด่วน (Triage) และการกู้ชีพในห้องฉุกเฉินหรือทีมกู้ชีพในโรงพยาบาล"
+                "lead": "ห่วงโซ่กู้ชีพ 3 ช่วงที่ต้องเชื่อมต่อไม่สะดุด (Scene ➔ Transport 1669 ➔ ED):",
+                "body": "เริ่มตั้งแต่การปฐมพยาบาลและแจ้งเหตุของคนใกล้ตัว [[ศูนย์สั่งการและชุดปฏิบัติการฉุกเฉิน 1669]] การคัดแยกระดับความเร่งด่วน (Triage) และการกู้ชีพในห้องฉุกเฉิน"
             },
             {
-                "lead": "จุดตัดสำคัญที่ไม่สับสนกับรูปแบบอื่น (Key Distinction):",
-                "body": "ผู้ป่วยอาการเล็กน้อยที่เดินมาห้องฉุกเฉินนอกเวลาราชการไม่ใช่ Emergency Care โดยเนื้อแท้ ขณะที่ผู้ป่วยในหอผู้ป่วยที่ทรุดตัวเฉียบพลันต้องได้รับการดูแลแบบ Emergency Resuscitation ทันที"
+                "lead": "แยกจากชื่อสถานที่ให้ชัด — ดูที่ ‘ความเร่งด่วนของอาการ’ เป็นหลัก:",
+                "body": "ผู้ป่วยอาการเล็กน้อยที่มาตรวจห้องฉุกเฉินนอกเวลาราชการ [[ไม่นับเป็นบริการฉุกเฉินตามเกณฑ์ทางการแพทย์]] ในทางกลับกัน ผู้ป่วยในหอผู้ป่วยสามัญที่หัวใจหยุดเต้นกะทันหันต้องได้รับ [[การกู้ชีพฉุกเฉิน (Emergency Care)]] ทันที"
             }
         ],
-        "notes": "สไลด์คู่ที่ 24 (S48–S49): สอดคล้องกับสไลด์ P08–P10 ของอาจารย์ณัฐวุฒิ และ WHO Emergency Care System Framework (2018)"
+        "notes": "สไลด์คู่ที่ 31 (S63–S64): กรอบ WHO Emergency Care System Framework (2018) และจุดตัดของการดูแลฉุกเฉิน"
     },
     {
         "vdoTrigger": true,
@@ -1586,20 +1580,20 @@
         ],
         "prompts": [
             {
-                "lead": "WHO (ความแปรปรวนทางคลินิก — Clinically Volatile):",
-                "body": "แม้ผ่านการคัดแยกฉุกเฉินมาแล้ว ผู้ป่วยสูงอายุกระดูกสะโพกหักมักมีโรคร่วมแปรปรวน เช่น หัวใจเต้นผิดจังหวะ (AF) ที่ต้องเฝ้าระวังใกล้ชิดในหอผู้ป่วยใน"
+                "lead": "WHO (อาการยังไม่คงที่และมีโรคร่วมที่เสี่ยงทรุดลงได้):",
+                "body": "แม้พ้นห้องฉุกเฉินมาแล้ว ผู้สูงอายุกระดูกสะโพกหักมักมีโรคร่วมสำคัญ เช่น [[ภาวะหัวใจเต้นผิดจังหวะ (AF)]] ที่ต้องรับไว้เฝ้าระวังใกล้ชิดในหอผู้ป่วยใน"
             },
             {
-                "lead": "WHICH & WHAT (การบริบาลผู้ป่วยในแบบสหวิชาชีพเร่งรัด):",
-                "body": "ศัลยแพทย์ออร์โธปิดิกส์ อายุรแพทย์ และวิสัญญีแพทย์ร่วมประเมิน Pre-op Clearance อย่างรวดเร็วเพื่อผ่าตัดภายใน 48–72 ชั่วโมง ลดภาวะแทรกซ้อนจากการนอนติดเตียง"
+                "lead": "WHICH & WHAT (ทีมสหวิชาชีพผู้ป่วยในทำงานประสานกันอย่างเร่งรัด):",
+                "body": "ศัลยแพทย์กระดูกและข้อ อายุรแพทย์ และวิสัญญีแพทย์ร่วมประเมินความพร้อมก่อนผ่าตัดอย่างรวดเร็ว เพื่อ [[ผ่าตัดให้ได้ภายใน 48–72 ชั่วโมง]] ลดโรคแทรกซ้อนจากการนอนติดเตียง"
             },
             {
-                "lead": "WHY (มีจุดสิ้นสุดของรอบการรักษาชัดเจน):",
-                "body": "มุ่งรักษาพยาธิสภาพเฉียบพลันและทำให้สัญญาณชีพคงที่ (Medical Stabilization) เพื่อเตรียมส่งไม้ต่อสู่ระยะฟื้นฟูสมรรถภาพ"
+                "lead": "WHY (เป้าหมายชัดเจนและมีจุดสิ้นสุดของรอบการรักษา):",
+                "body": "มุ่งแก้ไขพยาธิสภาพเฉียบพลันและ [[ทำให้อาการทางคลินิกคงที่ (Medical Stabilization)]] เพื่อเตรียมส่งต่อผู้ป่วยเข้าสู่ระยะฟื้นฟูสมรรถภาพ (IMC)"
             }
         ],
-        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (2) Acute Care และข้อควรระวังกับดัก 'สัญญาณชีพแรกรับปกติ' &rarr;",
-        "notes": "คลิปต่อเนื่องจากผู้ป่วยสะโพกหัก รพ.แพร่ ช่วง 04:33–05:18 (45 วินาที) แสดงบทบาท Inpatient Acute Care และการประสานทีมสหวิชาชีพก่อนผ่าตัด",
+        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (2) Acute Care และข้อควรระวังกับดัก ‘สัญญาณชีพแรกรับปกติ’ &rarr;",
+        "notes": "คลิปผู้ป่วยสะโพกหัก รพ.แพร่ ช่วง 04:33–05:18 (45 วินาที) แสดงบทบาทการรักษาผู้ป่วยในระยะเฉียบพลัน (Inpatient Acute Care)",
         "section": "stage4",
         "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
         "actClass": "is-act-4",
@@ -1614,30 +1608,122 @@
         "actLabel": "STAGE 4 · MODEL (2) ACUTE CARE (CASE 2)",
         "timeA": "09.10 – 09.11 น.",
         "timeB": "09.11 – 09.11 น.",
-        "title": "รูปแบบที่ (2) Acute Care: การดูแลระยะเฉียบพลันในโรงพยาบาล และกับดัก 'สัญญาณชีพปกติ' ในภาวะละเลยตนเองรุนแรง",
+        "title": "รูปแบบที่ (2) Acute Care: การดูแลผู้ป่วยระยะเฉียบพลันในโรงพยาบาล และกับดัก ‘สัญญาณชีพแรกรับปกติ’",
         "fwImg": "hs2/hd_acute_care_framework.jpg",
-        "overallSummaryHtml": "การดูแลระยะเฉียบพลัน (<em>Acute Care</em>) มุ่งวินิจฉัยและบำบัดรักษาภาวะเจ็บป่วยรุนแรงหรือโรคที่กำเริบเฉียบพลันซึ่งยังมีความแปรปรวนทางคลินิกสูง (<em>Clinically Volatile</em>) จำเป็นต้องใช้ทรัพยากรเฝ้าระวังและรักษาต่อเนื่องระดับโรงพยาบาลในกรอบเวลาเป็นวันถึงสัปดาห์ โดยต้องระวังว่าข้อบ่งชี้รับเป็นผู้ป่วยในไม่ได้ดูเฉพาะสัญญาณชีพผิดปกติ แต่รวมถึงภาวะละเลยการดูแลตนเองรุนแรงที่เกินขีดความสามารถของครอบครัว",
-        "anchorHtml": "<strong>Model (2) &amp; กับดัก Case 2 (Quiz ข้อ 6):</strong> <code>Clinically Volatile</code> (วัน–สัปดาห์) + เกณฑ์ <code>Severe Self-Neglect</code> แม้ Vital Signs แรกรับปกติ!",
+        "overallSummaryHtml": "การดูแลผู้ป่วยระยะเฉียบพลัน (<em>Acute Care</em>) มุ่งวินิจฉัยและรักษาภาวะเจ็บป่วยรุนแรงหรือโรคที่กำเริบเฉียบพลัน ซึ่ง <strong>อาการยังไม่คงที่และเสี่ยงทรุดลงได้</strong> จึงต้องใช้บุคลากรและเครื่องมือระดับโรงพยาบาลเฝ้าระวังต่อเนื่องเป็นวันถึงสัปดาห์ ทั้งนี้ แพทย์ต้องระวังว่า <strong>เกณฑ์รับไว้เป็นผู้ป่วยในไม่ได้ดูแค่สัญญาณชีพผิดปกติ</strong> แต่รวมถึงภาวะละเลยการดูแลตนเองรุนแรงที่บ้านดูแลต่อไม่ได้อย่างปลอดภัย",
+        "anchorHtml": "<strong>Model (2) &amp; กับดัก Case 2 (Quiz ข้อ 6):</strong> อาการยังไม่คงที่ (วัน–สัปดาห์) + เกณฑ์ <code>ละเลยตนเองรุนแรง (Severe Self-Neglect)</code> แม้สัญญาณชีพปกติ!",
         "keyPoints": [
             {
-                "lead": "สภาวะผู้ป่วยและเป้าหมายหลัก (Medically Unstable / Clinically Volatile — SHA 2011 / OECD):",
-                "body": "โรคกำลังดำเนินอยู่หรือเสี่ยงทรุดลงหากไม่ได้รับการเฝ้าระวังใกล้ชิดตลอด 24 ชั่วโมง การให้ยาทางหลอดเลือด การผ่าตัด หรือการดูแลในหอผู้ป่วยใน (IPD) หอผู้ป่วยวิกฤต (ICU) โดยมีเป้าหมายเพื่อรักษาให้หายหรือทำให้สภาวะทางการแพทย์คงที่ (Medical Stabilization)"
+                "lead": "สภาวะผู้ป่วยและเป้าหมายของการรักษาระยะเฉียบพลัน (Acute Stabilization):",
+                "body": "อาการของโรคยังเปลี่ยนแปลงได้เร็ว จึงต้องเฝ้าระวังตลอด 24 ชั่วโมง ให้ยาทางหลอดเลือด ผ่าตัด หรือดูแลในหอผู้ป่วยใน (IPD/ICU) เพื่อ [[รักษาโรคเฉียบพลันและทำให้อาการคงที่พ้นขีดอันตราย]]"
             },
             {
-                "lead": "กฎคัดกรองสำคัญ: อย่าหลงกับดัก 'สัญญาณชีพแรกรับปกติ' (Severe Self-Neglect Triage Rule):",
-                "body": "ผู้ป่วยโรคเรื้อรังหรือจิตเวชที่อาการกำเริบรุนแรง ไม่ดื่มน้ำและไม่รับประทานอาหารหลายวัน หรือเสี่ยงทำร้ายตนเอง/ผู้อื่นเกินขีดความสามารถที่บ้านจะดูแลได้ปลอดภัย ต้องรับเข้า Inpatient Acute Care ทันทีแม้ความดันและชีพจรแรกรับยังปกติ"
+                "lead": "ข้อควรระวังสำคัญ: อย่าหลงกับดัก ‘สัญญาณชีพแรกรับปกติ’ (Severe Self-Neglect Rule):",
+                "body": "ผู้ป่วยโรคเรื้อรังหรือจิตเวชที่อาการกำเริบหนัก [[ไม่ดื่มน้ำและไม่รับประทานอาหารหลายวัน หรือเสี่ยงเป็นอันตรายเกินกว่าครอบครัวจะดูแลไหว]] ต้องรับไว้รักษาเป็นผู้ป่วยในระยะเฉียบพลันทันที แม้ความดันและชีพจรแรกรับยังปกติ"
             },
             {
-                "lead": "มีจุดสิ้นสุดของรอบการรักษาชัดเจนเพื่อส่งไม้ต่อ (Defined Episode & Safe Discharge):",
-                "body": "เมื่อพ้นภาวะแปรปรวนเฉียบพลันแล้ว ต้องวางแผนจำหน่ายเชื่อมสู่ IMC, LTC หรือคลินิกโรคเรื้อรังปฐมภูมิ ไม่ใช่ปล่อยกลับบ้านแบบขาดช่วง"
+                "lead": "เมื่ออาการคงที่แล้ว ต้องวางแผนส่งไม้ต่อทันที ไม่ปล่อยกลับบ้านแบบขาดช่วง:",
+                "body": "เมื่อพ้นระยะวิกฤตและอาการสงบคงที่ ต้อง [[วางแผนจำหน่ายส่งต่อเข้าสู่การดูแลระยะกลาง (IMC) การดูแลระยะยาว (LTC) หรือคลินิกโรคเรื้อรังปฐมภูมิ]] ทันทีโดยไม่ปล่อยให้ขาดช่วง"
             }
         ],
-        "notes": "สไลด์คู่ที่ 25 (S50–S51): สอดคล้องกับสไลด์ P11–P12 ของอาจารย์ณัฐวุฒิ และภาพกรอบ Acute Care ที่ใช้ใน Case Discussion ที่ 2"
+        "notes": "สไลด์คู่ที่ 32 (S66–S67): กรอบแนวคิด Acute Care และกฎคัดกรองภาวะละเลยตนเองรุนแรงสำหรับ Case Discussion ที่ 2"
+    },
+    {
+        "vdoTrigger": true,
+        "id": "hs2-vdo-04-imc",
+        "title": "กรณีศึกษาจากภาพเคลื่อนไหวก่อนเข้า Model (3) Intermediate Care: ฝึกลุกเดินหลังผ่าตัด & โปรแกรม PIMC เชื่อมบ้าน",
+        "vdoPoster": "hs2/vdo_04_imc.jpg",
+        "clips": [
+            {
+                "ytId": "Lufoqu8CCRQ",
+                "start": 472,
+                "end": 518,
+                "tabLabel": "คลิปช่วงสำคัญ: กายภาพฝึกลุกเดิน & โปรแกรม PIMC (07:52–08:38 · 46s)",
+                "caption": "รพ.แพร่ — นักกายภาพบำบัดสอนผู้ป่วยและญาติฝึกเดิน Walker 3 จังหวะหลังผ่าตัด พร้อมโปรแกรม PIMC ส่งต่อฟื้นฟูต่อเนื่องสู่ชุมชน"
+            }
+        ],
+        "prompts": [
+            {
+                "lead": "WHO (พ้นระยะวิกฤตแล้ว แต่ยังช่วยเหลือตนเองได้ไม่เต็มที่):",
+                "body": "หลังผ่าตัดข้อสะโพก สัญญาณชีพของผู้ป่วยคงที่แล้ว แต่ [[ยังเดินและทำกิจวัตรประจำวันเองไม่ได้ (Barthel Index < 15)]] หากปล่อยกลับบ้านทันทีเสี่ยงติดเตียงถาวร"
+            },
+            {
+                "lead": "WHAT (หลัก Reablement — ฝึกให้ลงมือทำเอง ไม่ใช่ทำให้แทนทั้งหมด):",
+                "body": "นักกายภาพบำบัดและพยาบาลเริ่ม [[ฝึกยืนและก้าวเดินด้วย Walker 3 จังหวะ พร้อมสอนญาติข้างเตียง]] ตั้งแต่วันที่ 2–3 หลังผ่าตัด"
+            },
+            {
+                "lead": "WHEN & WHERE (สะพานฟื้นฟูในช่วงเวลาทองไม่เกิน 6 เดือน):",
+                "body": "โปรแกรม PIMC ส่งต่อแผนฟื้นฟูจากโรงพยาบาลสู่ รพช. และบ้านอย่างต่อเนื่อง เพื่อ [[คืนสมรรถภาพและป้องกันภาวะติดเตียงถาวร]]"
+            }
+        ],
+        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (3) Intermediate Care (IMC) และพีระมิดบริการฟื้นฟู 5 ระดับ &rarr;",
+        "notes": "คลิปต่อเนื่องของผู้ป่วยสะโพกหัก รพ.แพร่ (07:52–08:38 · 46 วินาที) เชื่อมรอยต่อทันทีหลังพ้นระยะ Acute Care สู่ (3) Intermediate Care (IMC)",
+        "section": "stage4",
+        "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
+        "actClass": "is-act-4",
+        "actLabel": "STAGE 4 · CLINICAL VDO TRIGGER 3 → INTERMEDIATE CARE (IMC)",
+        "timeWindow": "09.11 – 09.12 น."
+    },
+    {
+        "id": "model4-intermediate-care",
+        "section": "stage4",
+        "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
+        "actClass": "is-act-4",
+        "actLabel": "STAGE 4 · MODEL (3) INTERMEDIATE CARE (IMC · ≤ 6 MONTHS)",
+        "timeA": "09.12 – 09.13 น.",
+        "timeB": "09.13 – 09.14 น.",
+        "title": "รูปแบบที่ (3) Intermediate Care (IMC): สะพานฟื้นฟูสมรรถภาพและ Reablement ในช่วงเวลาทอง (≤ 6 เดือน)",
+        "fwImg": "hs2/hd_concise_fig07.jpg",
+        "overallSummaryHtml": "การดูแลระยะกลาง (<em>Intermediate Care: IMC</em>) เป็นบริการฟื้นฟูสมรรถภาพและฝึกทักษะการพึ่งตนเอง (<em>Reablement</em>) ที่มีกรอบเวลาจำกัด (ไม่เกิน 6 เดือนหลังพ้นวิกฤต) ทำหน้าที่เป็นสะพานเชื่อมทั้ง <strong>ขาลงหลังพ้นการรักษาระยะเฉียบพลันในโรงพยาบาล (<em>Step-Down</em>)</strong> และ <strong>ขาขึ้นจากชุมชนเพื่อลดการนอนโรงพยาบาลโดยไม่จำเป็น (<em>Step-Up</em>)</strong> เพื่อสกัดกั้นไม่ให้ผู้ป่วยกลายเป็นผู้ป่วยติดเตียงถาวร",
+        "anchorHtml": "<strong>Model (3) Anatomy:</strong> <code>สัญญาณชีพคงที่ + บกพร่องกิจวัตร (BI &lt; 15)</code> &middot; เร่งฟื้นฟูใน <code>&le; 6 เดือน</code> &middot; <code>Reablement</code>",
+        "keyPoints": [
+            {
+                "lead": "เกณฑ์คัดเข้าและเป้าหมายในช่วงเวลาทอง 6 เดือน (NICE NG74 & Service Plan สธ.):",
+                "body": "ผู้ป่วยพ้นวิกฤตและสัญญาณชีพคงที่แล้ว แต่ยังทำกิจวัตรเองได้ลดลง (ไทยเน้น 4 โรคหลัก: [[Stroke, บาดเจ็บสมอง, บาดเจ็บไขสันหลัง และสะโพกหักอายุ ≥ 50 ปี ที่มี Barthel Index < 15]]) และมีศักยภาพฟื้นตัวได้ใน 6 เดือน"
+            },
+            {
+                "lead": "หัวใจของ Reablement คือ ‘ชี้แนะและฝึกให้ทำเอง’ ไม่ใช่ ‘ทำให้แทนทุกอย่าง’:",
+                "body": "ทีมสหวิชาชีพเวชศาสตร์ฟื้นฟูประเมินผู้ป่วยแบบองค์รวม ปรับสภาพบ้าน และ [[เสริมความมั่นใจให้ผู้ป่วยกลับมาพึ่งพาตนเองได้มากที่สุด]]"
+            },
+            {
+                "lead": "จุดตัดที่แยก IMC ออกจาก Acute Care และ LTC อย่างชัดเจน:",
+                "body": "ต่างจาก Acute Care ตรงที่ [[อาการทางคลินิกสงบคงที่แล้ว]] และต่างจาก LTC ตรงที่ IMC [[มุ่งหวังให้สมรรถภาพกลับคืนและมีกำหนดเวลาสิ้นสุดโปรแกรมชัดเจน (≤ 6 เดือน)]]"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 34 (S72–S73): กรอบแนวคิดสากล NICE NG74 และเกณฑ์ Service Plan IMC 4 โรคหลักของกระทรวงสาธารณสุขไทย"
+    },
+    {
+        "id": "who-rehab-pyramid",
+        "section": "stage4",
+        "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
+        "actClass": "is-act-4",
+        "actLabel": "STAGE 4 · WHO 5-TIER REHABILITATION PYRAMID",
+        "timeA": "09.14 – 09.14 น.",
+        "timeB": "09.14 – 09.15 น.",
+        "title": "พีระมิดบริการฟื้นฟูสมรรถภาพ 5 ระดับของ WHO และการคืนความสามารถในการใช้ชีวิตจริง (ICF Functioning)",
+        "fwImg": "hs2/hd_concise_fig08.jpg",
+        "overallSummaryHtml": "องค์การอนามัยโลกกำหนดให้การฟื้นฟูสมรรถภาพเป็นบริการหลักสำหรับทุกคนที่สูญเสียความสามารถในการทำงานของร่างกายตามกรอบ <code>ICF</code> โดยจัดระบบเป็นพีระมิด 5 ระดับ ตั้งแต่ศูนย์ฟื้นฟูเฉพาะทางในโรงพยาบาลตติยภูมิ เชื่อมลงสู่โรงพยาบาลทั่วไป คลินิกกายภาพบำบัดใกล้บ้าน หน่วยปฐมภูมิ และชุมชน เพื่อให้ผู้ป่วยรับการฟื้นฟูต่อเนื่องหลังกลับบ้านได้จริง",
+        "anchorHtml": "<strong>โครงสร้างรองรับ IMC &amp; LTC:</strong> พีระมิดบริการฟื้นฟู 5 ระดับ + การจัดหากายอุปกรณ์และเทคโนโลยีช่วยเหลือใกล้บ้าน",
+        "keyPoints": [
+            {
+                "lead": "เป้าหมายของการฟื้นฟูคือ ‘การใช้ชีวิตและทำกิจกรรมได้จริง’ (ICF Functioning):",
+                "body": "ไม่ประเมินเฉพาะรอยโรคที่อวัยวะ แต่มองครบทั้ง [[ความสามารถในการทำกิจวัตร การกลับไปมีส่วนร่วมในครอบครัว–สังคม และสภาพแวดล้อมรอบตัวผู้ป่วย]]"
+            },
+            {
+                "lead": "เครือข่ายบริการฟื้นฟู 5 ระดับตั้งแต่ศูนย์เชี่ยวชาญถึงบ้านผู้ป่วย:",
+                "body": "เริ่มจากศูนย์ฟื้นฟูซับซ้อนสูง (เช่น บาดเจ็บไขสันหลังรุนแรง) ลดหลั่นสู่แผนกฟื้นฟูในโรงพยาบาลทั่วไป [[คลินิกกายภาพบำบัดอบอุ่น/หน่วยปฐมภูมิ]] และ [[การฟื้นฟูโดยชุมชน (CBR)]] ถึงบ้าน"
+            },
+            {
+                "lead": "กายอุปกรณ์และการดัดแปลงสภาพบ้านคือคานงัดลดภาวะพึ่งพิง:",
+                "body": "การจัดหา [[อุปกรณ์ช่วยเดิน รถเข็น และราวจับในบ้าน]] อย่างทันเวลา ช่วยลดอุบัติเหตุหกล้มซ้ำและลดการกลับเข้าโรงพยาบาลได้อย่างเป็นรูปธรรม"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 35 (S74–S75): พีระมิดบริการฟื้นฟูสมรรถภาพ 5 ระดับของ WHO ที่หนุนเสริมทั้งระบบ IMC และ LTC"
     },
     {
         "vdoTrigger": true,
         "id": "hs2-vdo-03-chronic",
-        "title": "กรณีศึกษาจากภาพเคลื่อนไหวก่อนเข้า Model (3) Chronic Care: ร.ร.อ่อนหวาน (Remission) & หมู่บ้านลดหวาน–มัน–เค็ม",
+        "title": "กรณีศึกษาจากภาพเคลื่อนไหวก่อนเข้า Model (4) Chronic Care: ร.ร.อ่อนหวาน (โรคสงบ) & หมู่บ้านลดหวาน–มัน–เค็ม",
         "vdoPoster": "hs2/vdo_03_chronic.jpg",
         "clips": [
             {
@@ -1657,145 +1743,53 @@
         ],
         "prompts": [
             {
-                "lead": "WHO & WHERE (ผู้ป่วยอาการคงที่ในวิถีชีวิตจริง 365 วัน):",
-                "body": "โรคไม่ติดต่อเรื้อรัง (NCDs) ไม่สามารถจัดการสำเร็จได้ด้วยคำสั่งสั้นๆ ในห้องตรวจโรงพยาบาลเดือนละไม่กี่นาที แต่ขึ้นอยู่กับการตัดสินใจในชีวิตประจำวันที่บ้านและชุมชน"
+                "lead": "WHO & WHERE (ผู้ป่วยอาการคงที่ แต่ต้องคุมโรคในชีวิตจริง 365 วัน):",
+                "body": "โรคไม่ติดต่อเรื้อรัง (NCDs) ไม่สามารถคุมได้ด้วยคำสั่งสั้น ๆ ในห้องตรวจเพียงเดือนละไม่กี่นาที แต่ขึ้นอยู่กับ [[พฤติกรรมการกินและการดูแลตนเองทุกวันที่บ้านและชุมชน]]"
             },
             {
-                "lead": "Self-Management Support × Proactive Team (คลิป A):",
-                "body": "ร.ร.อ่อนหวานเปลี่ยนผู้ป่วยเป็น 'นักบินร่วม' ด้วยสื่อจานอาหาร การตรวจติดตามน้ำตาลด้วยตนเอง และกลไกกองทุน กปท. ร่วมกับ รพ.สต. จนผู้ป่วยเข้าสู่ระยะโรคสงบได้จริง"
+                "lead": "หนุนผู้ป่วยให้จัดการตนเองได้จริงคู่กับทีมเชิงรุก (คลิป A — Wagner's CCM):",
+                "body": "ร.ร.อ่อนหวานใช้สื่อจานอาหาร การตรวจน้ำตาลด้วยตนเอง และงบกองทุนสุขภาพตำบล (กปท.) ร่วมกับ รพ.สต. จนช่วยให้ผู้ป่วยก้าวสู่ [[ระยะเบาหวานสงบ (Diabetes Remission)]]"
             },
             {
-                "lead": "Expanded CCM — ปรับสิ่งแวดล้อมชุมชนเอื้อสุขภาพ (คลิป B):",
-                "body": "การสุ่มวัดความเค็มในอาหารและรณรงค์ไม่ปรุงเพิ่มระดับหมู่บ้าน เชื่อมการดูแลรายบุคคลเข้ากับการสร้างสิ่งแวดล้อมสนับสนุนตามกรอบ Expanded Chronic Care Model"
+                "lead": "ปรับสิ่งแวดล้อมอาหารระดับชุมชนให้เอื้อต่อสุขภาพ (คลิป B — Expanded CCM):",
+                "body": "การใช้เครื่องวัดความเค็มในอาหารและรณรงค์ไม่ปรุงเพิ่มทั้งหมู่บ้าน ช่วยเชื่อมการดูแลรายบุคคลเข้ากับ [[การสร้างสิ่งแวดล้อมชุมชนที่ลดความเสี่ยงโรคเรื้อรัง]]"
             }
         ],
-        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (3) Chronic Care (Wagner's CCM &rarr; Expanded CCM &rarr; WHO ICCC) &rarr;",
-        "notes": "คลิปกรณีศึกษาไทย 2 มิติของการดูแลโรคเรื้อรัง: การสนับสนุนการจัดการตนเองสู่ Diabetes Remission (ท่าทราย) และการปรับสิ่งแวดล้อมอาหารชุมชน (ลดหวานมันเค็ม)",
+        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (4) Chronic Care (Wagner's CCM &rarr; Expanded CCM &rarr; WHO ICCC) &rarr;",
+        "notes": "คลิปกรณีศึกษาไทย 2 มิติของการดูแลโรคเรื้อรัง: การเสริมทักษะจัดการตนเอง (ท่าทราย) และการปรับสิ่งแวดล้อมอาหารในชุมชน",
         "section": "stage4",
         "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
         "actClass": "is-act-4",
-        "actLabel": "STAGE 4 · CLINICAL VDO TRIGGER 3 → CHRONIC CARE",
-        "timeWindow": "09.11 – 09.13 น."
+        "actLabel": "STAGE 4 · CLINICAL VDO TRIGGER 4 → CHRONIC CARE",
+        "timeWindow": "09.15 – 09.16 น."
     },
     {
         "id": "model3-chronic-care",
         "section": "stage4",
         "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
         "actClass": "is-act-4",
-        "actLabel": "STAGE 4 · MODEL (3) CHRONIC CARE (CCM & EXPANDED CCM)",
-        "timeA": "09.13 – 09.13 น.",
-        "timeB": "09.13 – 09.14 น.",
-        "title": "รูปแบบที่ (3) Chronic Care: การจัดการโรคเรื้อรังเชิงรุกระยะยาว (Wagner's CCM → Expanded CCM → WHO ICCC)",
-        "fwImg": "hs2/hd_concise_fig11.jpg",
-        "overallSummaryHtml": "การดูแลโรคเรื้อรัง (<em>Chronic Care</em>) เป็นการจัดการภาวะเจ็บป่วยระยะยาวที่ไม่หายขาดในผู้ป่วยที่สัญญาณชีพคงที่และใช้ชีวิตอยู่ในชุมชน โดยต้องเปลี่ยนกระบวนทัศน์จากระบบตั้งรับที่รอให้เกิดภาวะแทรกซ้อน มาเป็นการดูแลเชิงรุกที่มีการวางแผนล่วงหน้าตามต้นแบบ <strong>Chronic Care Model (Wagner, 1998)</strong> ที่สร้างปฏิสัมพันธ์อันเกิดผลระหว่างผู้ป่วยที่มีความรู้และตื่นตัว กับทีมสุขภาพที่เตรียมพร้อมเชิงรุก",
-        "anchorHtml": "<strong>Model (3) Anatomy (Case 2):</strong> <code>Vital Signs Stable · Non-Curable NCD</code> (เดือน–ตลอดชีวิต) &middot; <code>Informed Activated Patient &times; Prepared Proactive Team</code>",
-        "keyPoints": [
-            {
-                "lead": "หัวใจของ Wagner's Chronic Care Model (CCM): เปลี่ยนผู้ป่วยจากผู้รับคำสั่งเป็น 'นักบินร่วม':",
-                "body": "เชื่อมทรัพยากรชุมชนเข้ากับองค์ประกอบระบบบริการ 4 ด้าน ได้แก่ การสนับสนุนการจัดการตนเอง (Self-Management Support) การออกแบบระบบบริการเชิงรุก การตัดสินใจตามหลักฐานวิชาการ และระบบสารสนเทศทะเบียนโรค (Clinical Information Systems)"
-            },
-            {
-                "lead": "วงจรสนับสนุนการจัดการตนเองแบบร่วมมือกัน (Collaborative Self-Management Cycle):",
-                "body": "เก็บข้อมูลคลินิกและประสบการณ์ผู้ป่วยตั้งแต่ก่อนพบแพทย์ ร่วมตั้งเป้าหมายและแผนการดูแลระหว่างพบแพทย์ (Shared Care Plan) และติดตามเชื่อมแหล่งสนับสนุนในชุมชนต่อเนื่องหลังพบแพทย์"
-            },
-            {
-                "lead": "ขยายสู่ระดับประชากรและมหภาค (Expanded CCM & WHO ICCC — Micro · Meso · Macro):",
-                "body": "ผสานกลยุทธ์สร้างเสริมสุขภาพประชากรและนโยบายมหภาค (เช่น ภาษีน้ำตาล การควบคุมยาสูบ และสิ่งแวดล้อมเอื้อต่อสุขภาพ) เข้ากับหุ้นส่วนสามประสาน ผู้ป่วยและครอบครัว–ทีมสุขภาพ–ชุมชน"
-            }
-        ],
-        "notes": "สไลด์คู่ที่ 26 (S52–S53): สังเคราะห์สไลด์ P13–P16 (Chronic Care, Wagner CCM, Self-Management Support) และ P100–P108 (Expanded CCM) เข้ากับ WHO ICCC"
-    },
-    {
-        "vdoTrigger": true,
-        "id": "hs2-vdo-04-imc",
-        "title": "กรณีศึกษาจากภาพเคลื่อนไหวก่อนเข้า Model (4) Intermediate Care: ฝึกลุกเดินหลังผ่าตัดและโปรแกรม PIMC เชื่อมบ้าน",
-        "vdoPoster": "hs2/vdo_04_imc.jpg",
-        "clips": [
-            {
-                "ytId": "Lufoqu8CCRQ",
-                "start": 472,
-                "end": 518,
-                "tabLabel": "คลิปช่วงสำคัญ: กายภาพฝึกลุกเดิน & โปรแกรม PIMC (07:52–08:38 · 46s)",
-                "caption": "รพ.แพร่ — นักกายภาพบำบัดสอนผู้ป่วยและญาติฝึกเดิน Walker 3 จังหวะหลังผ่าตัด พร้อมโปรแกรม PIMC ส่งต่อฟื้นฟูต่อเนื่องสู่ชุมชน"
-            }
-        ],
-        "prompts": [
-            {
-                "lead": "WHO (พ้นวิกฤตแล้วแต่ยังบกพร่องสมรรถนะกิจวัตร):",
-                "body": "หลังผ่าตัดข้อสะโพก สัญญาณชีพของผู้ป่วยคงที่แล้ว แต่ยังไม่สามารถลุกเดินและทำกิจวัตรประจำวันด้วยตนเองได้อย่างปลอดภัย (Barthel Index < 15)"
-            },
-            {
-                "lead": "WHAT (ปรัชญา Reablement — ฝึกให้ทำเอง ไม่ใช่ทำให้แทน):",
-                "body": "ทีมกายภาพบำบัดและพยาบาลเริ่มฝึกยืนและก้าวเดินด้วย Walker 3 จังหวะพร้อมสอนญาติข้างเตียงตั้งแต่วันที่ 2–3 หลังผ่าตัด"
-            },
-            {
-                "lead": "WHEN & WHERE (สะพานเชื่อมเวลาทอง ≤ 6 เดือน):",
-                "body": "โปรแกรม PIMC ส่งต่อแผนฟื้นฟูจากหอผู้ป่วยสู่โรงพยาบาลชุมชนและบ้านอย่างเป็นระบบ เพื่อสกัดกั้นไม่ให้ผู้สูงอายุกลายสภาพเป็นผู้ป่วยติดเตียงถาวร"
-            }
-        ],
-        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (4) Intermediate Care (IMC) และพีระมิดบริการฟื้นฟู 5 ระดับ &rarr;",
-        "notes": "คลิปต่อเนื่องช่วงที่ 3 ของผู้ป่วยสะโพกหัก รพ.แพร่ (07:52–08:38 · 46 วินาที) ชี้ให้เห็นรอยต่อจาก Acute Care สู่ Intermediate Care (IMC)",
-        "section": "stage4",
-        "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
-        "actClass": "is-act-4",
-        "actLabel": "STAGE 4 · CLINICAL VDO TRIGGER 4 → INTERMEDIATE CARE",
-        "timeWindow": "09.14 – 09.15 น."
-    },
-    {
-        "id": "model4-intermediate-care",
-        "section": "stage4",
-        "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
-        "actClass": "is-act-4",
-        "actLabel": "STAGE 4 · MODEL (4) INTERMEDIATE CARE (IMC · ≤ 6 MONTHS)",
-        "timeA": "09.15 – 09.15 น.",
-        "timeB": "09.15 – 09.16 น.",
-        "title": "รูปแบบที่ (4) Intermediate Care (IMC): สะพานฟื้นฟูสมรรถภาพและ Reablement ภายใน Golden Period (≤ 6 เดือน)",
-        "fwImg": "hs2/hd_concise_fig07.jpg",
-        "overallSummaryHtml": "การดูแลระยะกลาง (<em>Intermediate Care: IMC</em>) เป็นบริการฟื้นฟูสมรรถภาพและฝึกทักษะการพึ่งตนเอง (<em>Reablement</em>) ที่มีกรอบเวลาจำกัด (ไม่เกิน 6 เดือนหลังพ้นวิกฤต) ทำหน้าที่เป็นสะพานเชื่อมทั้งขาลงหลังจำหน่ายจากโรงพยาบาลเฉียบพลัน (<em>Step-Down</em>) และขาขึ้นจากชุมชนเพื่อหลีกเลี่ยงการนอนโรงพยาบาลโดยไม่จำเป็น (<em>Step-Up</em>) เพื่อป้องกันไม่ให้ผู้ป่วยและผู้สูงอายุภาวะเปราะบางหลุดเข้าสู่ภาวะทุพพลภาพติดเตียงถาวร",
-        "anchorHtml": "<strong>Model (4) Anatomy:</strong> <code>Medically Stable + Functionally Impaired (BI &lt; 15)</code> &middot; คาดหวังการฟื้นตัวใน <code>&le; 6 เดือน</code> &middot; <code>Reablement</code>",
-        "keyPoints": [
-            {
-                "lead": "เงื่อนไขสำคัญของผู้ป่วยและเป้าหมายที่มีกำหนดเวลาชัดเจน (NICE NG74 & เกณฑ์ สธ. ไทย):",
-                "body": "ผู้ป่วยพ้นวิกฤตและสัญญาณชีพคงที่แล้ว (Medical stability is a prerequisite) แต่ยังสูญเสียความสามารถในการทำกิจวัตร (เช่น Stroke, TBI, SCI, กระดูกสะโพกหักในผู้สูงอายุที่มี Barthel Index < 15) และมีศักยภาพฟื้นคืนสมรรถภาพได้ภายในช่วงเวลาทอง 6 เดือน"
-            },
-            {
-                "lead": "ปรัชญา Reablement: 'ฝึกและชี้แนะให้ทำเอง' ไม่ใช่ 'ทำให้แทนทั้งหมด':",
-                "body": "ทีมสหวิชาชีพ (แพทย์เวชศาสตร์ฟื้นฟู พยาบาล นักกายภาพบำบัด นักกิจกรรมบำบัด โภชนากร) ประเมินองค์รวมและปรับสภาพบ้านเพื่อกระตุ้นให้ผู้ป่วยกลับมาช่วยเหลือตนเองได้สูงสุด"
-            },
-            {
-                "lead": "จุดตัดที่แยก IMC ออกจาก Acute Care และ LTC อย่างชัดเจน:",
-                "body": "ต่างจาก Acute Care ตรงที่ไม่มีความแปรปรวนของโรคเฉียบพลันแล้ว และต่างจาก LTC ตรงที่ IMC 'มุ่งหวังการฟื้นคืนสมรรถภาพและมีเป้าหมายจำหน่ายออกตามกรอบเวลาจำกัด'"
-            }
-        ],
-        "notes": "สไลด์คู่ที่ 27 (S54–S55): เชื่อมสไลด์ P17–P24 และ P27–P28 ของอาจารย์ณัฐวุฒิ (รวมตัวอย่าง PIMC กระดูกสะโพกหักและการสกัดกั้นภาวะเปราะบางไม่ให้ตกสู่ทุพพลภาพ ศรีนนท์ประเสริฐ 2567)"
-    },
-    {
-        "id": "who-rehab-pyramid",
-        "section": "stage4",
-        "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
-        "actClass": "is-act-4",
-        "actLabel": "STAGE 4 · WHO 5-TIER REHABILITATION PYRAMID",
+        "actLabel": "STAGE 4 · MODEL (4) CHRONIC CARE (CCM & EXPANDED CCM)",
         "timeA": "09.16 – 09.17 น.",
         "timeB": "09.17 – 09.17 น.",
-        "title": "พีระมิดบริการฟื้นฟูสมรรถภาพ 5 ระดับของ WHO และการบูรณาการสมรรถนะการทำงาน (ICF Functioning)",
-        "fwImg": "hs2/hd_concise_fig08.jpg",
-        "overallSummaryHtml": "องค์การอนามัยโลกยกระดับการฟื้นฟูสมรรถภาพให้เป็นยุทธศาสตร์สุขภาพถ้วนหน้าสำหรับประชากรทุกกลุ่มที่สูญเสียการทำงานของร่างกายตามกรอบ <code>ICF</code> โดยจัดโครงสร้างเป็นพีระมิด 5 ระดับ ตั้งแต่หน่วยฟื้นฟูเฉพาะทางซับซ้อนสูงในโรงพยาบาลตติยภูมิ เชื่อมลงสู่บริการเวชกรรมฟื้นฟูผู้ป่วยใน/ผู้ป่วยนอก บริการปฐมภูมิ และฐานชุมชน เพื่อให้การส่งไม้ต่อจาก <code>IMC</code> กลับสู่บ้านมีความต่อเนื่องไม่ขาดตอน",
-        "anchorHtml": "<strong>โครงสร้างหนุนเสริม IMC &amp; LTC:</strong> พีระมิดฟื้นฟู 5 ระดับของ WHO + อุปกรณ์ช่วยความพิการ (<code>Assistive Technology</code>) ใกล้บ้าน",
+        "title": "รูปแบบที่ (4) Chronic Care: การจัดการโรคเรื้อรังเชิงรุกระยะยาว (Wagner's CCM → Expanded CCM → WHO ICCC)",
+        "fwImg": "hs2/hd_concise_fig11.jpg",
+        "overallSummaryHtml": "การดูแลโรคเรื้อรัง (<em>Chronic Care</em>) มุ่งดูแลภาวะเจ็บป่วยระยะยาวที่ไม่หายขาดในผู้ป่วยที่สัญญาณชีพคงที่และใช้ชีวิตอยู่ในชุมชน หัวใจสำคัญคือการเปลี่ยนจากระบบตั้งรับที่รอรักษาเมื่อเกิดโรคแทรกซ้อน มาเป็นระบบเชิงรุกตามกรอบ <strong>Chronic Care Model (Wagner, 1998)</strong> ที่เชื่อมการทำงานระหว่าง <strong>ผู้ป่วยที่เข้าใจโรคและดูแลตนเองเป็น</strong> กับ <strong>ทีมสุขภาพที่วางแผนติดตามเชิงรุก</strong>",
+        "anchorHtml": "<strong>Model (4) Anatomy (Case 2):</strong> <code>อาการคงที่ · โรคเรื้อรังระยะยาว</code> &middot; <code>ผู้ป่วยดูแลตนเองเป็น &times; ทีมสุขภาพติดตามเชิงรุก</code>",
         "keyPoints": [
             {
-                "lead": "ยึดสมรรถนะการใช้ชีวิตจริงตามกรอบ ICF เป็นเป้าหมาย (Functioning, Not Disease Alone):",
-                "body": "ประเมินครบทั้งโครงสร้างร่างกาย การทำกิจกรรม การมีส่วนร่วมทางสังคม และปัจจัยสิ่งแวดล้อมที่เอื้อหรือเป็นอุปสรรคต่อผู้ป่วย"
+                "lead": "เปลี่ยนผู้ป่วยจาก ‘ผู้รอรับคำสั่ง’ เป็น ‘ผู้ร่วมจัดการสุขภาพตนเอง’ (Wagner's CCM):",
+                "body": "เชื่อมพลังชุมชนเข้ากับระบบบริการ 4 ด้าน ได้แก่ [[การเสริมทักษะจัดการตนเอง (Self-Management Support)]] การจัดระบบบริการเชิงรุก แนวทางเวชปฏิบัติอิงหลักฐาน และ [[ระบบทะเบียนติดตามผู้ป่วยโรคเรื้อรัง]]"
             },
             {
-                "lead": "โครงสร้างบริการฟื้นฟู 5 ระดับตั้งแต่ตติยภูมิถึงชุมชน (5-Tier Service Pyramid):",
-                "body": "ระดับบนสุดคือศูนย์ฟื้นฟูเฉพาะทางซับซ้อนสูง (เช่น บาดเจ็บไขสันหลัง/สมองรุนแรง) ลดหลั่นสู่หอผู้ป่วยและคลินิกฟื้นฟูในโรงพยาบาลทั่วไป หน่วยบริการปฐมภูมิ และการฟื้นฟูโดยชุมชน (CBR) ที่เข้าถึงบ้านผู้ป่วย"
+                "lead": "วงจรวางแผนการดูแลร่วมกันอย่างต่อเนื่อง (Collaborative Care Cycle):",
+                "body": "เตรียมข้อมูลสุขภาพก่อนพบแพทย์ [[ร่วมกันตั้งเป้าหมายที่ทำได้จริงระหว่างพบแพทย์ (Shared Care Plan)]] และมีทีมปฐมภูมิติดตามเชื่อมแหล่งสนับสนุนในชุมชนหลังกลับบ้าน"
             },
             {
-                "lead": "การเข้าถึงกายอุปกรณ์และเทคโนโลยีช่วยเหลือเป็นส่วนหนึ่งของระบบบริการหลัก:",
-                "body": "การจัดหาอุปกรณ์ช่วยเดิน รถเข็น และดัดแปลงสภาพแวดล้อมบ้านอย่างเหมาะสมช่วยลดการพึ่งพิงและลดการกลับเข้ารักษาซ้ำในโรงพยาบาล"
+                "lead": "ขยายผลสู่นโยบายสาธารณะและสิ่งแวดล้อมชุมชน (Expanded CCM & WHO ICCC):",
+                "body": "การคุมโรคเรื้อรังระดับประชากรต้องทำควบคู่กับมาตรการมหภาค เช่น [[ภาษีความหวาน กฎหมายควบคุมยาสูบ และการจัดสภาพแวดล้อมชุมชนให้เอื้อต่อการมีสุขภาพดี]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 28 (S56–S57): ขยายความระบบนิเวศเวชศาสตร์ฟื้นฟูที่รองรับทั้ง IMC และ LTC ตามกรอบ WHO Rehabilitation in Health Systems"
+        "notes": "สไลด์คู่ที่ 33 (S69–S70): สังเคราะห์ Wagner's CCM, การสนับสนุนการจัดการตนเอง, Expanded CCM และ WHO ICCC"
     },
     {
         "vdoTrigger": true,
@@ -1820,20 +1814,20 @@
         ],
         "prompts": [
             {
-                "lead": "WHO & WHY (สูญเสียสมรรถภาพถาวร · มุ่งพยุงกิจวัตรและศักดิ์ศรี):",
-                "body": "เมื่อผู้สูงอายุมีภาวะพึ่งพิงถาวรเกินกว่าจะฟื้นกลับเป็นปกติ เป้าหมายหลักเปลี่ยนมาเป็นการพยุงกิจวัตรประจำวัน (ADL) ป้องกันแผลกดทับ และแบ่งเบาภาระครอบครัว"
+                "lead": "WHO & WHY (ภาวะพึ่งพิงถาวร · มุ่งพยุงกิจวัตรและศักดิ์ศรีความเป็นมนุษย์):",
+                "body": "เมื่อผู้สูงอายุสูญเสียความสามารถในการช่วยเหลือตนเองอย่างถาวร เป้าหมายจึงเปลี่ยนมาเป็น [[การช่วยเหลือกิจวัตรประจำวัน (ADL) ป้องกันแผลกดทับ และแบ่งเบาภาระผู้ดูแลในครอบครัว]]"
             },
             {
-                "lead": "Health–Social Care Integration (คลิป A):",
-                "body": "ลำสนธิโมเดลเชื่อม Care Manager วิชาชีพจากระบบสุขภาพ เข้ากับนักบริบาลชุมชน (CG) และงบประมาณสวัสดิการท้องถิ่นของ อบต. ลงเยี่ยมดูแลถึงบ้านสม่ำเสมอ"
+                "lead": "เชื่อมระบบสุขภาพเข้ากับสวัสดิการท้องถิ่น (คลิป A — ลำสนธิโมเดล):",
+                "body": "พยาบาลผู้จัดการระบบดูแล (Care Manager) จาก รพ.สต. ทำงานร่วมกับ [[นักบริบาลชุมชน (CG) และงบกองทุน LTC ของ อบต.]] ลงเยี่ยมดูแลผู้ป่วยติดบ้านติดเตียงสม่ำเสมอ"
             },
             {
-                "lead": "สมการ WHO Functional Ability = IC × Environment (คลิป B):",
-                "body": "แม้ขีดความสามารถทางกายภายใน (Intrinsic Capacity) ลดลงถาวร แต่การเทปูนทำทางลาดและดัดแปลงพื้นที่อาบน้ำช่วยให้สิ่งแวดล้อมชดเชยข้อจำกัดได้อย่างเป็นรูปธรรม"
+                "lead": "ปรับสภาพแวดล้อมเพื่อชดเชยสมรรถภาพร่างกายที่ลดลง (คลิป B — IC × Environment):",
+                "body": "แม้สมรรถภาพทางกายของผู้ป่วยลดลงถาวร แต่ [[การเทปูนทำทางลาดและดัดแปลงพื้นที่อาบน้ำ]] ช่วยให้ผู้ป่วยพึ่งตนเองได้มากขึ้นและใช้ชีวิตอย่างมีศักดิ์ศรี"
             }
         ],
-        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (5) Long-Term Care (LTC) และสมการความสามารถเชิงหน้าที่ของ WHO &rarr;",
-        "notes": "คลิปต้นแบบ LTC ของไทย ณ อ.ลำสนธิ จ.ลพบุรี ทั้งมิตินักบริบาลชุมชนร่วมกับท้องถิ่น และการดัดแปลงสภาพแวดล้อมบ้านผู้ป่วย",
+        "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด รูปแบบที่ (5) Long-Term Care (LTC) และสมการความสามารถในการใช้ชีวิตจริงของ WHO &rarr;",
+        "notes": "คลิปต้นแบบ LTC ของไทย ณ อ.ลำสนธิ จ.ลพบุรี ทั้งมิตินักบริบาลชุมชนร่วมกับท้องถิ่น และการปรับสภาพบ้านผู้ป่วย",
         "section": "stage4",
         "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
         "actClass": "is-act-4",
@@ -1848,25 +1842,25 @@
         "actLabel": "STAGE 4 · MODEL (5) LONG-TERM CARE (IC × ENVIRONMENT)",
         "timeA": "09.18 – 09.19 น.",
         "timeB": "09.19 – 09.20 น.",
-        "title": "รูปแบบที่ (5) Long-Term Care (LTC): การพยุงความสามารถเชิงหน้าที่ (IC × Environment) เมื่อสูญเสียสมรรถภาพถาวร",
+        "title": "รูปแบบที่ (5) Long-Term Care (LTC): การพยุงความสามารถในการใช้ชีวิตจริง (IC × Environment) เมื่อมีภาวะพึ่งพิงถาวร",
         "fwImg": "hs2-concise-fig12.png",
-        "overallSummaryHtml": "การดูแลระยะยาว (<em>Long-Term Care: LTC</em>) มุ่งให้การสนับสนุนทางการแพทย์ กิจวัตรส่วนบุคคล และสังคมอย่างต่อเนื่องไม่จำกัดระยะเวลา แก่ผู้ที่สัญญาณชีพคงที่แต่มีการสูญเสียขีดความสามารถภายในกายหรือสมองอย่างถาวร (เช่น ติดบ้านติดเตียง หรือสมองเสื่อมหลังพ้นระยะฟื้นตัว 6 เดือน) โดยชดเชยด้วย <strong>สภาพแวดล้อมและระบบผู้ดูแล (Intrinsic Capacity × Environment)</strong> เพื่อคงความสามารถเชิงหน้าที่และศักดิ์ศรีความเป็นมนุษย์",
-        "anchorHtml": "<strong>Model (5) Anatomy (Case 3):</strong> <code>Sustained Functional Dependence (&ge;1 Basic ADL)</code> &middot; ระยะเปิดยาวนาน &middot; <code>CM + CG + อปท. + Respite Care</code>",
+        "overallSummaryHtml": "การดูแลระยะยาว (<em>Long-Term Care: LTC</em>) คือการดูแลสนับสนุนทั้งด้านสุขภาพ กิจวัตรประจำวัน และสังคมอย่างต่อเนื่องไม่จำกัดระยะเวลา สำหรับผู้ที่สัญญาณชีพคงที่แต่สูญเสียสมรรถภาพทางกายหรือสมองอย่างถาวร (เช่น ติดบ้านติดเตียง หรือสมองเสื่อมหลังพ้นระยะฟื้นฟู 6 เดือน) โดยใช้ <strong>สภาพแวดล้อมและผู้ดูแลเข้าชดเชย (Intrinsic Capacity × Environment)</strong> เพื่อให้ดำรงชีวิตได้อย่างมีคุณภาพและสมศักดิ์ศรี",
+        "anchorHtml": "<strong>Model (5) Anatomy (Case 3):</strong> <code>พึ่งพิงกิจวัตรถาวร (&ge;1 Basic ADL)</code> &middot; ดูแลต่อเนื่องระยะยาว &middot; <code>CM + CG + อปท. + พักภาระผู้ดูแล</code>",
         "keyPoints": [
             {
-                "lead": "กรอบสูงวัยอย่างมีสุขภาวะของ WHO: Functional Ability = Intrinsic Capacity × Environment:",
-                "body": "แม้อายุหรือโรคทำให้ขีดความสามารถภายในร่างกายและสติปัญญา (IC) ลดลงถาวร แต่หากจัดสภาพแวดล้อมทางกายภาพ อุปกรณ์ช่วยเหลือ และผู้ดูแลให้เหมาะสม ผู้สูงอายุยังสามารถดำรงชีวิตอย่างมีศักดิ์ศรีได้"
+                "lead": "สมการสูงวัยอย่างมีสุขภาวะของ WHO (Functional Ability = IC × Environment):",
+                "body": "แม้สมรรถภาพทางกายและสมองของตัวผู้ป่วย ([[Intrinsic Capacity: IC]]) จะถดถอยถาวร แต่หากจัด [[สภาพแวดล้อม กายอุปกรณ์ และผู้ดูแลหนุนเสริม (Environment)]] ให้ดี ผู้สูงอายุยังใช้ชีวิตอย่างมีคุณค่าได้"
             },
             {
-                "lead": "จุดตัดสำคัญจาก IMC และ Chronic Care (How LTC is Distinguished):",
-                "body": "ผู้ป่วยมีความจำเป็นต้องพึ่งพิงในการทำกิจวัตรพื้นฐาน (≥ 1 Basic ADL) หรือต้องได้รับการดูแลกำกับจากภาวะสมองเสื่อมอย่างถาวรโดยไม่ได้คาดหวังการฟื้นกลับเป็นปกติเหมือน IMC และไม่ได้มุ่งปรับยาคุมโรคเพียงอย่างเดียวเหมือน Chronic Care"
+                "lead": "จุดตัดสำคัญที่แยก LTC ออกจาก IMC และ Chronic Care:",
+                "body": "LTC ใช้เมื่อผู้ป่วย [[ต้องพึ่งพิงผู้อื่นในการทำกิจวัตรพื้นฐาน (≥ 1 Basic ADL) หรือมีภาวะสมองเสื่อมอย่างถาวร]] โดยไม่ได้คาดหวังว่าจะฟื้นกลับเป็นปกติใน 6 เดือนเหมือน IMC และไม่ใช่แค่การปรับยาคุมโรคเหมือน Chronic Care"
             },
             {
-                "lead": "เครือข่ายการจัดบริการ LTC ในชุมชนไทยและการป้องกันผู้ดูแลหมดไฟ:",
-                "body": "เชื่อมระบบ Care Manager (CM) พยาบาล/สหวิชาชีพปฐมภูมิ ร่วมกับ Caregiver (CG) และกองทุน LTC ท้องถิ่น (สปสช. + อปท.) พร้อมบริการพักภาระผู้ดูแล (Respite Care) และศูนย์ดูแลกลางวัน"
+                "lead": "หัวใจของระบบ LTC ไทยคือการบูรณาการชุมชนและป้องกัน ‘ผู้ดูแลหมดไฟ’:",
+                "body": "เชื่อม [[Care Manager (CM)]] วิชาชีพสุขภาพ เข้ากับ [[Caregiver (CG)]] และงบท้องถิ่น (สปสช. + อปท.) พร้อมจัดบริการศูนย์ดูแลกลางวันและ [[บริการพักภาระผู้ดูแลในครอบครัว (Respite Care)]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 29 (S58–S59): สอดคล้องกับสไลด์ P25–P26 ของอาจารย์ณัฐวุฒิ และกรอบ WHO Integrated Continuum of Long-Term Care (2021) สำหรับ Case 3"
+        "notes": "สไลด์คู่ที่ 36 (S77–S78): กรอบ WHO Integrated Continuum of Long-Term Care (2021) และระบบ CM–CG–อปท. ของไทย"
     },
     {
         "vdoTrigger": true,
@@ -1884,20 +1878,20 @@
         ],
         "prompts": [
             {
-                "lead": "WHY (เปลี่ยนเข็มทิศจากการยื้ออวัยวะสู่การบรรเทาความทุกข์ทรมาน 4 มิติ):",
-                "body": "ในโรคระยะลุกลามที่ไม่ตอบสนองต่อการรักษาหายขาด หัตถการพยุงชีพเชิงรุกรานอาจกลายเป็นเพียงการยื้อกระบวนการเสียชีวิตและเพิ่มความทุกข์ทรมานทั้งผู้ป่วยและครอบครัว"
+                "lead": "WHY (เปลี่ยนเป้าหมายจากการยื้อความตาย สู่การบรรเทาความทุกข์ทรมาน):",
+                "body": "ในโรคร้ายแรงระยะลุกลามที่ไม่อาจรักษาให้หายขาด [[การใส่ท่อหรือใช้เครื่องพยุงชีพยื้อชีวิตในวาระสุดท้าย]] มักเพิ่มความทรมานให้ทั้งผู้ป่วยและครอบครัวโดยไม่เกิดประโยชน์"
             },
             {
-                "lead": "WHAT (Advance Care Planning & มาตรา 12 พ.ร.บ. สุขภาพแห่งชาติ 2550):",
-                "body": "การพูดคุยเป้าหมายการดูแลล่วงหน้าและทำหนังสือแสดงเจตนา (Living Will) ขณะยังมีสติสัมปชัญญะดี ช่วยให้ทีมแพทย์และญาติเคารพเจตจำนงของผู้ป่วยได้อย่างมั่นใจ"
+                "lead": "WHAT (วางแผนการดูแลล่วงหน้าและใช้สิทธิตามมาตรา 12):",
+                "body": "การพูดคุยเป้าหมายการรักษาล่วงหน้า ([[Advance Care Planning: ACP]]) และทำหนังสือแสดงเจตนาขณะยังมีสติสัมปชัญญะดี ช่วยให้ทีมแพทย์และครอบครัวเคารพความต้องการของผู้ป่วยได้อย่างมั่นใจ"
             },
             {
                 "lead": "WHERE & WHICH (เครือข่ายประคับประคองเชื่อมโรงพยาบาลสู่บ้าน):",
-                "body": "การจัดการอาการปวด-หอบเหนื่อยอย่างมีมาตรฐานร่วมกับหน่วยปฐมภูมิ ช่วยให้ผู้ป่วยใช้เวลาช่วงท้ายของชีวิต (EoLC) อย่างสงบและสมศักดิ์ศรีในบ้านของตนเอง"
+                "body": "การคุมอาการปวดและหอบเหนื่อยอย่างมีมาตรฐานร่วมกับทีมเยี่ยมบ้านปฐมภูมิ ช่วยให้ผู้ป่วย [[ใช้เวลาช่วงท้ายของชีวิตอย่างสงบและสมศักดิ์ศรีที่บ้าน]]"
             }
         ],
         "bridgeText": "ถัดไป: เข้าสู่กรอบแนวคิด (6) Palliative Care · SHS 4 มิติ · เปรียบเทียบ LTC vs. Palliative · และ (7) End-of-Life Care &rarr;",
-        "notes": "คลิป BBC News ไทย ช่วง 02:10–02:58 (48 วินาที) เชื่อมโยงทั้งปรัชญา Palliative Care, การวางแผน ACP มาตรา 12 และการดูแลระยะท้ายที่บ้าน (EoLC)",
+        "notes": "คลิป BBC News ไทย ช่วง 02:10–02:58 (48 วินาที) เชื่อมปรัชญา Palliative Care การทำ ACP มาตรา 12 และการดูแลระยะท้ายที่บ้าน",
         "section": "stage4",
         "sectionLabel": "Stage 4 · 7 Models of Care & VDO Triggers",
         "actClass": "is-act-4",
@@ -1912,25 +1906,25 @@
         "actLabel": "STAGE 4 · MODEL (6) PALLIATIVE CARE",
         "timeA": "09.21 – 09.21 น.",
         "timeB": "09.21 – 09.22 น.",
-        "title": "รูปแบบที่ (6) Palliative Care: การดูแลประคับประคองตั้งแต่ระยะเริ่มต้นควบคู่การรักษาตัวโรค และเส้นทางโรค 3 รูปแบบ",
+        "title": "รูปแบบที่ (6) Palliative Care: การดูแลประคับประคองตั้งแต่ระยะแรกควบคู่กับการรักษาโรคหลัก และเส้นทางโรค 3 รูปแบบ",
         "fwImg": "hs2-concise-fig13.png",
-        "overallSummaryHtml": "การดูแลแบบประคับประคองยุคใหม่ก้าวข้ามความเข้าใจเดิมที่รอเริ่มเฉพาะเมื่อหมดหนทางรักษา (<em>Brink-of-Death</em>) ไปสู่ <strong>การดูแลประคับประคองแบบบูรณาการตั้งแต่ระยะเริ่มต้นควบคู่กับการรักษาตัวโรคหลัก</strong> ทันทีที่ผู้ป่วยและครอบครัวเผชิญความทุกข์ทรมานจากโรคร้ายแรง ซึ่งมีหลักฐานเชิงประจักษ์ชัดเจนว่าช่วยยกระดับคุณภาพชีวิต ลดภาวะซึมเศร้า ลดหัตถการกู้ชีพที่ไม่เกิดประโยชน์ และไม่ทำให้อายุสั้นลง (Temel et al., 2010)",
-        "anchorHtml": "<strong>Model (6) Anatomy (Case 3 · Quiz ข้อ 7):</strong> เริ่มเมื่อมี <code>Serious Suffering</code> ควบคู่การรักษาโรคหลัก &middot; ไม่ต้องรอเข้าสู่ระยะใกล้เสียชีวิต",
+        "overallSummaryHtml": "การดูแลแบบประคับประคองยุคใหม่ไม่ได้รอเริ่มเมื่อหมดหนทางรักษา แต่เริ่ม <strong>ควบคู่ไปกับการรักษาโรคหลักตั้งแต่วันแรกที่ผู้ป่วยและครอบครัวเผชิญความทุกข์ทรมานจากโรคร้ายแรง</strong> ซึ่งมีหลักฐานระดับการทดลองทางคลินิกชัดเจนว่า <strong>ช่วยเพิ่มคุณภาพชีวิต ลดภาวะซึมเศร้า ลดการยื้อชีวิตที่ไม่เกิดประโยชน์ และมีอายุรอดชีวิตยาวนานขึ้น</strong> (Temel et al., 2010)",
+        "anchorHtml": "<strong>Model (6) Anatomy (Case 3 · Quiz ข้อ 7):</strong> เริ่มทันทีที่มี <code>ความทุกข์ทรมานรุนแรง (SHS)</code> ควบคู่การรักษาโรคหลัก &middot; ไม่ต้องรอระยะใกล้เสียชีวิต",
         "keyPoints": [
             {
-                "lead": "เปลี่ยนจากเส้นตัดฉับพลันสู่โมเดลคู่ขนาน (Concurrent / Bow-Tie Care Model — WHO, 2002):",
-                "body": "ให้การจัดการอาการปวดและบรรเทาความทุกข์ทรมานควบคู่ไปกับเคมีบำบัด การรักษาภาวะหัวใจ/ไตล้มเหลว หรือการดูแลโรคเรื้อรังตั้งแต่ช่วงต้นของโรค แล้วค่อยเพิ่มสัดส่วนขึ้นเมื่อโรคลุกลามไปจนถึงการดูแลครอบครัวหลังสูญเสีย (Bereavement)"
+                "lead": "ดูแลควบคู่การรักษาตัวโรคตั้งแต่วันวินิจฉัย (Concurrent Care Model — WHO, 2002):",
+                "body": "จัดการอาการปวดและดูแลจิตใจ [[ควบคู่ไปกับการให้เคมีบำบัดหรือการรักษาภาวะหัวใจ/ไตล้มเหลวตั้งแต่ระยะแรก]] แล้วค่อยเพิ่มบทบาทขึ้นเมื่อโรคลุกลาม ต่อเนื่องไปจนถึงการดูแลครอบครัวหลังการสูญเสีย"
             },
             {
-                "lead": "หลักฐานเชิงประจักษ์ระดับ RCT (Temel et al., 2010 NEJM):",
-                "body": "ผู้ป่วยมะเร็งปอดระยะแพร่กระจายที่ได้รับ Early Palliative Care ควบคู่การรักษามาตรฐาน มีคุณภาพชีวิตดีกว่า ซึมเศร้าน้อยกว่า รับเคมีบำบัดรุนแรงช่วงท้ายลดลง และมีมัธยฐานการรอดชีวิตยาวนานกว่ากลุ่มควบคุม"
+                "lead": "หลักฐานเชิงประจักษ์ที่เปลี่ยนเวชปฏิบัติโลก (Temel et al., 2010 NEJM):",
+                "body": "ผู้ป่วยมะเร็งปอดระยะแพร่กระจายที่ได้รับ Early Palliative Care คู่กับการรักษามาตรฐาน [[มีคุณภาพชีวิตดีกว่า ซึมเศร้าน้อยกว่า ได้รับเคมีบำบัดรุนแรงช่วงท้ายลดลง และรอดชีวิตนานกว่ากลุ่มควบคุม]]"
             },
             {
-                "lead": "เส้นทางความเสื่อมถอย 3 รูปแบบที่ต้องการการวางแผนประคับประคองต่างจังหวะ (Murray et al., 2005):",
-                "body": "(1) ทรุดลงชัดเจนในช่วงสั้น เช่น มะเร็งระยะลุกลาม (2) เสื่อมลงเป็นขั้นบันไดพร้อมวิกฤตกำเริบซ้ำ เช่น หัวใจหรือปอดล้มเหลวเรื้อรัง และ (3) เสื่อมถอยช้าและยาวนาน เช่น ภาวะเปราะบางและสมองเสื่อม"
+                "lead": "วางแผนประคับประคองให้เหมาะกับเส้นทางความเสื่อมถอยทั้ง 3 รูปแบบ (Murray et al., 2005):",
+                "body": "(1) [[ทรุดลงชัดเจนในช่วงสั้น]] เช่น มะเร็งระยะลุกลาม (2) [[เสื่อมลงเป็นขั้นบันไดพร้อมวิกฤตกำเริบซ้ำ]] เช่น หัวใจหรือปอดล้มเหลวเรื้อรัง และ (3) [[เสื่อมถอยช้าและยาวนาน]] เช่น ภาวะเปราะบางและสมองเสื่อม"
             }
         ],
-        "notes": "สไลด์คู่ที่ 30 (S60–S61): สอดคล้องกับสไลด์ P29–P31 ของอาจารย์ณัฐวุฒิ, Temel et al. (2010) และเส้นทางความเสื่อมถอย 3 รูปแบบของ Murray et al. (2005)"
+        "notes": "สไลด์คู่ที่ 37 (S80–S81): หลักการ Early Integrated Palliative Care, งานวิจัย Temel (2010) และเส้นทางโรค 3 รูปแบบของ Murray (2005)"
     },
     {
         "id": "shs-phc-palliative-network",
@@ -1940,21 +1934,21 @@
         "actLabel": "STAGE 4 · 4D SHS & PHC-ANCHORED PALLIATIVE NETWORK",
         "timeA": "09.22 – 09.22 น.",
         "timeB": "09.22 – 09.23 น.",
-        "title": "การประเมินความทุกข์ทรมาน 4 มิติ (SHS) และเครือข่ายบริการประคับประคองสองระดับที่มีปฐมภูมิเป็นฐาน",
+        "title": "เกณฑ์ความทุกข์ทรมานด้านสุขภาพ 4 มิติ (SHS) และเครือข่ายบริการประคับประคองสองระดับที่มีปฐมภูมิเป็นฐาน",
         "fwImg": "hs2/hd_concise_fig14.jpg",
-        "overallSummaryHtml": "เกณฑ์ชี้วัดความต้องการบริการประคับประคองไม่ได้ขึ้นอยู่กับการพยากรณ์วันเสียชีวิตเพียงอย่างเดียว แต่ยึด <strong>ความทุกข์ทรมานด้านสุขภาพอย่างรุนแรง 4 มิติ (Serious Health-Related Suffering: SHS)</strong> ของทั้งผู้ป่วยและครอบครัว โดยจัดระบบบริการเป็นเครือข่ายสองระดับที่เชื่อมทีมประคับประคองเฉพาะทางในโรงพยาบาล เข้ากับทีมบริการปฐมภูมิและชุมชนเพื่อให้ผู้ป่วยได้รับการดูแลต่อเนื่องที่บ้าน",
-        "anchorHtml": "<strong>กลไกจัดบริการ (Case 3):</strong> ประเมิน <code>4D SHS</code> (กาย · จิตใจ · สังคม · จิตวิญญาณ) + เครือข่าย <code>Specialist PC &harr; Primary Care Home Team</code>",
+        "overallSummaryHtml": "เกณฑ์เริ่มให้การดูแลแบบประคับประคองไม่ได้ขึ้นอยู่กับการทายเวลาเสียชีวิต แต่ยึด <strong>ความทุกข์ทรมานด้านสุขภาพอย่างรุนแรงครบ 4 มิติ (Serious Health-Related Suffering: SHS)</strong> ของผู้ป่วยและครอบครัว โดยจัดบริการเป็นเครือข่าย 2 ระดับที่เชื่อม <strong>ทีมเฉพาะทางในโรงพยาบาล</strong> เข้ากับ <strong>ทีมปฐมภูมิใกล้บ้าน</strong> เพื่อให้ผู้ป่วยได้รับการดูแลที่บ้านอย่างอุ่นใจ",
+        "anchorHtml": "<strong>กลไกจัดบริการ (Case 3):</strong> ประเมิน <code>SHS 4 มิติ</code> (กาย · จิตใจ · สังคม · จิตวิญญาณ) + เครือข่าย <code>ทีมเฉพาะทาง รพ. &harr; ทีมเยี่ยมบ้านปฐมภูมิ</code>",
         "keyPoints": [
             {
-                "lead": "ความทุกข์ทรมานด้านสุขภาพอย่างรุนแรงครบ 4 มิติ (4D SHS — Knaul et al., 2018):",
-                "body": "ครอบคลุม (1) มิติทางกาย เช่น อาการปวด หอบเหนื่อย คลื่นไส้ (2) มิติทางจิตใจ เช่น ความกลัว วิตกกังวล ซึมเศร้า (3) มิติทางสังคม เช่น ภาระผู้ดูแลและเศรษฐกิจครัวเรือน และ (4) มิติทางจิตวิญญาณ เช่น คุณค่าความหมายของชีวิตและการปล่อยวาง"
+                "lead": "ประเมินความทุกข์ทรมานด้านสุขภาพอย่างรุนแรงครบ 4 มิติ (4D SHS — Knaul et al., 2018):",
+                "body": "ดูแลครอบคลุม (1) [[ทางกาย]] เช่น ปวด หอบเหนื่อย คลื่นไส้ (2) [[ทางจิตใจ]] เช่น กลัว กังวล ซึมเศร้า (3) [[ทางสังคม]] เช่น ภาระผู้ดูแลและปัญหาการเงินครัวเรือน และ (4) [[ทางจิตวิญญาณ]] เช่น ความหมายของชีวิตและการจากไปอย่างสงบ"
             },
             {
-                "lead": "เครือข่ายจัดบริการประคับประคองสองระดับ (Two-Tier Integrated Palliative Network):",
-                "body": "ทีมเฉพาะทางในโรงพยาบาล (Specialist Palliative Care) จัดการอาการซับซ้อน ปรับสูตรยาโอปิออยด์ และวางแผนร่วม ก่อนเชื่อมส่งไม้ต่อให้ทีมปฐมภูมิ (Generalist/PHC Team) เยี่ยมบ้าน ติดตามอาการ และพยุงผู้ดูแลอย่างต่อเนื่อง"
+                "lead": "เครือข่ายบริการประคับประคอง 2 ระดับไร้รอยต่อ (Specialist ↔ Primary Care):",
+                "body": "[[ทีมเฉพาะทางในโรงพยาบาล]] ช่วยตั้งสูตรยาควบคุมอาการซับซ้อน (เช่น มอร์ฟีน) และวางแผนการดูแลร่วม ก่อนส่งไม้ต่อให้ [[ทีมบริการปฐมภูมิและศูนย์ดูแลต่อเนื่อง (COC)]] เยี่ยมติดตามอาการและพยุงครอบครัวถึงบ้าน"
             }
         ],
-        "notes": "สไลด์คู่ที่ 31 (S62–S63): ขยายความกลไกการจัดบริการประคับประคองโดยมีปฐมภูมิเป็นฐานตามแนวทาง WHO (2018) และเครือข่ายบริการสุขภาพไทย"
+        "notes": "สไลด์คู่ที่ 38 (S82–S83): กรอบการประเมิน SHS 4 มิติ และการเชื่อมเครือข่าย Palliative Care สู่ระบบปฐมภูมิ (WHO, 2018)"
     },
     {
         "id": "contrast-ltc-vs-palliative",
@@ -1964,25 +1958,25 @@
         "actLabel": "STAGE 4 · ANALYTIC CONTRAST: LTC vs. PALLIATIVE CARE",
         "timeA": "09.23 – 09.24 น.",
         "timeB": "09.24 – 09.24 น.",
-        "title": "การเปรียบเทียบเชิงวิเคราะห์ 5 มิติ: Long-Term Care (LTC) เทียบกับ Early Integrated Palliative Care",
+        "title": "การเปรียบเทียบเชิงวิเคราะห์ 5 มิติ: การดูแลระยะยาว (LTC) เทียบกับการดูแลประคับประคอง (Palliative Care)",
         "fwImg": "hs2/hd_ltc_vs_palliative.jpg",
-        "overallSummaryHtml": "ในผู้สูงอายุที่มีโรคร่วมซับซ้อน การดูแลระยะยาว (<code>LTC</code>) และการดูแลแบบประคับประคอง (<code>Palliative Care</code>) มักต้องทำงานซ้อนทับและหนุนเสริมกัน แต่ทั้งสองรูปแบบมีเกณฑ์กระตุ้นเริ่มต้น เป้าหมายหลัก และชุดทักษะบริการที่แตกต่างกันอย่างชัดเจนใน 5 มิติวิเคราะห์ ซึ่งแพทย์ต้องแยกแยะให้แม่นยำเพื่อไม่ให้ผู้ป่วยติดเตียงขาดการจัดการอาการปวด หรือผู้ป่วยระยะลุกลามขาดระบบพยุงกิจวัตรที่บ้าน",
-        "anchorHtml": "<strong>ตารางวิเคราะห์คู่เหมือน Case 3:</strong> <code>LTC</code> (เกณฑ์พึ่งพิง ADL ถาวร) &ne; <code>Palliative</code> (เกณฑ์ความทุกข์ทรมาน SHS โรคคุกคามชีวิต) — แต่บูรณาการร่วมกันได้!",
+        "overallSummaryHtml": "ในผู้สูงอายุที่มีโรคร่วมซับซ้อน ทั้ง <code>LTC</code> และ <code>Palliative Care</code> มักต้องทำควบคู่กัน แต่ทั้งสองระบบมี <strong>เกณฑ์เริ่มต้น เป้าหมายหลัก และชุดทักษะบริการที่ต่างกันชัดเจน</strong> การแยกความต่างให้ออกจะช่วยให้ผู้ป่วยติดเตียงไม่ถูกปล่อยให้ทนปวดโดยขาดการประคับประคอง และผู้ป่วยโรคร้ายแรงไม่ขาดคนช่วยพยุงกิจวัตรที่บ้าน",
+        "anchorHtml": "<strong>ตารางวิเคราะห์คู่เหมือน Case 3:</strong> <code>LTC</code> (เริ่มเมื่อพึ่งพิง ADL ถาวร) &ne; <code>Palliative</code> (เริ่มเมื่อมี SHS จากโรคร้ายแรง) — แต่ผสานร่วมกันได้!",
         "keyPoints": [
             {
-                "lead": "เกณฑ์เริ่มต้นและกลุ่มเป้าหมาย (Entry Trigger & Target Population):",
-                "body": "LTC เริ่มเมื่อสูญเสียความสามารถในการทำกิจวัตรพื้นฐานอย่างถาวร (Sustained ADL loss) แม้ไม่มีโรคคุกคามชีวิตระยะสั้น ขณะที่ Palliative Care เริ่มเมื่อเผชิญโรคร้ายแรงคุกคามชีวิตที่มีความทุกข์ทรมาน (SHS) แม้ผู้ป่วยยังเดินและทำกิจวัตรเองได้"
+                "lead": "ต่างกันที่ ‘เกณฑ์เริ่มต้น’ (Entry Trigger):",
+                "body": "[[LTC]] เริ่มเมื่อผู้ป่วยสูญเสียความสามารถในการทำกิจวัตรประจำวันอย่างถาวร แม้ไม่ได้เป็นโรคร้ายแรงระยะสั้น ส่วน [[Palliative Care]] เริ่มเมื่อเผชิญโรคร้ายแรงที่ก่อความทุกข์ทรมาน (SHS) แม้ผู้ป่วยยังช่วยเหลือตนเองได้ดี"
             },
             {
-                "lead": "เป้าหมายหลักและกิจกรรมแกนกลาง (Core Goal & Interventions):",
-                "body": "LTC เน้นชดเชยสมรรถภาพที่ขาดหาย ปรับสิ่งแวดล้อม ป้องกันแผลกดทับ/ข้อติด และหนุนผู้ดูแล ส่วน Palliative Care เน้นควบคุมอาการรบกวนรุนแรง สื่อสารเป้าหมายการรักษา และดูแลจิตใจ-จิตวิญญาณ"
+                "lead": "ต่างกันที่ ‘เป้าหมายหลักและกิจกรรมบริการ’ (Core Focus):",
+                "body": "[[LTC]] เน้นชดเชยสมรรถภาพที่ลดลง ปรับบ้าน ป้องกันแผลกดทับ และแบ่งเบาภาระผู้ดูแล ส่วน [[Palliative Care]] เน้นบำบัดอาการรบกวนรุนแรง วางแผนเป้าหมายการรักษา (ACP) และดูแลจิตใจ–จิตวิญญาณ"
             },
             {
-                "lead": "การบูรณาการร่วมกันในผู้ป่วยสมองเสื่อมหรือติดเตียงระยะก้าวหน้า:",
-                "body": "ใช้ระบบ LTC พยุงกิจวัตรประจำวันและลดภาระครอบครัว ควบคู่กับการนำหลัก Palliative Care เข้ามาบรรเทาอาการสุขสบายและวางแผนการดูแลล่วงหน้า"
+                "lead": "ผสานทั้งสองระบบเข้าด้วยกันเมื่อผู้ป่วยติดเตียงเข้าสู่ระยะท้ายของโรค:",
+                "body": "ในผู้ป่วยสมองเสื่อมขั้นรุนแรงหรือติดเตียงที่มีโรคแทรกซ้อนซ้ำซ้อน ต้องใช้ [[ระบบ LTC ช่วยพยุงกิจวัตรและครอบครัว]] ควบคู่กับ [[หลัก Palliative Care เพื่อบรรเทาอาการทุกข์ทรมานให้ผู้ป่วยสุขสบายขึ้น]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 32 (S64–S65): ตอบโจทย์เปรียบเทียบเชิงวิเคราะห์ใน Case Discussion ที่ 3 อย่างตรงประเด็น"
+        "notes": "สไลด์คู่ที่ 39 (S84–S85): ตารางเปรียบเทียบ LTC กับ Palliative Care สำหรับใช้ตอบโจทย์วิเคราะห์ใน Case Discussion ที่ 3"
     },
     {
         "id": "model7-end-of-life-care",
@@ -1994,23 +1988,23 @@
         "timeB": "09.25 – 09.25 น.",
         "title": "รูปแบบที่ (7) End-of-Life Care (EoLC) & Hospice: การดูแลระยะท้ายของชีวิต (≤ 12 เดือนสุดท้าย) และมาตรา 12",
         "fwImg": "hs2/hs2_nb_eolc_model7.jpg",
-        "overallSummaryHtml": "การดูแลระยะท้ายของชีวิต (<em>End-of-Life Care: EoLC</em>) เป็นหมวดย่อยที่เข้มข้นของการดูแลประคับประคองสำหรับผู้ที่ได้รับการประเมินทางคลินิกแล้วว่ามีแนวโน้มเสียชีวิตภายใน <strong>12 เดือนข้างหน้า</strong> (รวมถึงระยะวันสุดท้ายของชีวิต 48–72 ชั่วโมง) โดยมีหัวใจสำคัญคือการเปลี่ยนเป้าหมายจากการรักษาตัวโรคหรือการยื้อความตายใน ICU มาเป็นการช่วยให้ผู้ป่วยใช้ชีวิตที่เหลืออย่างมีคุณภาพสูงสุดและจากไปอย่างสมศักดิ์ศรีในสถานที่ที่ปรารถนาตามเจตจำนงล่วงหน้า (<code>ACP</code>)",
-        "anchorHtml": "<strong>Model (7) Anatomy:</strong> <code>Palliative &supset; EoLC (&le;12 เดือน) &supset; Hospice / Final 48–72 ชม.</code> + สิทธิ์ตาม <code>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 12</code>",
+        "overallSummaryHtml": "การดูแลระยะท้ายของชีวิต (<em>End-of-Life Care: EoLC</em>) เป็นส่วนหนึ่งที่เข้มข้นของการดูแลประคับประคองสำหรับผู้ป่วยที่แพทย์ประเมินแล้วว่า <strong>มีแนวโน้มเสียชีวิตภายใน 12 เดือนข้างหน้า</strong> (รวมถึงช่วง 48–72 ชั่วโมงสุดท้ายของชีวิต) โดยมุ่งเปลี่ยนเป้าหมายจากการยื้อความตายใน ICU มาเป็นการ <strong>ดูแลให้ผู้ป่วยสุขสบายที่สุดและจากไปอย่างสมศักดิ์ศรีตามเจตจำนงล่วงหน้า (<code>ACP</code>)</strong>",
+        "anchorHtml": "<strong>Model (7) Anatomy:</strong> <code>Palliative &supset; EoLC (&le;12 เดือน) &supset; Hospice / 48–72 ชม. สุดท้าย</code> + สิทธิตาม <code>พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 12</code>",
         "keyPoints": [
             {
-                "lead": "ความสัมพันธ์ของคำสำคัญ 3 วงซ้อน (Palliative Care ⊃ End-of-Life Care ⊃ Hospice Care):",
-                "body": "Palliative Care เริ่มได้ตั้งแต่ต้นโรคเมื่อมีอาการทุกข์ทรมาน ส่วน EoLC เริ่มเมื่อรับรู้เส้นทางเข้าสู่ระยะท้าย (มัก ≤ 12 เดือนสุดท้าย และแยกย่อยระยะ Last days of life 48–72 ชั่วโมงสุดท้ายตาม NICE NG31) ขณะที่ Hospice Care คือรูปแบบการจัดบริการเพื่อรองรับระยะท้ายโดยเฉพาะ"
+                "lead": "ความสัมพันธ์ของคำสำคัญ 3 วงซ้อน (Palliative ⊃ End-of-Life ⊃ Hospice):",
+                "body": "[[Palliative Care]] เริ่มได้ตั้งแต่ต้นโรคเมื่อมีความทุกข์ทรมาน ส่วน [[EoLC]] เริ่มเมื่อประเมินว่าเข้าสู่ระยะท้ายของชีวิต ([[คาดว่าเสียชีวิตภายใน 12 เดือน]] และรวมระยะวันสุดท้าย 48–72 ชั่วโมง) ขณะที่ [[Hospice Care]] คือรูปแบบหน่วยหรือโปรแกรมบริการที่จัดขึ้นรองรับระยะท้ายโดยเฉพาะ"
             },
             {
-                "lead": "หลีกเลี่ยงการยื้อความตายที่ไร้ประโยชน์ (Avoiding Futile Intensive Care / Prolonged Death):",
-                "body": "ในระยะเสื่อมถอยที่ไม่อาจย้อนกลับได้ การใส่ท่อช่วยหายใจและเครื่องพยุงชีพเชิงรุกไม่ได้ช่วยยืดชีวิตที่มีความหมาย แต่กลับเพิ่มความทรมานและพรากโอกาสการจากไปอย่างสงบท่ามกลางครอบครัว"
+                "lead": "ยุติการยื้อความตายที่ไม่เกิดประโยชน์ (Avoiding Futile Intensive Care):",
+                "body": "เมื่อโรคเข้าสู่ระยะสุดท้ายที่ไม่อาจย้อนกลับได้ การใส่ท่อช่วยหายใจหรือปั๊มหัวใจไม่ช่วยให้ฟื้นคืน แต่กลับ [[ยืดเวลาแห่งความทรมานและพรากโอกาสการจากไปอย่างสงบท่ามกลางครอบครัว]]"
             },
             {
-                "lead": "การวางแผนการดูแลล่วงหน้าและกฎหมายไทย (ACP & มาตรา 12 พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550):",
-                "body": "เปิดพื้นที่สนทนาเรื่องเป้าหมายการรักษา สถานที่เสียชีวิตที่ต้องการ การสั่งยาล่วงหน้าคุมอาการรบกวน (Anticipatory prescribing) และเคารพหนังสือแสดงเจตนาไม่ประสงค์รับบริการสาธารณสุขที่เป็นไปเพียงเพื่อยืดการตายในวาระสุดท้าย (ไม่เร่งและไม่ยื้อความตาย)"
+                "lead": "วางแผนการดูแลล่วงหน้าและเคารพสิทธิตามกฎหมายไทย (ACP & มาตรา 12):",
+                "body": "พูดคุยเป้าหมายการรักษาและสถานที่เสียชีวิตที่ผู้ป่วยต้องการ เตรียมยาล่วงหน้าสำหรับคุมอาการฉุกเฉินที่บ้าน และเคารพ [[หนังสือแสดงเจตนาไม่รับบริการที่เป็นไปเพียงเพื่อยืดการตายในวาระสุดท้าย (ไม่เร่งและไม่ยื้อความตาย)]]"
             }
         ],
-        "notes": "สไลด์คู่ที่ 33 (S66–S67): สังเคราะห์สไลด์ P31–P34 ของอาจารย์ณัฐวุฒิ (Nested Terminology, Intensive Care Prolonged Death vs Hospice Care, NHS/NICE NG142 & NG31 และมาตรา 12)"
+        "notes": "สไลด์คู่ที่ 40 (S86–S87): กรอบแนวคิด End-of-Life Care (NICE NG142 & NG31), Hospice Care และมาตรา 12 พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550"
     },
     {
         "id": "master-7models-summary-matrix",
@@ -2020,25 +2014,25 @@
         "actLabel": "STAGE 4 · MASTER 7-MODEL SUMMARY MATRIX",
         "timeA": "09.25 – 09.26 น.",
         "timeB": "09.26 – 09.27 น.",
-        "title": "ตารางสังเคราะห์เปรียบเทียบรูปแบบการบริบาลทั้ง 7 รูปแบบ และจุดตัดทางคลินิกที่ห้ามสับสน",
+        "title": "ตารางสังเคราะห์เปรียบเทียบทั้ง 7 รูปแบบการดูแล และจุดตัดสำคัญที่ผู้บริหารและแพทย์ห้ามสับสน",
         "fwImg": "hs2/hs2_nb_master_7models_summary.jpg",
-        "overallSummaryHtml": "ตารางสังเคราะห์ทั้ง 7 รูปแบบการบริบาลแสดงให้เห็นว่า การจำแนกรูปแบบบริการสุขภาพไม่ได้ยึดตามชื่อแผนกหรือตัวอาคาร แต่ยึดตาม <strong>ความต้องการทางสุขภาพ สภาวะความคงที่ทางคลินิก สมรรถนะการทำงาน และพยากรณ์โรคของผู้ป่วย</strong> เป็นตัวกำหนดเป้าหมาย สถานที่ และกรอบเวลาของการดูแล เพื่อให้ระบบสามารถจัดสรรทรัพยากรได้ตรงจุดและเชื่อมต่อกันได้อย่างแม่นยำ",
-        "anchorHtml": "<strong>สรุปจุดตัดแม่นยำทั้ง 7 รูปแบบ (Spec 5–6):</strong> ตรวจสอบ 3 คู่เปรียบเทียบสำคัญก่อนเข้าสู่กรณีศึกษาที่ 2 และ 3",
+        "overallSummaryHtml": "ตารางสังเคราะห์ทั้ง 7 รูปแบบการดูแลสรุปชัดว่า การจัดระบบบริการสุขภาพไม่ได้แบ่งตามชื่อตึกหรือแผนก แต่แบ่งตาม <strong>ความคงที่ของสัญญาณชีพ ความสามารถในการช่วยเหลือตนเอง และพยากรณ์โรคของผู้ป่วย</strong> เพื่อกำหนดเป้าหมาย สถานที่ และกรอบเวลาการดูแลให้ตรงจุดและส่งต่อกันได้โดยไม่ติดขัด",
+        "anchorHtml": "<strong>สรุปจุดตัดแม่นยำทั้ง 7 รูปแบบ (Spec 5–6):</strong> ทบทวน 3 คู่เปรียบเทียบสำคัญก่อนเข้าห้องย่อย Case 2 และ Case 3",
         "keyPoints": [
             {
                 "lead": "คู่ที่ 1 — (1) Emergency Care เทียบกับ (2) Acute Care:",
-                "body": "Emergency มุ่งกู้ชีพภาวะคุกคามชีวิตเฉพาะหน้าโดยไม่นัดหมายในหลักนาทีถึงชั่วโมง (1669/ED) ส่วน Acute Care มุ่งวินิจฉัยและรักษาภาวะเจ็บป่วยรุนแรงที่ยังแปรปรวนในหอผู้ป่วยในเป็นวันถึงสัปดาห์จนโรคสงบ"
+                "body": "[[Emergency]] มุ่งกู้ชีพภาวะวิกฤตคุกคามชีวิตเฉพาะหน้าในระดับนาที–ชั่วโมง (1669/ห้องฉุกเฉิน) ส่วน [[Acute Care]] มุ่งรักษาภาวะเจ็บป่วยรุนแรงที่อาการยังไม่คงที่ในหอผู้ป่วยในเป็นวัน–สัปดาห์จนโรคสงบ"
             },
             {
-                "lead": "คู่ที่ 2 — (4) Intermediate Care (IMC) เทียบกับ (5) Long-Term Care (LTC) และ (3) Chronic Care:",
-                "body": "ทั้งสามกลุ่มมีสัญญาณชีพคงที่แล้ว แต่ Chronic Care มุ่งคุมโรคเรื้อรังระยะยาวไม่ให้กำเริบ ส่วน IMC มุ่งฟื้นฟูสมรรถภาพแบบจำกัดเวลา (≤ 6 เดือน) โดยคาดหวังการฟื้นตัว ขณะที่ LTC มุ่งพยุงกิจวัตรประจำวันระยะยาวเมื่อสูญเสียสมรรถภาพถาวร"
+                "lead": "คู่ที่ 2 — (3) Intermediate Care (IMC) เทียบกับ (4) Chronic Care และ (5) LTC (เมื่อสัญญาณชีพคงที่แล้ว):",
+                "body": "[[IMC]] มุ่งเร่งฟื้นฟูสมรรถภาพในกรอบเวลาจำกัด (≤ 6 เดือน) โดยคาดหวังให้กลับมาพึ่งตนเองได้; [[Chronic Care]] มุ่งคุมโรคเรื้อรังระยะยาวไม่ให้กำเริบ; ส่วน [[LTC]] มุ่งพยุงกิจวัตรระยะยาวเมื่อสูญเสียสมรรถภาพถาวร"
             },
             {
                 "lead": "คู่ที่ 3 — (6) Palliative Care เทียบกับ (7) End-of-Life Care (EoLC):",
-                "body": "Palliative Care เริ่มได้ตั้งแต่ระยะต้นของโรคร้ายแรงเมื่อมีความทุกข์ทรมานควบคู่การรักษาตัวโรคหลัก ส่วน EoLC เป็นการดูแลเข้มข้นเมื่อเข้าสู่เส้นทางระยะท้ายของชีวิต (≤ 12 เดือนสุดท้าย) โดยยึดความสุขสบาย ศักดิ์ศรี และ ACP เป็นเป้าหมายหลัก"
+                "body": "[[Palliative Care]] เริ่มบรรเทาความทุกข์ทรมาน 4 มิติได้ตั้งแต่ระยะแรกควบคู่กับการรักษาโรคหลัก ส่วน [[EoLC]] มุ่งเน้นความสุขสบาย ศักดิ์ศรี และ ACP อย่างเข้มข้นเมื่อเข้าสู่ช่วง ≤ 12 เดือนสุดท้ายของชีวิต"
             }
         ],
-        "notes": "สไลด์คู่ที่ 34 (S68–S69): สอดคล้องแบบ 1 ต่อ 1 กับตาราง Summary P35 ในสไลด์อาจารย์ณัฐวุฒิ ครบทั้ง 7 รูปแบบ (Emergency, Acute, Chronic, IMC, LTC, Palliative, EoLC)"
+        "notes": "สไลด์คู่ที่ 41 (S88–S89): ตารางสรุปเปรียบเทียบครบทั้ง 7 Models of Care และจุดตัดทางคลินิก"
     },
     {
         "id": "hasegawa-cyclic-continuum",
@@ -2050,62 +2044,62 @@
         "timeB": "09.27 – 09.28 น.",
         "title": "วงจรการดูแลที่หมุนเวียนต่อเนื่องในสังคมสูงวัยและโรคร่วมเรื้อรัง (Cyclic Continuum of Care — T. Hasegawa, 2014)",
         "fwImg": "hs2-concise-fig15.png",
-        "overallSummaryHtml": "ตามกรอบแนวคิดของ T. Hasegawa (2014) ระบบบริการสุขภาพในสังคมสูงวัยที่ประชากรมีภาวะโรคร่วมเรื้อรังหลายโรค ต้องเปลี่ยนผ่านจากการรักษาแบบเส้นตรงแยกส่วน (ป่วย–รักษา–หาย) ไปสู่ \"วงจรการดูแลที่หมุนเวียนต่อเนื่อง\" (Cyclic Continuum of Care) เพื่อรองรับธรรมชาติของโรคที่มีจังหวะคงที่ กำเริบ ฟื้นตัว และเสื่อมถอยสลับกันไปตลอดช่วงชีวิต ความยั่งยืนของระบบสุขภาพจึงไม่ได้ขึ้นอยู่กับการขยายขีดความสามารถของโรงพยาบาลเฉียบพลันเพียงอย่างเดียว แต่อยู่ที่การสร้างความเข้มแข็งให้ระบบบริการปฐมภูมิเป็นศูนย์กลางประสานงาน ควบคู่กับการเติมเต็มข้อต่อของบริการหลังพ้นวิกฤตให้เชื่อมโยงกันโดยไม่ให้ผู้ป่วยตกหล่นระหว่างทาง",
-        "anchorHtml": "<strong>บทสังเคราะห์สูงสุดของ HS2:</strong> เชื่อมร้อย <code>Primary Care Hub</code> + <code>Acute Stabilization</code> + ข้อต่อหลังพ้นวิกฤต (<code>IMC · LTC · Palliative/EoLC</code>)",
+        "overallSummaryHtml": "กรอบแนวคิดของ T. Hasegawa (2014) ชี้ว่าผู้สูงอายุที่มีหลายโรคร่วมกันไม่ได้เดินผ่านระบบบริการเป็นเส้นตรง (ป่วย–รักษา–หาย) แต่หมุนเวียนไป–กลับตามจังหวะโรคที่คงที่ กำเริบ ฟื้นตัว และเสื่อมถอย ความยั่งยืนของระบบสุขภาพจึง <strong>ไม่ได้ขึ้นอยู่กับการขยายเตียงรับผู้ป่วยระยะเฉียบพลันในโรงพยาบาลเพียงอย่างเดียว</strong> แต่อยู่ที่การทำให้ <strong>บริการปฐมภูมิเป็นศูนย์กลางประสานงาน</strong> ควบคู่กับการสร้างระบบรองรับหลังพ้นวิกฤตให้ครบทุกข้อต่อ",
+        "anchorHtml": "<strong>บทสังเคราะห์สูงสุดของ HS2:</strong> เชื่อมร้อย <code>ปฐมภูมิเป็นศูนย์กลาง</code> + <code>การรักษาระยะเฉียบพลัน</code> + <code>ระบบรองรับหลังพ้นวิกฤต (IMC · LTC · Palliative/EoLC)</code>",
         "keyPoints": [
             {
-                "lead": "เส้นทางสุขภาพเป็นวงจรพลวัต ไม่ใช่เส้นตรง (Dynamic & Cyclic Transitions):",
-                "body": "การจำหน่ายออกจากโรงพยาบาลไม่ใช่จุดสิ้นสุดของผู้ป่วยโรคร่วมเรื้อรัง ระบบจึงต้องออกแบบให้รองรับการหมุนเวียนไป-กลับอย่างยืดหยุ่นระหว่างโรงพยาบาล คลินิก และบ้านตามระลอกความเจ็บป่วย"
+                "lead": "การจำหน่ายออกจากโรงพยาบาลไม่ใช่จุดสิ้นสุดของการดูแล (Cyclic Transitions):",
+                "body": "ผู้ป่วยโรคร่วมเรื้อรังต้องหมุนเวียนรับบริการระหว่าง [[คลินิกผู้ป่วยนอก หอผู้ป่วยใน หน่วยฟื้นฟู และบ้าน]] ซ้ำไปมาตามระลอกความเจ็บป่วย ระบบจึงต้องเชื่อมข้อมูลและการส่งต่อสองทางไม่ให้ขาดตอน"
             },
             {
-                "lead": "บริการปฐมภูมิคือเข็มทิศกลางของระบบ (Primary Care as Coordination Hub):",
-                "body": "ทำหน้าที่เป็นศูนย์กลางประสานงานที่ยึดผู้ป่วยเป็นศูนย์กลาง (Person-Centred Continuity) เพื่อเชื่อมร้อยข้อมูลและทิศทางการดูแลข้ามหน่วยบริการไม่ให้ขาดตอน"
+                "lead": "หน่วยบริการปฐมภูมิทำหน้าที่เป็น ‘เข็มทิศกลาง’ ตลอดวงจรชีวิต (Primary Care Hub):",
+                "body": "ดูแลผู้ป่วยอย่างต่อเนื่องในฐานะเจ้าภาพหลักที่รู้จักผู้ป่วยและครอบครัวดีที่สุด ช่วย [[ประสานแผนการรักษาข้ามสถานพยาบาล]] ไม่ให้ยาซ้ำซ้อนหรือผู้ป่วยตกหล่น"
             },
             {
-                "lead": "เปลี่ยนกระบวนทัศน์การดูแลตามเป้าหมายแต่ละระยะ (Shift in Care Models):",
-                "body": "ไม่นำโมเดลการรักษาแบบเฉียบพลันไปใช้กับทุกจุดบริการ แต่ปรับปรัชญาการดูแลให้สอดคล้องกับสภาวะผู้ป่วย",
+                "lead": "ปรับเป้าหมายและรูปแบบการดูแลให้ตรงกับสภาวะผู้ป่วยแต่ละระยะ (Shift in Care Models):",
+                "body": "ไม่นำกรอบคิดการรักษาผู้ป่วยระยะเฉียบพลันไปใช้กับทุกจุดบริการ แต่ปรับบทบาทให้เหมาะกับแต่ละช่วง",
                 "subBullets": [
-                    "<em>คลินิกโรคเรื้อรัง (Chronic Care):</em> เดินเคียงข้างเพื่อคุมโรคต่อเนื่องและป้องกันภาวะแทรกซ้อน (Travelling Together Model)",
-                    "<em>โรงพยาบาลเฉียบพลัน (Acute Care):</em> มุ่งกู้วิกฤตและทำให้สัญญาณชีพคงที่ (Invasive Stabilization Model)",
-                    "<em>หน่วยฟื้นฟูระยะกลาง (IMC):</em> กู้คืนสมรรถภาพหลังพ้นวิกฤตเป็นสะพานเชื่อมก่อนกลับสู่ชุมชน (Step-Down Functional Restoration)",
-                    "<em>การดูแลระยะยาว (LTC):</em> ปรับสมดุลการใช้ชีวิตและพยุงกิจวัตรประจำวันร่วมกับครอบครัว (Balance Adjustment Model)",
-                    "<em>การดูแลประคับประคองและระยะท้าย (Palliative & EoLC):</em> มุ่งเน้นความสุขสบาย ศักดิ์ศรี และการจากไปอย่างสงบ (Dignified, Comfort-Focused Model)"
+                    "<em>คลินิกโรคเรื้อรัง (Chronic Care):</em> เดินเคียงข้างผู้ป่วยเพื่อคุมโรคต่อเนื่องและป้องกันภาวะแทรกซ้อน (Travelling Together Model)",
+                    "<em>การดูแลระยะเฉียบพลันในโรงพยาบาล (Acute Care):</em> มุ่งกู้วิกฤต รักษาโรคกำเริบ และทำให้อาการคงที่ (Invasive Stabilization Model)",
+                    "<em>หน่วยฟื้นฟูระยะกลาง (IMC):</em> เร่งฟื้นคืนสมรรถภาพหลังพ้นวิกฤตเป็นสะพานเชื่อมก่อนกลับบ้าน (Step-Down Functional Restoration)",
+                    "<em>การดูแลระยะยาวที่บ้านและชุมชน (LTC):</em> ปรับสภาพแวดล้อมและพยุงกิจวัตรประจำวันร่วมกับครอบครัว (Balance Adjustment Model)",
+                    "<em>การดูแลประคับประคองและระยะท้าย (Palliative &amp; EoLC):</em> มุ่งเน้นความสุขสบาย ศักดิ์ศรี และการจากไปอย่างสงบ (Dignified, Comfort-Focused Model)"
                 ]
             },
             {
-                "lead": "ลงทุนกับ \"ข้อต่อหลังพ้นวิกฤต\" เพื่อลดการกลับเข้าโรงพยาบาลซ้ำ (Seamless Post-Acute Care):",
-                "body": "การมีพื้นที่รองรับหลังออกจากโรงพยาบาลเฉียบพลันที่ชัดเจนทั้ง 3 ทิศทาง ได้แก่ IMC, LTC และ Palliative/EoLC คือกลไกสำคัญที่ช่วยพยุงผู้ป่วยกลับสู่บ้านและครอบครัวได้อย่างปลอดภัย"
+                "lead": "ลงทุนสร้าง ‘ระบบรองรับหลังพ้นวิกฤต’ เพื่อลดการกลับมานอนโรงพยาบาลซ้ำ:",
+                "body": "การมีช่องทางรองรับหลังพ้นการรักษาระยะเฉียบพลันในโรงพยาบาลที่ชัดเจนทั้ง 3 ทิศทาง ได้แก่ [[IMC, LTC และ Palliative/EoLC]] คือกุญแจสำคัญที่ช่วยให้ผู้ป่วยกลับไปใช้ชีวิตที่บ้านได้อย่างปลอดภัย"
             }
         ],
-        "notes": "สไลด์คู่ที่ 35 (S70–S71): ภาพสังเคราะห์ปิดท้าย T. Hasegawa (2014) ใช้ข้อความ ภาพรวม (Overall Summary) และ ประเด็นสำคัญ (Key Points) ตามต้นแบบที่อาจารย์กำหนดอย่างครบถ้วน"
+        "notes": "สไลด์คู่ที่ 42 (S90–S91): ภาพสังเคราะห์ปิดท้าย Stage 4 ตามกรอบ T. Hasegawa (2014) เชื่อมทุกรูปแบบการดูแลรอบศูนย์กลางปฐมภูมิ"
     },
     {
         "id": "master-key-takeaways",
-        "title": "บทสรุปแก่นความรู้รวบยอด 3 ประการ (Master Key Takeaways #1–#3): จากการคิดเชิงระบบสู่การออกแบบวงจรการบริบาลไร้รอยต่อ",
-        "fwImg": "hs2/hs2_nb_key_takeaways.jpg",
-        "overallSummaryHtml": "เนื้อหาตลอดทั้งคาบหลอมรวมเป็นเข็มทิศความคิด 3 ประการสำหรับแพทย์เวชปฏิบัติและผู้นำระบบสุขภาพ ได้แก่ <strong>(1) เข้าใจกายวิภาคและสรีรวิทยาของระบบ (<code>CIPO &amp; System Boundary</code>)</strong> ภายใต้บริบทปัจจัยกำหนดสุขภาพเชิงโครงสร้างและสังคม <strong>(2) วินิจฉัยและแก้คอขวด <code>6 Building Blocks</code> แบบบูรณาการในฐานะระบบปรับตัวซับซ้อน (<code>CAS</code>)</strong> เพื่อมุ่งสู่คุณค่าและความเป็นธรรม และ <strong>(3) ออกแบบและส่งต่อ <code>7 Models of Care</code> ตามกรอบ <code>6W</code></strong> รอบศูนย์กลางบริการปฐมภูมิอย่างไม่ขาดตอน",
-        "anchorHtml": "<strong>รวบยอดก่อนเข้าห้องย่อย:</strong> <code>#1 Systems &amp; CIPO</code> &middot; <code>#2 6BB as CAS &rarr; Value/EQESaRR</code> &middot; <code>#3 6W &amp; 7 Models Around Primary Care Hub</code>",
-        "keyPoints": [
-            {
-                "lead": "Key Takeaway #1 — มองทะลุโครงสร้างสู่หน้าที่และขอบเขตระบบ (Concept of Systems & CIPO):",
-                "body": "แยกแยะ Structure (What) ออกจาก Functions (How) และ Goals (Why) จำแนกขอบเขตระบบตามเกณฑ์ WHO Primary Intent และ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 ม.3 พร้อมตระหนักถึงปฏิสัมพันธ์สองทางกับ Structural Determinants และ SDH/CDoH"
-            },
-            {
-                "lead": "Key Takeaway #2 — ไม่แก้ปัญหาแยกทีละกล่องในระบบปรับตัวซับซ้อน (6BB, CAS & Global HSPA):",
-                "body": "ทุกมาตรการส่งผลสะท้อนข้ามทั้ง 6 องค์ประกอบแบบไม่เชิงเส้น การเสริมความเข้มแข็งระบบจึงต้องแก้หลายบล็อกสอดประสานกันและวัดผลครบ 4 ขั้นของ Results Chain เพื่อบรรลุ Quintuple Aim และ EQESaRR"
-            },
-            {
-                "lead": "Key Takeaway #3 — ปรับรูปแบบการบริบาลตามจังหวะโรคและพยุงข้อต่อหลังพ้นวิกฤต (7 Models & Cyclic Continuum):",
-                "body": "ใช้กรอบ 6W จับคู่สภาวะผู้ป่วยและศักยภาพการพึ่งตนเองเข้ากับ Emergency, Acute, Chronic, IMC, LTC, Palliative และ EoLC โดยมีบริการปฐมภูมิเป็นศูนย์กลางประสานงานตลอดวงจรชีวิต"
-            }
-        ],
-        "notes": "สไลด์คู่สรุปรวบยอด 3 ประเด็นหลักก่อนส่งเข้าสไลด์ปิดคาบและใบงาน Small Group Discussion กรณีศึกษาที่ 1–3",
         "section": "stage5",
         "sectionLabel": "Stage 5 · Key Takeaways & Handoff",
         "actClass": "is-act-3",
         "actLabel": "STAGE 5 · MASTER KEY TAKEAWAYS (#1–#3)",
         "timeA": "09.28 – 09.28 น.",
-        "timeB": "09.28 – 09.29 น."
+        "timeB": "09.28 – 09.29 น.",
+        "title": "บทสรุปแก่นความรู้รวบยอด 3 ประการ (Master Key Takeaways #1–#3): จากการคิดเชิงระบบสู่วงจรการดูแลไร้รอยต่อ",
+        "fwImg": "hs2/hs2_nb_key_takeaways.jpg",
+        "overallSummaryHtml": "สาระสำคัญตลอดทั้งคาบสรุปเป็นกรอบคิดหลัก 3 ข้อสำหรับแพทย์และผู้บริหารระบบสุขภาพ ได้แก่ <strong>(1) มองเห็นทั้งโครงสร้าง หน้าที่ และขอบเขตของระบบสุขภาพ (<code>CIPO &amp; System Boundary</code>)</strong> <strong>(2) แก้ปัญหาคอขวด <code>6 Building Blocks</code> แบบเชื่อมโยงหลายบล็อกในฐานะระบบซับซ้อน (<code>CAS</code>)</strong> และ <strong>(3) เลือกและเชื่อมต่อ <code>7 รูปแบบการดูแล</code> ตามกรอบ <code>6W</code></strong> โดยมีบริการปฐมภูมิเป็นศูนย์กลาง",
+        "anchorHtml": "<strong>สรุปรวบยอดก่อนเข้าห้องย่อย:</strong> <code>#1 CIPO &amp; ขอบเขตระบบ</code> &middot; <code>#2 6BB &amp; CAS สู่คุณค่า/EQESaRR</code> &middot; <code>#3 6W &amp; 7 รูปแบบการดูแลรอบปฐมภูมิ</code>",
+        "keyPoints": [
+            {
+                "lead": "Key Takeaway #1 — เข้าใจทั้งโครงสร้าง กลไกการทำงาน และขอบเขตความรับผิดชอบของระบบ:",
+                "body": "แยก [[โครงสร้าง (What)]] ออกจาก [[หน้าที่ (How)]] และ [[เป้าหมาย (Why)]] จำแนกขอบเขตตามเกณฑ์ WHO Primary Intent และ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3 พร้อมเข้าใจผลกระทบสองทางกับปัจจัยทางสังคมและพาณิชย์ (SDH/CDoH)"
+            },
+            {
+                "lead": "Key Takeaway #2 — ไม่แก้ปัญหาแยกทีละส่วนในระบบที่เชื่อมโยงซับซ้อน (6BB & CAS):",
+                "body": "ทุกนโยบายส่งผลสะท้อนข้ามทั้ง 6 องค์ประกอบ จึงต้อง [[ออกแบบมาตรการประสานหลายบล็อกพร้อมกัน]] และเลือกตัวชี้วัดให้ตรงกรอบเวลาของ [[Results Chain 4 ขั้น]] เพื่อมุ่งสู่ Quintuple Aim และ EQESaRR โดยไม่ผลักภาระค่ารักษาให้ครัวเรือน (CHE)"
+            },
+            {
+                "lead": "Key Takeaway #3 — ปรับรูปแบบการดูแลตามสภาวะผู้ป่วยและเชื่อมรอยต่อหลังพ้นวิกฤต (6W & 7 Models):",
+                "body": "ใช้กรอบ [[6W]] จับคู่สภาวะผู้ป่วยเข้ากับ [[Emergency, Acute, Chronic, IMC, LTC, Palliative และ EoLC]] อย่างแม่นยำ โดยมี [[หน่วยบริการปฐมภูมิเป็นศูนย์กลางประสานงาน]] ตลอดวงจรชีวิต"
+            }
+        ],
+        "notes": "สไลด์คู่ที่ 43 (S92–S93): บทสรุปรวบยอด 3 ประเด็นสำคัญของคาบ HS2 ก่อนส่งเข้าสู่ห้องย่อย Case Discussion 1–3"
     }
 ];
 
@@ -2168,16 +2162,16 @@
     id: "hs2-s01-cover",
     num: "01",
     section: "stage1",
-    sectionLabel: "Stage 1 · Concept of Systems",
+    sectionLabel: "Stage 1 · Concept, Definition & Goals of Health Systems",
     actClass: "",
     actLabel: "OPENING · 5-STAGE LECTURE (60 MINS)",
     timeWindow: "08.30 – 08.31 น.",
     kicker: "RACM 303 · LECTURE HS2 · ACADEMIC YEAR 2569",
     title: "Structure of Health Systems & Models of Care",
     keyMessageHtml:
-      "ร้อยเรียง 5 ขั้นตอนอย่างเป็นระบบ: <strong>(1) แนวคิดเชิงระบบ &amp; แผนภูมิแม่บทรามาธิบดี (Structural Determinants &rarr; HS) &middot; (2) พลวัต 6 Building Blocks &amp; กรอบสากล (WHR 2000 &rarr; Knobs &rarr; CAS &rarr; WHO/OECD HSPA &rarr; Kruk &rarr; VBHC) &middot; (3) เจาะลึกรายบล็อกสู่ WHO IPCHS &middot; (4) คลิปกรณีศึกษา &amp; 7 Models of Care &middot; (5) บทสรุปส่งต่ออภิปรายกลุ่มย่อย</strong>",
+      "โครงสร้างบทเรียน 5 ขั้นตอนใน 60 นาที: <strong>(1) นิยามและเป้าหมายระบบสุขภาพ (What &amp; Why: Triple &rarr; Quintuple Aim) &middot; (2) พลวัต 6 Building Blocks และกรอบประเมินสากล &middot; (3) เจาะลึกรายองค์ประกอบ (Kutzin Loop) สู่ IPCHS &middot; (4) คลิปกรณีศึกษาและ 7 รูปแบบการดูแล &middot; (5) บทสรุปส่งต่อห้องย่อย</strong>",
     notes:
-      "สไลด์เปิดคาบบรรยาย HS2 วันจันทร์ที่ 30 พฤศจิกายน 2569 เวลา 08.30–09.30 น. ณ ห้อง 2C2-03 อาคารพรีคลินิก (CNMI) วางโครงเรื่อง 5 Stage ให้จบกระชับครบถ้วนภายใน 60 นาที",
+      "สไลด์เปิดคาบบรรยาย HS2 วันจันทร์ที่ 30 พฤศจิกายน 2569 เวลา 08.30–09.30 น. ณ ห้อง 2C2-03 อาคารพรีคลินิก (CNMI) พร้อม QR Code สแกนดาวน์โหลดไฟล์สไลด์ PDF 16:9 บนหน้าปก",
     isCover: true
   };
 
@@ -2189,28 +2183,28 @@
     actLabel: "STAGE 5 · SMALL GROUP CASE DISCUSSION HANDOFF",
     timeWindow: "09.29 – 09.30 น. · ส่งต่อ 09.40–12.00 น.",
     kicker: "HS2 LECTURE COMPLETE · BRIDGE TO HS3 & SMALL GROUP DISCUSSION (CASES 1–3)",
-    title: "เชื่อมแก่นความรู้สู่ห้องย่อย (Cases 1–3 · 09.40–12.00 น.) และสะพานต่อยอดสู่คาบ HS3 (EQESaRR)",
+    title: "เชื่อมแก่นความรู้สู่ห้องย่อย (Cases 1–3 · 09.40–12.00 น.) และต่อยอดสู่คาบ HS3 (EQESaRR)",
     keyMessageHtml:
-      "<strong>ภารกิจต่อจากนี้ (09.40 – 12.00 น.):</strong> นำแว่น <code>CIPO &amp; 6BB/CAS</code> ไปผ่าทางตันโรงพยาบาลชุมชนใน <strong>Case 1</strong> และนำเครื่องยนต์ <code>6W &amp; 7 Models of Care</code> ไปออกแบบเส้นทางดูแลผู้ป่วยจริงใน <strong>Case 2–3</strong>",
+      "<strong>ภารกิจต่อจากนี้ (09.40 – 12.00 น.):</strong> ใช้กรอบ <code>CIPO &amp; 6BB/CAS</code> วินิจฉัยปัญหาเชิงระบบของโรงพยาบาลชุมชนใน <strong>Case 1</strong> และใช้กรอบ <code>6W &amp; 7 Models of Care</code> ออกแบบการดูแลผู้ป่วยต่อเนื่องใน <strong>Case 2–3</strong>",
     notes:
-      "สไลด์ปิดคาบบรรยายเวลา 09.30 น. ส่งนักศึกษาเข้าสู่ห้องย่อย 1–6 เวลา 09.40–12.00 น. เพื่อวิเคราะห์กรณีศึกษาที่ 1–3 และเชื่อมต่อไปยังคาบ HS3",
+      "สไลด์ปิดคาบบรรยายเวลา 09.30 น. ส่งนักศึกษาเข้าสู่ห้องย่อย 1–6 เวลา 09.40–12.00 น. เพื่ออภิปรายกรณีศึกษาที่ 1–3",
     render: () => `
       <div style="display:flex;flex-direction:column;gap:0.65cqw;height:100%;min-height:0">
         <div class="st1-full-grid-3" data-fit-group="1" style="flex:1;min-height:0">
           <div class="or-card is-accent-blue">
             <span class="or-card-kicker">CASE DISCUSSION 1 · รพช. &amp; รพ.สต.</span>
-            <h3 class="or-card-title">วินิจฉัยคอขวด 6BB ในฐานะ CAS &amp; ห่วงโซ่ผลลัพธ์</h3>
-            <p class="or-card-body">จับคู่หลักฐานปัญหาหน้างานเข้ากับ <code>WHO 6 Building Blocks</code> ชี้จุดเกิดวงจรป้อนกลับเสริมแรง (<code>Loop R</code>) ออกแบบมาตรการหลายบล็อกร่วมกัน และตั้งตัวชี้วัดครบ 4 ขั้นของ <code>Results Chain</code></p>
+            <h3 class="or-card-title">วินิจฉัยคอขวด 6BB ในฐานะระบบซับซ้อน &amp; วางตัวชี้วัด 4 ขั้น</h3>
+            <p class="or-card-body">แยกต้นตอปัญหาหน้างานตามกรอบ <code>WHO 6 Building Blocks</code> ชี้จุดเกิดวงจรซ้ำเติม (<code>Loop R</code>) ออกแบบแนวทางแก้ประสานหลายบล็อก และตั้งตัวชี้วัดให้ตรงกรอบเวลาของ <code>Results Chain</code></p>
           </div>
           <div class="or-card is-accent-teal">
             <span class="or-card-kicker">CASE DISCUSSION 2 · ACUTE vs. CHRONIC CARE</span>
-            <h3 class="or-card-title">คัดกรองความเสี่ยงและเปลี่ยนผ่านสู่การจัดการโรคเรื้อรังเชิงรุก</h3>
-            <p class="or-card-body">ไม่หลงกับดักสัญญาณชีพแรกรับปกติในภาวะ <strong>Severe Self-Neglect</strong> (<code>Inpatient Acute Care</code>) และเมื่อพ้นวิกฤตแล้วออกแบบระบบ <code>Chronic Care (CCM / Expanded CCM)</code> ร่วมกับชุมชนและปฐมภูมิ</p>
+            <h3 class="or-card-title">คัดกรองข้อบ่งชี้ผู้ป่วยใน &amp; เชื่อมสู่การดูแลโรคเรื้อรังเชิงรุก</h3>
+            <p class="or-card-body">ระวังกับดักสัญญาณชีพแรกรับปกติในผู้ป่วยละเลยตนเองรุนแรง (<code>Inpatient Acute Care</code>) และเมื่ออาการสงบคงที่แล้ว ร่วมกันออกแบบระบบ <code>Chronic Care (CCM / Expanded CCM)</code> เชื่อมสู่ชุมชน</p>
           </div>
           <div class="or-card is-accent-amber">
             <span class="or-card-kicker">CASE DISCUSSION 3 &amp; BRIDGE TO HS3</span>
-            <h3 class="or-card-title">เชื่อมข้อต่อ IMC · LTC · Palliative · EoLC สู่ EQESaRR</h3>
-            <p class="or-card-body">ออกแบบรอยต่อหลังพ้นวิกฤตทั้งสะพานฟื้นฟู <code>IMC (&le;6 ด.)</code> การพยุงสมรรถนะถาวร <code>LTC (IC &times; Env)</code> การบรรเทาทุกข์ <code>Palliative (SHS)</code> และ <code>EoLC (มาตรา 12 ACP)</code> มุ่งสู่ <code>EQESaRR</code> ในคาบ <code>HS3</code></p>
+            <h3 class="or-card-title">ออกแบบระบบรองรับหลังพ้นวิกฤต (IMC · LTC · Palliative · EoLC)</h3>
+            <p class="or-card-body">เชื่อมรอยต่อหลังออกจากโรงพยาบาลทั้งสะพานฟื้นฟู <code>IMC (&le;6 เดือน)</code> การพยุงกิจวัตรถาวร <code>LTC (IC &times; Env)</code> การบรรเทาความทุกข์ทรมาน <code>Palliative (SHS)</code> และ <code>EoLC (มาตรา 12 ACP)</code> มุ่งสู่เกณฑ์ <code>EQESaRR</code> ในคาบ <code>HS3</code></p>
           </div>
         </div>
         <div class="or-card" style="flex:0 0 auto;padding:0.58cqw 0.90cqw">
@@ -2248,7 +2242,7 @@
 
   const SECTION_FILTERS = [
     { id: "all", labelTh: `ทั้งหมด (${SLIDES.length})`, labelEn: `All Slides (${SLIDES.length})` },
-    { id: "stage1", labelTh: `Stage 1 · Concept of Systems & แผนภูมิแม่บท (${countSec("stage1")})`, labelEn: `Stage 1 · Concept of Systems (${countSec("stage1")})` },
+    { id: "stage1", labelTh: `Stage 1 · นิยาม เป้าหมาย (Quintuple Aim) & แนวคิดระบบ (${countSec("stage1")})`, labelEn: `Stage 1 · Concept of Systems (${countSec("stage1")})` },
     { id: "stage2", labelTh: `Stage 2 · 6BB, CAS & Global Frameworks (${countSec("stage2")})`, labelEn: `Stage 2 · 6BB, CAS & HSPA (${countSec("stage2")})` },
     { id: "stage3", labelTh: `Stage 3 · รายบล็อก 1–6 → IPCHS & ระดับบริการ (${countSec("stage3")})`, labelEn: `Stage 3 · Blocks 1–6 & IPCHS (${countSec("stage3")})` },
     { id: "stage4", labelTh: `Stage 4 · คลิปกรณีศึกษา & 7 Models of Care (${countSec("stage4")})`, labelEn: `Stage 4 · VDO & 7 Care Models (${countSec("stage4")})` },
@@ -2408,9 +2402,12 @@
     }
   }
 
-  function formatTimer(sec) {
-    const mins = Math.floor(sec / 60), rem = sec % 60;
-    return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")} / 60:00`;
+  function formatTimer(remSec) {
+    const isOver = remSec < 0;
+    const absSec = Math.abs(Math.floor(remSec));
+    const mins = Math.floor(absSec / 60), rem = absSec % 60;
+    const icon = state.timerRunning ? "⏳" : "⏱";
+    return `${icon} ${isOver ? "-" : ""}${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
   }
   function clearAutoPlayTimer() {
     if (state.autoPlayTimeout) { clearTimeout(state.autoPlayTimeout); state.autoPlayTimeout = null; }
@@ -2437,11 +2434,11 @@
     } else {
       state.timerRunning = true;
       state.timerInterval = setInterval(() => {
-        state.timerSeconds += 1;
+        state.timerSeconds -= 1;
         document.querySelectorAll("[data-hs2-timer-display]").forEach((btn) => {
           btn.textContent = formatTimer(state.timerSeconds);
-          btn.classList.toggle("is-running", state.timerRunning && state.timerSeconds <= SESSION_LIMIT_SEC);
-          btn.classList.toggle("is-overtime", state.timerSeconds > SESSION_LIMIT_SEC);
+          btn.classList.toggle("is-running", state.timerRunning && state.timerSeconds > 0);
+          btn.classList.toggle("is-overtime", state.timerSeconds <= 0);
         });
       }, 1000);
     }
@@ -2449,7 +2446,7 @@
   }
   function resetTimer() {
     state.timerRunning = false;
-    state.timerSeconds = 0;
+    state.timerSeconds = SESSION_LIMIT_SEC;
     if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
     renderModal();
   }
@@ -2459,63 +2456,35 @@
 
   /* ---------- Cover Slide Renderer (Numbered Learning Objectives Aligned with Table Spec & Case Discussion) ---------- */
   function renderCoverRightStageHtml(isHandout) {
-    if (state.coverPaneMode !== "lobby" || isHandout || Boolean(window.__RACM_EXPORTING_DECK)) {
-      return `
-        <figure class="or-fig-plate is-cover-hero">
-          ${
-            !isHandout && !window.__RACM_EXPORTING_DECK
-              ? `<button type="button" class="hs2-cover-qr-fab" data-hs2-act="show-cover-lobby" title="เปิด QR Code ให้ห้องเรียนสแกนซิงค์สไลด์สด">📱 QR ซิงค์สด</button>`
-              : ""
-          }
+    const isStaticMode = Boolean(isHandout || window.__RACM_EXPORTING_DECK);
+    const pdfQrSvg = buildQrSvg(PROD_STUDENT_PDF_URL);
+    return `
+      <div class="hs2-cover-right-stack">
+        <figure class="or-fig-plate is-cover-hero is-stacked-hero">
           <div class="or-fig-img-wrap">
             <img class="or-fig-img" data-base-img="hs2/hs2_s01_hero.jpg" src="${IMG_BASE}/hs2/hs2_s01_hero.jpg?v=${ASSET_VER}" alt="Structure & SDH connected to 6 Building Blocks & CAS and Primary Care & 7 Care Models" loading="eager" decoding="async" />
           </div>
         </figure>
-      `;
-    }
-
-    const qrSvg = buildQrSvg(PROD_STUDENT_DECK_URL);
-    let answeredCnt = 0;
-    QUIZ_ITEMS.forEach((q) => { if (Object.prototype.hasOwnProperty.call(state.quizAnswers, q.id)) answeredCnt += 1; });
-    return `
-      <div class="orl-cover-card">
-        <div class="orl-cover-head">
-          <div class="orl-cover-head-left">
-            <span class="orl-live-pill"><span class="orl-dot is-online"></span> SCAN ซิงค์สไลด์สด · HS2</span>
-            <span class="orl-sync-sub">รองรับมือถือ · iPad · Clicker</span>
-          </div>
-          <div class="orl-cover-head-actions">
-            <button type="button" class="orl-mini-switch" data-hs2-act="zoom-qr">🔍 ขยาย QR</button>
-            <button type="button" class="orl-mini-switch" data-hs2-act="show-cover-hero">🖼️ ภาพปกหลัก</button>
-          </div>
-        </div>
-        <div class="orl-cover-body">
-          <div class="orl-cover-qr-col">
-            <button type="button" class="orl-qr-frame-btn" data-hs2-act="zoom-qr" title="แตะเพื่อขยาย QR Code">${qrSvg}</button>
-            <div class="orl-qr-url-box">
-              <span class="orl-qr-scan-kicker">📱 สแกนเปิดสไลด์บนอุปกรณ์</span>
-              <code class="orl-qr-url-code">racm303-2569-student/#hs2</code>
+        <div class="hs2-cover-pdf-qr-dock">
+          ${
+            isStaticMode
+              ? `<a class="hs2-cover-pdf-qr-box" href="${PROD_STUDENT_PDF_URL}" target="_blank" rel="noopener noreferrer" title="สแกนหรือคลิกเพื่อดาวน์โหลดไฟล์สไลด์ PDF">${pdfQrSvg}</a>`
+              : `<button type="button" class="hs2-cover-pdf-qr-box" data-hs2-act="zoom-pdf-qr" title="คลิกเพื่อขยาย QR ดาวน์โหลดสไลด์ PDF เต็มจอ">${pdfQrSvg}</button>`
+          }
+          <div class="hs2-cover-pdf-qr-info">
+            <span class="hs2-cover-pdf-qr-kicker">📥 SCAN QR · ดาวน์โหลดสไลด์เรียน (PDF 16:9)</span>
+            <h3 class="hs2-cover-pdf-qr-title">สแกนดาวน์โหลดไฟล์สไลด์ HS2 ฉบับเต็ม (94 หน้า)</h3>
+            <p class="hs2-cover-pdf-qr-sub">เปิดอ่านแยกอิสระรายบุคคล จดบน iPad / GoodNotes และกดลิงก์เปิดดูคลิปในไฟล์ได้ทันที</p>
+            <div class="hs2-cover-pdf-qr-actions">
+              <a class="hs2-cover-pdf-dl-btn" href="${PROD_STUDENT_PDF_URL}" target="_blank" rel="noopener noreferrer" download="RACM303_2569_HS2_Slides.pdf">⬇ ดาวน์โหลด PDF</a>
+              ${
+                !isStaticMode
+                  ? `<button type="button" class="hs2-cover-pdf-zoom-btn" data-hs2-act="zoom-pdf-qr">🔍 ขยาย QR ใหญ่</button>
+                     <button type="button" class="hs2-cover-pdf-zoom-btn" data-hs2-act="zoom-web-qr">🌐 QR เปิดเว็บสไลด์</button>`
+                  : `<span style="font-size:clamp(9px,0.74cqw,13px);color:#475569;font-weight:700">racm303-2569-student/exports/pdf/RACM303_2569_HS2_Slides.pdf</span>`
+              }
             </div>
           </div>
-          <div class="orl-cover-info-col">
-            <div class="orl-count-hero-box">
-              <div class="orl-count-nums">
-                <span class="orl-count-big">${SLIDES.length}</span>
-                <span class="orl-count-denom">สไลด์ Essential Frameworks · 1 ชม.</span>
-              </div>
-              <span class="orl-count-caption">สอดคล้อง Table Spec 6 ข้อ &amp; Case Discussion 1–3 · ทบทวน ${answeredCnt}/${QUIZ_ITEMS.length} ข้อ</span>
-            </div>
-            <div class="orl-topic-tags">
-              <span class="orl-tag is-do">🏛️ WHO vs พ.ร.บ. 2550</span>
-              <span class="orl-tag is-osmu">⭐ Quintuple Aim &amp; EQESaRR</span>
-              <span class="orl-tag is-exam">🧩 6BB, CAS &amp; Results Chain</span>
-              <span class="orl-tag is-ai">🧭 6W &amp; 7 Care Models</span>
-            </div>
-          </div>
-        </div>
-        <div class="orl-cover-foot">
-          <button type="button" class="orl-cta-btn is-launch-quiz" data-hs2-act="start-slide-2">▶ เริ่มเข้าสู่สไลด์ที่ 02 &rarr;</button>
-          <button type="button" class="orl-cta-btn is-lobby-expand" data-hs2-act="jump-quiz">🧠 แบบทดสอบทบทวน (7 ข้อ)</button>
         </div>
       </div>
     `;
@@ -2547,43 +2516,43 @@
                 <li>
                   <span class="hs2-lo-num">1</span>
                   <div class="hs2-lo-body">
-                    <strong>ขอบเขตของระบบสุขภาพ <span class="hs2-lo-tag">Spec 1</span></strong>
-                    <span>จำแนกกิจกรรมใน/นอกระบบตามเกณฑ์ <em>Primary Intent</em> (WHO) การทำงานข้ามภาคส่วน และ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 ม.3</span>
+                    <strong>นิยามและขอบเขตของระบบสุขภาพ <span class="hs2-lo-tag">Spec 1</span></strong>
+                    <span>จำแนกกิจกรรมในและนอกระบบตามเกณฑ์เจตนาหลัก (<em>WHO Primary Intent</em>) การทำงานข้ามภาคส่วน และ พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 มาตรา 3</span>
                   </div>
                 </li>
                 <li>
                   <span class="hs2-lo-num">2</span>
                   <div class="hs2-lo-body">
-                    <strong>องค์ประกอบ หน้าที่ และเป้าหมายของระบบ <span class="hs2-lo-tag">Spec 2</span></strong>
-                    <span>วิเคราะห์ปฏิสัมพันธ์สองทิศทางกับ SDH และไล่พัฒนาการกรอบคิด (<em>SPO &rarr; WHR 2000 &rarr; 5 Control Knobs</em>) สู่ <em>Quintuple Aim</em>, <code>CHE</code> และ <code>EQESaRR</code></span>
+                    <strong>เป้าหมาย (Triple &rarr; Quintuple Aim) และหน้าที่ของระบบ <span class="hs2-lo-tag">Spec 2</span></strong>
+                    <span>เชื่อมพัฒนาการเป้าหมาย <em>Triple &rarr; Quadruple &rarr; Quintuple Aim</em>, ความสัมพันธ์สองทางกับ SDH, <em>5 Control Knobs</em>, <code>CHE</code> และ <code>EQESaRR</code></span>
                   </div>
                 </li>
                 <li>
                   <span class="hs2-lo-num">3</span>
                   <div class="hs2-lo-body">
-                    <strong>การวินิจฉัยคอขวดด้วย WHO 6 Building Blocks <span class="hs2-lo-tag is-case">Spec 3 · Case 1</span></strong>
-                    <span>จำแนกขอบเขตทั้ง 6 องค์ประกอบเพื่อจับคู่หลักฐานปัญหาของโรงพยาบาลชุมชนเข้ากับแนวทางแก้ไขเชิงระบบอย่างตรงจุด</span>
+                    <strong>การวินิจฉัยปัญหาเชิงระบบด้วย WHO 6 Building Blocks <span class="hs2-lo-tag is-case">Spec 3 · Case 1</span></strong>
+                    <span>แยกบทบาทของทั้ง 6 องค์ประกอบ (รวมวงจรการคลังเพื่อความยั่งยืน <em>Kutzin Loop</em>) เพื่อสืบค้นต้นตอปัญหาของ รพช. และ รพ.สต.</span>
                   </div>
                 </li>
                 <li>
                   <span class="hs2-lo-num">4</span>
                   <div class="hs2-lo-body">
-                    <strong>พลวัตระบบซับซ้อน (CAS) และห่วงโซ่ผลลัพธ์ <span class="hs2-lo-tag is-case">Spec 4 · Case 1</span></strong>
-                    <span>วิเคราะห์ผลสะท้อนกลับข้ามองค์ประกอบในฐานะ <em>CAS</em> (ไม่แก้แยกทีละกล่อง) และติดตามประเมินผลครบ 4 ขั้นของ <em>Results Chain</em></span>
+                    <strong>พลวัตระบบซับซ้อน (CAS) และการวัดผลตามกรอบเวลา <span class="hs2-lo-tag is-case">Spec 4 · Case 1</span></strong>
+                    <span>วิเคราะห์วงจรผลสะท้อนกลับข้ามบล็อก (ไม่แก้แยกส่วน) และเลือกตัวชี้วัดให้ตรงกรอบเวลาของ <em>Results Chain 4 ขั้น</em></span>
                   </div>
                 </li>
                 <li>
                   <span class="hs2-lo-num">5</span>
                   <div class="hs2-lo-body">
-                    <strong>การเลือกรูปแบบการดูแลตามสภาวะโรคและขีดความสามารถพึ่งตนเอง <span class="hs2-lo-tag is-case">Spec 5 · Case 2–3</span></strong>
-                    <span>จับคู่ผู้ป่วยเข้ากับ <em>7 Models of Care</em> (รวมข้อบ่งชี้ <em>Acute Care</em> แม้สัญญาณชีพปกติ) บนฐาน <em>SAP 2568</em> และปฐมภูมิเป็น Hub</span>
+                    <strong>การเลือกรูปแบบการดูแลตามสภาวะผู้ป่วย <span class="hs2-lo-tag is-case">Spec 5 · Case 2–3</span></strong>
+                    <span>จับคู่ผู้ป่วยเข้ากับ <em>7 รูปแบบการดูแล</em> (รวมเกณฑ์รับผู้ป่วยในระยะเฉียบพลันแม้สัญญาณชีพปกติ) บนฐานรหัส <em>SAP 2568</em> และปฐมภูมิเป็นศูนย์กลาง</span>
                   </div>
                 </li>
                 <li>
                   <span class="hs2-lo-num">6</span>
                   <div class="hs2-lo-body">
-                    <strong>การออกแบบระบบการดูแลให้สอดคล้องกันตามกรอบ 6W <span class="hs2-lo-tag is-case">Spec 6 · Case 2–3</span></strong>
-                    <span>เปรียบเทียบแนวทางการดูแล (<em>WHAT · WHY · HOW</em>: หลักการ กระบวนการ สถานที่/ส่งต่อสองทาง หุ้นส่วน <em>CCM</em> และ <em>ACP</em>/ผู้ดูแล)</span>
+                    <strong>การออกแบบบริการต่อเนื่องตามกรอบ 6W <span class="hs2-lo-tag is-case">Spec 6 · Case 2–3</span></strong>
+                    <span>ออกแบบเป้าหมาย กระบวนการ สถานที่ การส่งต่อสองทาง การฟื้นฟูระยะกลาง (<em>IMC</em>) โรคเรื้อรังเชิงรุก (<em>CCM</em>) และการวางแผนล่วงหน้า (<em>ACP มาตรา 12</em>)</span>
                   </div>
                 </li>
               </ol>
@@ -2626,34 +2595,43 @@
       const isStaticLinkMode = Boolean(isHandout || window.__RACM_EXPORTING_DECK);
       const activeIdx = Math.max(0, Math.min(clips.length - 1, Number(state.vdoClipMap[slide.id]) || 0));
       const curClip = clips[activeIdx] || clips[0] || { ytId: "", start: 0, end: 30, tabLabel: "", caption: "" };
+      const startSec = Math.max(0, Number(curClip.start) || 0);
+      const endSec = Math.max(startSec + 3, Number(curClip.end) || 45);
       const isPlayingLive = !isStaticLinkMode && state.vdoPlayingSlideId === slide.id && curClip.ytId;
-      const ytWatchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(curClip.ytId)}&t=${Number(curClip.start) || 0}s`;
-      const ytEmbedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(curClip.ytId)}?start=${Number(curClip.start) || 0}&end=${Number(curClip.end) || 45}&autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+      const originParam = window.location && /^https?:/.test(window.location.origin) ? `&origin=${encodeURIComponent(window.location.origin)}` : "";
+      const ytWatchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(curClip.ytId)}&t=${startSec}s`;
+      const curClipAutoPauseUrl = `${PROD_STUDENT_CLIP_BASE}?v=${encodeURIComponent(curClip.ytId)}&s=${startSec}&e=${endSec}`;
+      const ytEmbedUrl = `https://www.youtube.com/embed/${encodeURIComponent(curClip.ytId)}?enablejsapi=1&start=${startSec}&end=${endSec + 1}&autoplay=1&rel=0&modestbranding=1&playsinline=1${originParam}`;
       const tabsHtml = clips
         .map((c, cIdx) => {
-          const clipUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(c.ytId)}&t=${Number(c.start) || 0}s`;
+          const cs = Math.max(0, Number(c.start) || 0);
+          const ce = Math.max(cs + 3, Number(c.end) || 45);
+          const clipAutoUrl = `${PROD_STUDENT_CLIP_BASE}?v=${encodeURIComponent(c.ytId)}&s=${cs}&e=${ce}`;
           if (isStaticLinkMode) {
-            return `<a class="hs2-vdo-tab-link${cIdx === activeIdx ? " is-active" : ""}" href="${clipUrl}" target="_blank" rel="noopener noreferrer">🔗 ${esc(c.tabLabel)}</a>`;
+            return `<a class="hs2-vdo-tab-link${cIdx === activeIdx ? " is-active" : ""}" href="${clipAutoUrl}" target="_blank" rel="noopener noreferrer">🔗 ${esc(c.tabLabel)}</a>`;
           }
           return `<button type="button" class="hs2-vdo-tab-btn${cIdx === activeIdx ? " is-active" : ""}" data-hs2-vdo-tab="${cIdx}" data-hs2-vdo-sid="${esc(slide.id)}">🎬 ${esc(c.tabLabel)}</button>`;
         })
         .join("");
       const pdfStudyLinksHtml = clips
         .map((c, cIdx) => {
+          const cs = Math.max(0, Number(c.start) || 0);
+          const ce = Math.max(cs + 3, Number(c.end) || 45);
           const shortTag = clips.length > 1 ? `คลิป ${String.fromCharCode(65 + cIdx)}` : "เปิดดูคลิป";
-          const shortUrl = `https://youtu.be/${encodeURIComponent(c.ytId)}?t=${Number(c.start) || 0}`;
-          return `<a href="${shortUrl}" target="_blank" rel="noopener noreferrer">▶ ${shortTag}: youtu.be/${esc(c.ytId)}?t=${Number(c.start) || 0}s</a>`;
+          const clipAutoUrl = `${PROD_STUDENT_CLIP_BASE}?v=${encodeURIComponent(c.ytId)}&s=${cs}&e=${ce}`;
+          const ytDirectUrl = `https://youtu.be/${encodeURIComponent(c.ytId)}?t=${cs}`;
+          return `<a href="${clipAutoUrl}" target="_blank" rel="noopener noreferrer">▶ ${shortTag} (${fmtMmSs(cs)}–${fmtMmSs(ce)} Auto-Pause)</a> <a href="${ytDirectUrl}" target="_blank" rel="noopener noreferrer" style="color:#475569;font-weight:600">[YouTube]</a>`;
         })
         .join(" &nbsp;&middot;&nbsp; ");
       const promptItemsHtml = (slide.prompts || [])
-        .map((p) => `<li><strong>${esc(p.lead)}</strong> ${esc(p.body)}</li>`)
+        .map((p) => `<li><strong>${esc(p.lead)}</strong> ${fmtExecBody(p.body)}</li>`)
         .join("");
       return `
         <article class="or-slide-canvas is-io-pitch is-vdo-trigger-canvas" data-io-theme="${ioTheme}" data-slide-id="${esc(slide.id)}" aria-label="Slide ${idx + 1}: ${esc(slide.title)}">
           <header class="hs2-pair-head">
             <div class="hs2-pair-head-left">
               <h2 class="hs2-pair-title">${esc(slide.title)}</h2>
-              <span class="hs2-pair-mode-pill is-vdo">🎬 คลิปตัดกระชับเปิดประเด็น</span>
+              <span class="hs2-pair-mode-pill is-vdo">🎬 คลิปตัดกระชับ · หยุดพักอัตโนมัติ</span>
             </div>
             <span class="hs2-pair-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>
           </header>
@@ -2661,17 +2639,17 @@
             <div class="hs2-vdo-left">
               <div class="hs2-vdo-tabs">
                 <div class="hs2-vdo-tab-group">${tabsHtml}</div>
-                <a class="hs2-vdo-ext-link" href="${ytWatchUrl}" target="_blank" rel="noopener noreferrer">↗ เปิด YouTube</a>
+                <a class="hs2-vdo-ext-link" href="${isStaticLinkMode ? curClipAutoPauseUrl : ytWatchUrl}" target="_blank" rel="noopener noreferrer">↗ YouTube</a>
               </div>
               <div class="hs2-vdo-player-frame">
                 ${
                   isPlayingLive
-                    ? `<iframe class="hs2-vdo-iframe" src="${ytEmbedUrl}" title="${esc(curClip.caption || slide.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+                    ? `<iframe class="hs2-vdo-iframe" data-start-sec="${startSec}" data-end-sec="${endSec}" src="${ytEmbedUrl}" title="${esc(curClip.caption || slide.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
                     : isStaticLinkMode
-                    ? `<a class="hs2-vdo-poster-link" href="${ytWatchUrl}" target="_blank" rel="noopener noreferrer" title="คลิกเพื่อเปิดศึกษาคลิปบน YouTube">
+                    ? `<a class="hs2-vdo-poster-link" href="${curClipAutoPauseUrl}" target="_blank" rel="noopener noreferrer" title="คลิกเพื่อเปิดดูคลิปช่วงสำคัญ (เริ่ม ${fmtMmSs(startSec)} และหยุดอัตโนมัติที่ ${fmtMmSs(endSec)})">
                          <img class="hs2-fw-fitted-img" data-base-img="${esc(slide.vdoPoster)}" src="${IMG_BASE}/${esc(slide.vdoPoster)}?v=${ASSET_VER}" alt="${esc(slide.title)}" loading="eager" decoding="sync" />
                        </a>`
-                    : `<button type="button" class="hs2-vdo-poster-btn" data-hs2-vdo-play="${esc(slide.id)}" title="คลิกเพื่อเล่นคลิปช่วงสำคัญทันที">
+                    : `<button type="button" class="hs2-vdo-poster-btn" data-hs2-vdo-play="${esc(slide.id)}" title="คลิกเพื่อเล่นคลิปช่วง ${fmtMmSs(startSec)}–${fmtMmSs(endSec)} (หยุดพักอัตโนมัติ)">
                          <img class="hs2-fw-fitted-img" data-base-img="${esc(slide.vdoPoster)}" src="${IMG_BASE}/${esc(slide.vdoPoster)}?v=${ASSET_VER}" alt="${esc(slide.title)}" loading="eager" decoding="sync" />
                        </button>`
                 }
@@ -2679,12 +2657,15 @@
               ${
                 isStaticLinkMode
                   ? `<div class="hs2-vdo-pdf-links-row">
-                       <span><strong>🔗 ลิงก์คลิกศึกษาคลิปเพิ่มเติม:</strong></span>
+                       <span><strong>🔗 คลิกศึกษาคลิปเพิ่มเติม:</strong></span>
                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pdfStudyLinksHtml}</span>
                      </div>`
                   : `<div class="hs2-vdo-foot-bar">
-                       <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>ช่วงที่ตัดมา:</strong> ${esc(curClip.caption)}</span>
-                       <button type="button" class="hs2-vdo-play-cta" data-hs2-vdo-play="${esc(slide.id)}">${isPlayingLive ? "⏹ ปิดตัวเล่น" : "▶ เล่นคลิปช่วงนี้"}</button>
+                       <span data-hs2-vdo-status style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>ช่วง ${fmtMmSs(startSec)}–${fmtMmSs(endSec)} (Auto-Pause ที่ ${fmtMmSs(endSec)}):</strong> ${esc(curClip.caption)}</span>
+                       <span style="display:inline-flex;gap:6px;flex-shrink:0">
+                         ${isPlayingLive ? `<button type="button" class="hs2-vdo-play-cta" style="background:#0f766e" data-hs2-vdo-replay="${esc(slide.id)}">↺ เล่นซ้ำ</button>` : ""}
+                         <button type="button" class="hs2-vdo-play-cta" data-hs2-vdo-play="${esc(slide.id)}">${isPlayingLive ? "⏹ ปิดตัวเล่น" : "▶ เล่นคลิปช่วงนี้"}</button>
+                       </span>
                      </div>`
               }
             </div>
@@ -2721,7 +2702,7 @@
           const subs = kp.subBullets && kp.subBullets.length
             ? `<ul class="hs2-kp-sublist">${kp.subBullets.map((sb) => `<li>${sb}</li>`).join("")}</ul>`
             : "";
-          return `<li><strong>${esc(kp.lead)}</strong>${kp.body ? " " + esc(kp.body) : ""}${subs}</li>`;
+          return `<li><strong>${esc(kp.lead)}</strong>${kp.body ? " " + fmtExecBody(kp.body) : ""}${subs}</li>`;
         })
         .join("");
       return `
@@ -2814,6 +2795,8 @@
     state.slideIdx = clamped;
     state.subStep = typeof initialSubStep === "number" ? Math.max(0, initialSubStep) : 0;
     state.vdoPlayingSlideId = null;
+    state.vdoAutoPaused = false;
+    clearVdoPingTimer();
     state.zoomScale = 1;
     state.toolsMenuOpen = false;
     broadcastHostSlide();
@@ -2944,6 +2927,8 @@
     state.autoPlay = false;
     state.toolsMenuOpen = false;
     state.vdoPlayingSlideId = null;
+    state.vdoAutoPaused = false;
+    clearVdoPingTimer();
     clearAutoPlayTimer();
     const prevMode = state.viewMode;
     const prevTheme = state.ioStageTheme;
@@ -3257,8 +3242,9 @@
     const hs2UnavDarkHtml = `<div class="racm-unav-pair is-compact is-dark-hud" role="navigation" aria-label="ปุ่มย้อนกลับและหน้าหลักใหญ่"><button type="button" class="racm-unav-btn is-back" data-racm-nav="back" title="ย้อนกลับ 1 หน้าก่อนหน้านี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="racm-unav-lbl">ย้อนกลับ</span></button><button type="button" class="racm-unav-btn is-home" data-racm-nav="home" title="กลับหน้าหลักใหญ่พอร์ทัล RACM 303"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="racm-unav-lbl">หน้าหลักใหญ่</span></button></div>`;
     const hs2UnavLightHtml = `<div class="racm-unav-pair is-compact" role="navigation" aria-label="ปุ่มย้อนกลับและหน้าหลักใหญ่"><button type="button" class="racm-unav-btn is-back" data-racm-nav="back" title="ย้อนกลับ 1 หน้าก่อนหน้านี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="racm-unav-lbl">ย้อนกลับ</span></button><button type="button" class="racm-unav-btn is-home" data-racm-nav="home" title="กลับหน้าหลักใหญ่พอร์ทัล RACM 303"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="racm-unav-lbl">หน้าหลักใหญ่</span></button></div>`;
 
+    const isPdfQrZoom = state.qrZoomKind !== "web";
     const qrOverlayHtml = state.qrZoomOpen
-      ? `<div class="orl-aux-backdrop" id="hs2QrZoomBackdrop" style="position:fixed;inset:0;z-index:1900;background:rgba(10,15,28,0.82);display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:#ffffff;color:#0f172a;border-radius:24px;padding:26px 32px;max-width:460px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:14px;align-items:center"><div style="width:100%;display:flex;justify-content:flex-end">${hs2UnavLightHtml}</div><div style="font-weight:800;font-size:18px;color:#1d4ed8">📱 สแกนซิงค์สไลด์สดคาบ HS2: Structure &amp; Models of Care</div><div style="width:280px;max-width:100%">${buildQrSvg(PROD_STUDENT_DECK_URL)}</div><code style="background:#eff6ff;color:#1e40af;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px">smartwoo.github.io/racm303-2569-student/#hs2</code><button type="button" class="or-tool-btn is-primary" id="hs2CloseQrZoomBtn" style="padding:0 22px;height:38px">ปิดหน้าต่าง QR (Esc)</button></div></div>`
+      ? `<div class="orl-aux-backdrop" id="hs2QrZoomBackdrop" style="position:fixed;inset:0;z-index:1900;background:rgba(10,15,28,0.84);display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:#ffffff;color:#0f172a;border-radius:24px;padding:24px 30px;max-width:490px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:14px;align-items:center"><div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="display:flex;gap:6px"><button type="button" class="or-tool-btn${isPdfQrZoom ? " is-primary" : ""}" data-hs2-act="zoom-pdf-qr" style="height:34px;padding:0 12px">📥 QR ดาวน์โหลด PDF</button><button type="button" class="or-tool-btn${!isPdfQrZoom ? " is-primary" : ""}" data-hs2-act="zoom-web-qr" style="height:34px;padding:0 12px">🌐 QR เปิดเว็บสไลด์</button></div>${hs2UnavLightHtml}</div><div style="font-weight:800;font-size:18px;color:${isPdfQrZoom ? "#0f766e" : "#1d4ed8"}">${isPdfQrZoom ? "📥 สแกนดาวน์โหลดสไลด์บรรยาย HS2 (PDF · 16:9 · 94 หน้า)" : "🌐 สแกนเปิดเว็บสไลด์ HS2 แบบอิสระรายบุคคล (ไม่ล็อกซิงค์หน้าจอ)"}</div><div style="width:290px;max-width:100%">${buildQrSvg(isPdfQrZoom ? PROD_STUDENT_PDF_URL : PROD_STUDENT_DECK_URL)}</div><code style="background:#f1f5f9;color:#0f172a;padding:6px 12px;border-radius:999px;font-weight:700;font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${isPdfQrZoom ? "racm303-2569-student/exports/pdf/RACM303_2569_HS2_Slides.pdf" : "smartwoo.github.io/racm303-2569-student/#hs2"}</code><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${isPdfQrZoom ? `<a class="or-tool-btn is-primary" href="${PROD_STUDENT_PDF_URL}" target="_blank" rel="noopener noreferrer" download="RACM303_2569_HS2_Slides.pdf" style="padding:0 18px;height:38px;text-decoration:none">⬇ ดาวน์โหลดไฟล์ PDF ทันที</a>` : ""}<button type="button" class="or-tool-btn" id="hs2CloseQrZoomBtn" style="padding:0 20px;height:38px">ปิดหน้าต่าง (Esc)</button></div></div></div>`
       : "";
 
     const clickerGuideHtml = state.clickerGuideOpen
@@ -3287,10 +3273,10 @@
 
           <div class="or-top-right">
             <div class="or-desktop-tools">
-              <button type="button" class="or-tool-btn" id="hs2QrOpenBtn" title="แสดง QR Code ซิงค์สไลด์สด"><span>📱 QR</span></button>
+              <button type="button" class="or-tool-btn" id="hs2QrOpenBtn" title="แสดง QR ดาวน์โหลดไฟล์สไลด์ PDF"><span>📥 QR PDF</span></button>
               <button type="button" class="or-tool-btn${state.clickerStage ? " is-active-toggle" : ""}" id="hs2ClickerStageBtn" title="Keynote Clicker Stage (C/F5)">${SVG.clicker} <span>Clicker</span></button>
               <button type="button" class="or-tool-btn is-io-theme-toggle" id="hs2IoThemeBtn"><span>${isIoDark ? "🌙 Dark" : "☀️ Light"}</span></button>
-              ${ROLE === "faculty" ? `<button type="button" class="or-timer-pill${state.timerRunning && state.timerSeconds <= SESSION_LIMIT_SEC ? " is-running" : ""}${state.timerSeconds > SESSION_LIMIT_SEC ? " is-overtime" : ""}" id="hs2TimerBtn" data-hs2-timer-display>${formatTimer(state.timerSeconds)}</button>` : ""}
+              <button type="button" class="or-timer-pill${state.timerRunning && state.timerSeconds > 0 ? " is-running" : ""}${state.timerSeconds <= 0 ? " is-overtime" : ""}" id="hs2TimerBtn" data-hs2-timer-display title="คลิกเพื่อเริ่ม/หยุดนับถอยหลัง 1 ชั่วโมง (ดับเบิลคลิกเพื่อรีเซ็ต 60:00)">${formatTimer(state.timerSeconds)}</button>${state.timerSeconds !== SESSION_LIMIT_SEC ? `<button type="button" class="or-tool-btn" id="hs2TimerResetBtn" title="รีเซ็ตนาฬิกานับถอยหลังกลับเป็น 60:00" style="padding:0 7px">↺</button>` : ""}
               <button type="button" class="or-tool-btn${state.showNotes ? " is-active-toggle" : ""}" id="hs2ToggleNotesBtn">${SVG.notes} <span>${esc(notesLabel)}</span></button>
               <a class="or-tool-btn" href="${PPTX_HREF}" download="RACM303_2569_HS2_Slides.pptx">${SVG.download} <span>.pptx</span></a>
               <a class="or-tool-btn" href="${PDF_HREF}" download="RACM303_2569_HS2_Slides.pdf">${SVG.download} <span>PDF</span></a>
@@ -3301,7 +3287,9 @@
             <div class="or-tools-menu-wrap">
               <button type="button" class="or-tool-btn or-compact-more-btn${state.toolsMenuOpen ? " is-active-toggle" : ""}" id="hs2MoreToolsBtn">${SVG.more}</button>
               <div class="or-tools-popover" ${state.toolsMenuOpen ? "" : "hidden"}>
-                <button type="button" class="or-pop-item" id="hs2PopQrBtn"><span>📱 แสดง QR ซิงค์สไลด์สด</span></button>
+                <button type="button" class="or-pop-item" id="hs2PopQrBtn"><span>📥 แสดง QR ดาวน์โหลดสไลด์ PDF</span></button>
+                <button type="button" class="or-pop-item" id="hs2PopTimerBtn"><span data-hs2-timer-display>${formatTimer(state.timerSeconds)}</span> <span>นับถอยหลัง 1 ชม. (เริ่ม/หยุด)</span></button>
+                <button type="button" class="or-pop-item" id="hs2PopTimerResetBtn"><span>↺ รีเซ็ตเวลานับถอยหลัง (60:00)</span></button>
                 <button type="button" class="or-pop-item" id="hs2PopClickerBtn">${SVG.clicker} <span>Keynote Clicker Stage (C/F5)</span></button>
                 <button type="button" class="or-pop-item" id="hs2PopIoThemeBtn"><span>${isIoDark ? "☀️ โหมด Clean Light" : "🌙 โหมด Cinema Dark"}</span></button>
                 <button type="button" class="or-pop-item${state.autoPlay ? " is-active" : ""}" id="hs2PopAutoPlayBtn">${state.autoPlay ? SVG.pause : SVG.play} <span>Auto-Play (P)</span></button>
@@ -3337,7 +3325,7 @@
               }
             </div>
             <div class="or-zoom-sync-cluster">
-              ${ROLE === "student" ? `<button type="button" class="or-follow-pill${state.followHost ? " is-on" : ""}" id="hs2FollowLiveBtn">📡 ${state.followHost ? "ซิงค์สด On" : "ซิงค์สด Off"}</button>` : `<span class="or-mini-chip">📡 Host Sync${cur.maxSubSteps ? ` · Step ${state.subStep + 1}/${cur.maxSubSteps}` : ""}</span>`}
+              <span class="or-mini-chip">📖 เปิดอ่านอิสระ${cur.maxSubSteps ? ` · Step ${state.subStep + 1}/${cur.maxSubSteps}` : ""}</span>
               <div class="or-zoom-pill"><button type="button" class="or-zoom-btn" id="hs2ZoomOutBtn">&minus;</button><button type="button" class="or-zoom-lbl" id="hs2ZoomResetBtn" data-hs2-zoom-label>${zoomPct}%</button><button type="button" class="or-zoom-btn" id="hs2ZoomInBtn">&#43;</button></div>
             </div>
             ${state.viewMode === "deck" ? `<div class="or-filmstrip">${SLIDES.map((s, i) => `<button type="button" class="or-film-dot${i === state.slideIdx ? " is-active" : ""}${s.isLiveQuizSlide ? " is-quiz-dot" : ""}" data-hs2-jump="${i}" title="${s.num}. ${esc(s.title)}">${s.num}</button>`).join("")}</div>` : ""}
@@ -3373,6 +3361,7 @@
         const sid = btn.dataset.hs2VdoSid;
         const idx = Number(btn.dataset.hs2VdoTab) || 0;
         if (sid) state.vdoClipMap[sid] = idx;
+        state.vdoAutoPaused = false;
         renderModal();
       });
     });
@@ -3382,7 +3371,25 @@
         const sid = btn.dataset.hs2VdoPlay;
         if (!sid) return;
         state.vdoPlayingSlideId = state.vdoPlayingSlideId === sid ? null : sid;
+        state.vdoAutoPaused = false;
         renderModal();
+      });
+    });
+    modal.querySelectorAll("[data-hs2-vdo-replay]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        state.vdoAutoPaused = false;
+        const ifr = modal.querySelector("iframe.hs2-vdo-iframe[data-start-sec]");
+        if (ifr && ifr.contentWindow) {
+          const st = Number(ifr.getAttribute("data-start-sec")) || 0;
+          const en = Number(ifr.getAttribute("data-end-sec")) || 45;
+          sendYtCommand(ifr, "seekTo", [st, true]);
+          sendYtCommand(ifr, "playVideo", []);
+          const badge = modal.querySelector("[data-hs2-vdo-status]");
+          if (badge) badge.innerHTML = `<strong>▶ กำลังเล่นช่วง ${fmtMmSs(st)}–${fmtMmSs(en)}</strong> (จะหยุดพักอัตโนมัติที่ ${fmtMmSs(en)})`;
+        } else {
+          renderModal();
+        }
       });
     });
     modal.querySelectorAll(".hs2-vdo-ext-link").forEach((lnk) => {
@@ -3398,7 +3405,8 @@
         const api = getApi();
         if (act === "show-cover-hero") { state.coverPaneMode = "hero"; renderModal(); }
         else if (act === "show-cover-lobby") { state.coverPaneMode = "lobby"; renderModal(); }
-        else if (act === "zoom-qr") { state.qrZoomOpen = true; renderModal(); }
+        else if (act === "zoom-qr" || act === "zoom-pdf-qr") { state.qrZoomKind = "pdf"; state.qrZoomOpen = true; renderModal(); }
+        else if (act === "zoom-web-qr") { state.qrZoomKind = "web"; state.qrZoomOpen = true; renderModal(); }
         else if (act === "start-slide-2") goToSlide(1, 0);
         else if (act === "jump-quiz") { state.viewMode = "quiz"; state.zoomScale = 1; renderModal(); }
         else if (act === "open-discussion") {
@@ -3453,6 +3461,12 @@
 
     ["hs2ClickerStageBtn", "hs2PopClickerBtn"].forEach((id) => { const b = document.getElementById(id); if (b) b.addEventListener("click", toggleClickerStage); });
     ["hs2IoThemeBtn", "hs2PopIoThemeBtn"].forEach((id) => { const b = document.getElementById(id); if (b) b.addEventListener("click", toggleIoStageTheme); });
+    const timerResetBtn = document.getElementById("hs2TimerResetBtn");
+    if (timerResetBtn) timerResetBtn.addEventListener("click", resetTimer);
+    const popTimerBtn = document.getElementById("hs2PopTimerBtn");
+    if (popTimerBtn) popTimerBtn.addEventListener("click", () => { state.toolsMenuOpen = false; toggleTimer(); });
+    const popTimerResetBtn = document.getElementById("hs2PopTimerResetBtn");
+    if (popTimerResetBtn) popTimerResetBtn.addEventListener("click", () => { state.toolsMenuOpen = false; resetTimer(); });
     const tBtn = document.getElementById("hs2TimerBtn");
     if (tBtn) { tBtn.addEventListener("click", toggleTimer); tBtn.addEventListener("dblclick", (ev) => { ev.preventDefault(); resetTimer(); }); }
     const apBtn = document.getElementById("hs2PopAutoPlayBtn");
@@ -3489,6 +3503,7 @@
     fitAllVisibleCanvases();
     applyZoomToCurrentSlide(1);
     wireImageLoadRefit(modal);
+    wireActiveVdoAutoPause(modal);
     wireLaserIfActive(modal);
     if (cur.isCover) animateCoverKpis(modal);
     scheduleAutoPlayTick();
@@ -3518,6 +3533,7 @@
     state.isOpen = false; state.autoPlay = false;
     state.toolsMenuOpen = false; state.qrZoomOpen = false; state.clickerStage = false; state.blackoutActive = false;
     clearAutoPlayTimer();
+    clearVdoPingTimer();
     document.body.classList.remove("hs2-deck-open");
     if (state.presentationMode) {
       state.presentationMode = false;

@@ -170,6 +170,187 @@ body.hs2-deck-open {
   transform: translateY(-1px);
 }
 
+/* Cover Right Stack: Hero Visual + Classroom PDF Download QR Dock */
+#hs2DeckModal .is-cover-canvas .or-cover-stage {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#hs2DeckModal .is-cover-canvas .or-cover-split {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  overflow: hidden;
+}
+
+#hs2DeckModal .is-cover-canvas .or-cover-left-col,
+#hs2DeckModal .is-cover-canvas .or-cover-right-col {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+
+.hs2-cover-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.56cqw;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#hs2DeckModal .or-fig-plate.is-cover-hero.is-stacked-hero {
+  flex: 1 1 0% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  border-radius: 0.95cqw;
+  overflow: hidden;
+  background: #023375;
+  border: 1px solid rgba(30, 64, 175, 0.25);
+}
+
+#hs2DeckModal .or-fig-plate.is-cover-hero.is-stacked-hero .or-fig-img-wrap {
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+
+#hs2DeckModal .or-fig-plate.is-cover-hero.is-stacked-hero .or-fig-img {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  padding: 0.25cqw;
+  object-position: center 50%;
+  border-radius: 0;
+}
+
+.hs2-cover-pdf-qr-dock {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.80cqw;
+  padding: 0.55cqw 0.78cqw;
+  border-radius: 0.90cqw;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 60%, #ecfdf5 100%);
+  border: 1.8px solid #93c5fd;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+
+#hs2DeckModal .or-slide-canvas[data-io-theme="dark"] .hs2-cover-pdf-qr-dock {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.48) 0%, rgba(15, 23, 42, 0.92) 100%);
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+.hs2-cover-pdf-qr-box {
+  flex: 0 0 auto;
+  width: 8.6cqw;
+  height: 8.6cqw;
+  min-width: 78px;
+  min-height: 78px;
+  background: #ffffff;
+  border: 2px solid #1d4ed8;
+  border-radius: 0.62cqw;
+  padding: 0.24cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.14);
+}
+
+.hs2-cover-pdf-qr-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hs2-cover-pdf-qr-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.24cqw;
+}
+
+.hs2-cover-pdf-qr-kicker {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.28cqw;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: clamp(9.5px, 0.80cqw, 15px);
+  font-weight: 800;
+  padding: 0.16cqw 0.56cqw;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.hs2-cover-pdf-qr-title {
+  margin: 0;
+  font-size: clamp(11.5px, 1.08cqw, 21px);
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.24;
+}
+
+#hs2DeckModal .or-slide-canvas[data-io-theme="dark"] .hs2-cover-pdf-qr-title {
+  color: #f8fafc;
+}
+
+.hs2-cover-pdf-qr-sub {
+  margin: 0;
+  font-size: clamp(10px, 0.84cqw, 16px);
+  color: #334155;
+  line-height: 1.34;
+}
+
+#hs2DeckModal .or-slide-canvas[data-io-theme="dark"] .hs2-cover-pdf-qr-sub {
+  color: #cbd5e1;
+}
+
+.hs2-cover-pdf-qr-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.42cqw;
+  flex-wrap: wrap;
+  margin-top: 0.12cqw;
+}
+
+.hs2-cover-pdf-dl-btn,
+.hs2-cover-pdf-zoom-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24cqw;
+  font-family: inherit;
+  font-size: clamp(9.5px, 0.80cqw, 15px);
+  font-weight: 800;
+  padding: 0.22cqw 0.60cqw;
+  border-radius: 0.46cqw;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hs2-cover-pdf-dl-btn {
+  background: #0f766e;
+  color: #ffffff !important;
+  border: 1px solid #0d9488;
+}
+
+.hs2-cover-pdf-zoom-btn {
+  background: #ffffff;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
 /* ---------- HS2 Split & Bento Grids ---------- */
 .hs2-grid-3x2 {
   display: grid;
@@ -881,6 +1062,32 @@ body.hs2-deck-open {
 
 #hs2DeckModal .or-slide-canvas[data-io-theme="dark"] .hs2-kp-list > li > strong {
   color: #ffffff;
+}
+
+.hs2-kp-hl {
+  font-style: normal;
+  font-weight: 700;
+  color: #0f766e;
+  background: rgba(15, 118, 110, 0.09);
+  padding: 0.02em 0.24em;
+  border-radius: 0.22em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+#hs2DeckModal .or-slide-canvas.is-vdo-trigger-canvas .hs2-kp-hl {
+  color: #991b1b;
+  background: rgba(185, 28, 28, 0.085);
+}
+
+#hs2DeckModal .or-slide-canvas[data-io-theme="dark"] .hs2-kp-hl {
+  color: #5eead4;
+  background: rgba(45, 212, 191, 0.16);
+}
+
+#hs2DeckModal .or-slide-canvas.is-vdo-trigger-canvas[data-io-theme="dark"] .hs2-kp-hl {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.16);
 }
 
 .hs2-kp-sublist {
