@@ -8,13 +8,14 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261129hs2finalv3";
+  const ASSET_VER = "20261129hs2finalv4";
   const PPTX_HREF = `exports/pptx/RACM303_2569_HS2_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_HS2_Slides.pdf?v=${ASSET_VER}`;
   const IMG_BASE = "assets/images";
   const AUTOPLAY_MS = 9500;
   const SESSION_LIMIT_SEC = 60 * 60; // 60-minute lecture (08.30 - 09.30)
 
+  const PROD_STUDENT_SITE_BASE = "https://smartwoo.github.io/racm303-2569-student/";
   const PROD_STUDENT_DECK_URL = "https://smartwoo.github.io/racm303-2569-student/#hs2";
   const PROD_STUDENT_PDF_URL = "https://smartwoo.github.io/racm303-2569-student/exports/pdf/RACM303_2569_HS2_Slides.pdf";
   const PROD_STUDENT_CLIP_BASE = "https://smartwoo.github.io/racm303-2569-student/clip.html";
@@ -2481,7 +2482,7 @@
                 !isStaticMode
                   ? `<button type="button" class="hs2-cover-pdf-zoom-btn" data-hs2-act="zoom-pdf-qr">🔍 ขยาย QR ใหญ่</button>
                      <button type="button" class="hs2-cover-pdf-zoom-btn" data-hs2-act="zoom-web-qr">🌐 QR เปิดเว็บสไลด์</button>`
-                  : `<span style="font-size:clamp(9px,0.74cqw,13px);color:#475569;font-weight:700">racm303-2569-student/exports/pdf/RACM303_2569_HS2_Slides.pdf</span>`
+                  : `<a class="hs2-cover-pdf-zoom-btn" href="${PROD_STUDENT_DECK_URL}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌐 เปิดเว็บสไลด์ Interactive (#hs2) ↗</a>`
               }
             </div>
           </div>
@@ -2633,7 +2634,7 @@
               <h2 class="hs2-pair-title">${esc(slide.title)}</h2>
               <span class="hs2-pair-mode-pill is-vdo">🎬 คลิปตัดกระชับ · หยุดพักอัตโนมัติ</span>
             </div>
-            <span class="hs2-pair-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>
+            ${(isHandout || window.__RACM_EXPORTING_DECK) ? `<a class="hs2-pair-num" href="${PROD_STUDENT_SITE_BASE}#hs2-${String(idx + 1).padStart(2, "0")}" target="_blank" rel="noopener noreferrer" style="text-decoration:none" title="เปิดสไลด์หน้านี้บนเว็บ GitHub Interactive">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</a>` : `<span class="hs2-pair-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>`}
           </header>
           <div class="hs2-vdo-split">
             <div class="hs2-vdo-left">
@@ -2685,7 +2686,7 @@
             <div class="hs2-pair-head-left">
               <h2 class="hs2-pair-title">${esc(slide.title)}</h2>
             </div>
-            <span class="hs2-pair-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>
+            ${(isHandout || window.__RACM_EXPORTING_DECK) ? `<a class="hs2-pair-num" href="${PROD_STUDENT_SITE_BASE}#hs2-${String(idx + 1).padStart(2, "0")}" target="_blank" rel="noopener noreferrer" style="text-decoration:none" title="เปิดสไลด์หน้านี้บนเว็บ GitHub Interactive">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</a>` : `<span class="hs2-pair-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>`}
           </header>
           <div class="hs2-overall-summary-box">
             <strong class="hs2-sum-kicker">ภาพรวม (Overall Summary):</strong><span>${slide.overallSummaryHtml || ""}</span>
@@ -2712,7 +2713,7 @@
               <h2 class="hs2-pair-title">${esc(slide.title)}</h2>
               <span class="hs2-pair-mode-pill is-kp">ประเด็นสำคัญ (Key Points)</span>
             </div>
-            <span class="hs2-pair-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>
+            ${(isHandout || window.__RACM_EXPORTING_DECK) ? `<a class="hs2-pair-num" href="${PROD_STUDENT_SITE_BASE}#hs2-${String(idx + 1).padStart(2, "0")}" target="_blank" rel="noopener noreferrer" style="text-decoration:none" title="เปิดสไลด์หน้านี้บนเว็บ GitHub Interactive">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</a>` : `<span class="hs2-pair-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>`}
           </header>
           <div class="hs2-fw-kp-split">
             <div class="hs2-fw-kp-left">
@@ -2747,7 +2748,7 @@
         </div>
         <footer class="or-sld-foot">
           <span class="or-sld-foot-course">RACM 303 · HS2: Structure of Health Systems &amp; Models of Care (อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์)</span>
-          <span class="or-sld-foot-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>
+          ${(isHandout || window.__RACM_EXPORTING_DECK) ? `<a class="or-sld-foot-num" href="${PROD_STUDENT_SITE_BASE}#hs2-${String(idx + 1).padStart(2, "0")}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</a>` : `<span class="or-sld-foot-num">${String(idx + 1).padStart(2, "0")} / ${SLIDES.length}</span>`}
         </footer>
       </article>
     `;
@@ -2789,6 +2790,54 @@
     applyZoomToCurrentSlide(oldZ, focalX, focalY);
   }
 
+  function syncDeckUrlHash() {
+    if (window.__RACM_EXPORTING_DECK || !state.isOpen) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("hs2_print") === "1") return;
+    let nextHash = "#hs2";
+    if (state.viewMode === "quiz") {
+      nextHash = "#hs2-quiz";
+    } else if (state.viewMode === "handout") {
+      nextHash = "#hs2-handout";
+    } else if (state.viewMode === "sorter") {
+      nextHash = "#hs2-sorter";
+    } else {
+      const numStr = String((state.slideIdx || 0) + 1).padStart(2, "0");
+      nextHash = state.slideIdx === 0 ? "#hs2" : `#hs2-${numStr}`;
+    }
+    if (window.location.hash !== nextHash) {
+      try {
+        history.replaceState(null, "", window.location.pathname + window.location.search + nextHash);
+      } catch (_) {}
+    }
+  }
+
+  function resolveHs2HashRoute(rawHash) {
+    const h = String(rawHash || "").replace(/^#/, "").trim();
+    const low = h.toLowerCase();
+    if (!low) return null;
+    if (low === "hs2" || low === "hs2-slides") return { idx: 0, viewMode: "deck" };
+    if (low === "hs2-quiz") return { idx: state.slideIdx || 0, viewMode: "quiz" };
+    if (low === "hs2-handout") return { idx: state.slideIdx || 0, viewMode: "handout" };
+    if (low === "hs2-sorter") return { idx: state.slideIdx || 0, viewMode: "sorter" };
+    const mNum = low.match(/^hs2-(?:s|slide-?)?(\d{1,2})$/);
+    if (mNum) {
+      const n = Math.max(1, Math.min(SLIDES.length, parseInt(mNum[1], 10)));
+      return { idx: n - 1, viewMode: "deck" };
+    }
+    const mStage = low.match(/^hs2-(stage[1-5])$/);
+    if (mStage) {
+      const stIdx = SLIDES.findIndex((s) => s.section === mStage[1]);
+      return { idx: stIdx >= 0 ? stIdx : 0, viewMode: "deck" };
+    }
+    if (low.startsWith("hs2-")) {
+      const rest = low.slice(4);
+      const byId = SLIDES.findIndex((s) => s.id.toLowerCase() === low || s.id.toLowerCase() === rest);
+      if (byId >= 0) return { idx: byId, viewMode: "deck" };
+    }
+    return null;
+  }
+
   function goToSlide(idx, initialSubStep) {
     const clamped = Math.max(0, Math.min(SLIDES.length - 1, idx));
     state.transitionDir = clamped < state.slideIdx ? "prev" : "next";
@@ -2800,6 +2849,7 @@
     state.zoomScale = 1;
     state.toolsMenuOpen = false;
     broadcastHostSlide();
+    syncDeckUrlHash();
     renderModal();
     const vp = document.getElementById("hs2DeckViewport");
     if (vp) { vp.scrollTop = 0; vp.scrollLeft = 0; }
@@ -3244,7 +3294,7 @@
 
     const isPdfQrZoom = state.qrZoomKind !== "web";
     const qrOverlayHtml = state.qrZoomOpen
-      ? `<div class="orl-aux-backdrop" id="hs2QrZoomBackdrop" style="position:fixed;inset:0;z-index:1900;background:rgba(10,15,28,0.84);display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:#ffffff;color:#0f172a;border-radius:24px;padding:24px 30px;max-width:490px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:14px;align-items:center"><div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="display:flex;gap:6px"><button type="button" class="or-tool-btn${isPdfQrZoom ? " is-primary" : ""}" data-hs2-act="zoom-pdf-qr" style="height:34px;padding:0 12px">📥 QR ดาวน์โหลด PDF</button><button type="button" class="or-tool-btn${!isPdfQrZoom ? " is-primary" : ""}" data-hs2-act="zoom-web-qr" style="height:34px;padding:0 12px">🌐 QR เปิดเว็บสไลด์</button></div>${hs2UnavLightHtml}</div><div style="font-weight:800;font-size:18px;color:${isPdfQrZoom ? "#0f766e" : "#1d4ed8"}">${isPdfQrZoom ? "📥 สแกนดาวน์โหลดสไลด์บรรยาย HS2 (PDF · 16:9 · 94 หน้า)" : "🌐 สแกนเปิดเว็บสไลด์ HS2 แบบอิสระรายบุคคล (ไม่ล็อกซิงค์หน้าจอ)"}</div><div style="width:290px;max-width:100%">${buildQrSvg(isPdfQrZoom ? PROD_STUDENT_PDF_URL : PROD_STUDENT_DECK_URL)}</div><code style="background:#f1f5f9;color:#0f172a;padding:6px 12px;border-radius:999px;font-weight:700;font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${isPdfQrZoom ? "racm303-2569-student/exports/pdf/RACM303_2569_HS2_Slides.pdf" : "smartwoo.github.io/racm303-2569-student/#hs2"}</code><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${isPdfQrZoom ? `<a class="or-tool-btn is-primary" href="${PROD_STUDENT_PDF_URL}" target="_blank" rel="noopener noreferrer" download="RACM303_2569_HS2_Slides.pdf" style="padding:0 18px;height:38px;text-decoration:none">⬇ ดาวน์โหลดไฟล์ PDF ทันที</a>` : ""}<button type="button" class="or-tool-btn" id="hs2CloseQrZoomBtn" style="padding:0 20px;height:38px">ปิดหน้าต่าง (Esc)</button></div></div></div>`
+      ? `<div class="orl-aux-backdrop" id="hs2QrZoomBackdrop" style="position:fixed;inset:0;z-index:1900;background:rgba(10,15,28,0.84);display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:#ffffff;color:#0f172a;border-radius:24px;padding:24px 30px;max-width:490px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:14px;align-items:center"><div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="display:flex;gap:6px"><button type="button" class="or-tool-btn${isPdfQrZoom ? " is-primary" : ""}" data-hs2-act="zoom-pdf-qr" style="height:34px;padding:0 12px">📥 QR ดาวน์โหลด PDF</button><button type="button" class="or-tool-btn${!isPdfQrZoom ? " is-primary" : ""}" data-hs2-act="zoom-web-qr" style="height:34px;padding:0 12px">🌐 QR เปิดเว็บสไลด์</button></div>${hs2UnavLightHtml}</div><div style="font-weight:800;font-size:18px;color:${isPdfQrZoom ? "#0f766e" : "#1d4ed8"}">${isPdfQrZoom ? "📥 สแกนดาวน์โหลดสไลด์บรรยาย HS2 (PDF · 16:9 · 94 หน้า)" : "🌐 สแกนเปิดเว็บสไลด์ HS2 แบบอิสระรายบุคคล (ไม่ล็อกซิงค์หน้าจอ)"}</div><div style="width:290px;max-width:100%">${buildQrSvg(isPdfQrZoom ? PROD_STUDENT_PDF_URL : (state.slideIdx > 0 ? `${PROD_STUDENT_SITE_BASE}#hs2-${cur.num}` : PROD_STUDENT_DECK_URL))}</div><code style="background:#f1f5f9;color:#0f172a;padding:6px 12px;border-radius:999px;font-weight:700;font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${isPdfQrZoom ? "racm303-2569-student/exports/pdf/RACM303_2569_HS2_Slides.pdf" : `smartwoo.github.io/racm303-2569-student/#hs2${state.slideIdx > 0 ? "-" + cur.num : ""}`}</code><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${isPdfQrZoom ? `<a class="or-tool-btn is-primary" href="${PROD_STUDENT_PDF_URL}" target="_blank" rel="noopener noreferrer" download="RACM303_2569_HS2_Slides.pdf" style="padding:0 18px;height:38px;text-decoration:none">⬇ ดาวน์โหลดไฟล์ PDF ทันที</a>` : ""}<button type="button" class="or-tool-btn" id="hs2CloseQrZoomBtn" style="padding:0 20px;height:38px">ปิดหน้าต่าง (Esc)</button></div></div></div>`
       : "";
 
     const clickerGuideHtml = state.clickerGuideOpen
@@ -3346,6 +3396,7 @@
         state.toolsMenuOpen = false;
         state.zoomScale = 1;
         if (state.viewMode !== "deck") state.autoPlay = false;
+        syncDeckUrlHash();
         renderModal();
       });
     });
@@ -3522,6 +3573,7 @@
     if (o.coverPaneMode) state.coverPaneMode = o.coverPaneMode;
     if (o.presentationMode) state.presentationMode = true;
     broadcastHostSlide();
+    syncDeckUrlHash();
     renderModal();
     if (o.presentationMode) {
       const modal = ensureModalElement();
@@ -3546,7 +3598,7 @@
       modal.innerHTML = "";
     }
     const h = (window.location.hash || "").replace(/^#/, "").toLowerCase();
-    if (h === "hs2" || h === "hs2-slides" || h === "hs2-quiz") {
+    if (h === "hs2" || h.startsWith("hs2-")) {
       history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }
@@ -3567,19 +3619,20 @@
 
   function checkUrlAutoOpen() {
     const params = new URLSearchParams(window.location.search);
-    const h = (window.location.hash || "").replace(/^#/, "").toLowerCase();
-    if (
-      params.get("page") === "hs2-slides" ||
-      params.get("hs2_print") === "1" ||
-      h === "hs2" ||
-      h === "hs2-slides" ||
-      h === "hs2-quiz"
-    ) {
+    const route = resolveHs2HashRoute(window.location.hash);
+    const slideParam = params.get("slide") ? Math.max(0, Math.min(SLIDES.length - 1, (parseInt(params.get("slide"), 10) || 1) - 1)) : null;
+    if (params.get("page") === "hs2-slides" || params.get("hs2_print") === "1" || route) {
+      const targetIdx = slideParam !== null ? slideParam : route ? route.idx : 0;
+      const targetMode = params.get("hs2_print") === "1" ? "handout" : route ? route.viewMode : "deck";
+      if (state.isOpen) {
+        state.viewMode = targetMode;
+        if (state.slideIdx !== targetIdx) goToSlide(targetIdx, 0);
+        else renderModal();
+        return;
+      }
       setTimeout(() => {
-        openDeck(0, {
-          viewMode: params.get("hs2_print") === "1" ? "handout" : h === "hs2-quiz" ? "quiz" : "deck"
-        });
-      }, 60);
+        openDeck(targetIdx, { viewMode: targetMode });
+      }, 40);
     }
   }
 

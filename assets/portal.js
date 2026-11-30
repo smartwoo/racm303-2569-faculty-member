@@ -16294,11 +16294,11 @@
         });
         docBtnRow.appendChild(bs);
         const sPptx = make("a", "⬇ Slide HS2 (.pptx)", "btn sm");
-        sPptx.href = "exports/pptx/RACM303_2569_HS2_Slides.pptx";
+        sPptx.href = "exports/pptx/RACM303_2569_HS2_Slides.pptx?v=20261129hs2finalv4";
         sPptx.setAttribute("download", "RACM303_2569_HS2_Slides.pptx");
         docBtnRow.appendChild(sPptx);
         const sPdf = make("a", "⬇ Slide HS2 (PDF)", "btn sm pdf-red");
-        sPdf.href = "exports/pdf/RACM303_2569_HS2_Slides.pdf";
+        sPdf.href = "exports/pdf/RACM303_2569_HS2_Slides.pdf?v=20261129hs2finalv4";
         sPdf.setAttribute("download", "RACM303_2569_HS2_Slides.pdf");
         docBtnRow.appendChild(sPdf);
       }
@@ -18548,12 +18548,37 @@
           } catch (_) {}
         }
       });
+      if (rec.isBuiltInHs2Deck) {
+        const webLinkBtn = make("a", "🌐 ลิงก์เว็บสไลด์ (#hs2) ↗", "btn sm");
+        webLinkBtn.href = "#hs2";
+        webLinkBtn.target = "_blank";
+        webLinkBtn.rel = "noopener";
+        webLinkBtn.style.textDecoration = "none";
+        pdfActs.appendChild(webLinkBtn);
+      }
       const newTabBtn = make("button", "📖 Reading Mode · เปิดแท็บใหม่ ↗", "btn sm");
       newTabBtn.type = "button";
-      newTabBtn.addEventListener("click", () => openSessionSlide(sInfo.sessionId, false));
+      newTabBtn.addEventListener("click", () => {
+        if (rec.isBuiltInHs2Deck && rec.pdfHref) {
+          window.open(rec.pdfHref, "_blank", "noopener");
+        } else {
+          openSessionSlide(sInfo.sessionId, false);
+        }
+      });
       const dlPdfBtn = make("button", "⬇ ดาวน์โหลด PDF", "btn sm teal");
       dlPdfBtn.type = "button";
-      dlPdfBtn.addEventListener("click", () => openSessionSlide(sInfo.sessionId, true));
+      dlPdfBtn.addEventListener("click", () => {
+        if (rec.isBuiltInHs2Deck && rec.pdfHref) {
+          const a = document.createElement("a");
+          a.href = rec.pdfHref;
+          a.download = "RACM303_2569_HS2_Slides.pdf";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } else {
+          openSessionSlide(sInfo.sessionId, true);
+        }
+      });
       pdfActs.append(fsPdfBtn, newTabBtn, dlPdfBtn);
       if (rec.driveUrl) {
         const gDriveBtn = make("a", "🔗 Google Drive ↗", "btn sm");
@@ -38078,7 +38103,7 @@
       return { extKind: "pptx", extBadge: "54 SLIDES", icoCls: "is-pptx", icoTxt: "P" };
     }
     if (rec.isBuiltInHs2Deck) {
-      return { extKind: "pptx", extBadge: "28 SLIDES", icoCls: "is-pptx", icoTxt: "P" };
+      return { extKind: "pptx", extBadge: "94 SLIDES", icoCls: "is-pptx", icoTxt: "P" };
     }
     if (rec.isBuiltInPanelDeck) {
       return { extKind: "pptx", extBadge: rec.slideCountBadge || "SCREENSAVER", icoCls: "is-pptx", icoTxt: "🎬" };
@@ -38217,8 +38242,8 @@
         sessionId: "w2-d1-hs2-lec",
         isBuiltInHs2Deck: true,
         fileName: "Slide HS2: Structure of Health Systems & Models of Care (94 สไลด์ · 16:9)",
-        pptxHref: "exports/pptx/RACM303_2569_HS2_Slides.pptx",
-        pdfHref: "exports/pdf/RACM303_2569_HS2_Slides.pdf",
+        pptxHref: "exports/pptx/RACM303_2569_HS2_Slides.pptx?v=20261129hs2finalv4",
+        pdfHref: "exports/pdf/RACM303_2569_HS2_Slides.pdf?v=20261129hs2finalv4",
         uploadedBy: "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",
         uploadedAt: "ประจำรายวิชา 2569"
       };
