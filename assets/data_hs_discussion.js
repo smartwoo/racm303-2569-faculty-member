@@ -4277,9 +4277,9 @@ window.RACM_HS_DISCUSSION_DATA = {
             "frameworkSynthesisSlides": [
               {
                 "id": "cs-hs4-ottawa-fw-0",
-                "kicker": "Key Takeaway #3 · Ottawa Charter Synthesis & Determinants Map (1/4)",
+                "kicker": "Key Takeaway #3 · Ottawa Charter Synthesis & Determinants Map (1/3)",
                 "badge": "ขั้น ⑤ Key Takeaway #3 (ภาพสังเคราะห์รวม Ottawa Charter)",
-                "studentBadge": "Key Takeaway #3 · Ottawa Charter Synthesis (1/4)",
+                "studentBadge": "Key Takeaway #3 · Ottawa Charter Synthesis (1/3)",
                 "shortLabel": "⑤ ภาพสังเคราะห์รวม",
                 "studentShortLabel": "Ottawa Synthesis",
                 "stageBtnLabel": "⑤ ภาพสังเคราะห์รวม",
@@ -4290,33 +4290,16 @@ window.RACM_HS_DISCUSSION_DATA = {
                 "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb1",
                 "imageAlt": "Ottawa Charter Nano Banana Synthesis: WHO Emblem, 3 Core Strategies, and Mapping 5 Action Areas to Health Determinants & 6 Building Blocks",
                 "caption": "สรุปครบในภาพเดียวทั้งสัญลักษณ์ต้นฉบับ กลยุทธ์ Enable · Mediate · Advocate และจุดคานงัดของปฏิบัติการทั้ง 5 ด้านบนกรอบปัจจัยกำหนดสุขภาพและระบบบริการสุขภาพ",
-                "nextBtnLabel": "ผังเชื่อมปัจจัยกำหนดสุขภาพ (Slide ถัดไป)"
-              },
-              {
-                "id": "cs-hs4-ottawa-fw-1",
-                "kicker": "Key Takeaway #3 · Ottawa Charter × Health Determinants (2/4)",
-                "badge": "ขั้น ⑥ Key Takeaway #3 (Determinants × 5 Actions)",
-                "studentBadge": "Key Takeaway #3 · Determinants × 5 Actions (2/4)",
-                "shortLabel": "⑥ ผังเชื่อมปัจจัยฯ",
-                "studentShortLabel": "Determinants Map",
-                "stageBtnLabel": "⑥ ผังเชื่อมปัจจัยฯ",
-                "studentStageBtnLabel": "🖼 ผังเชื่อมปัจจัยฯ",
-                "title": "การเชื่อมโยงกรอบปัจจัยกำหนดสุขภาพและระบบบริการสุขภาพกับ 5 ด้านปฏิบัติการกฎบัตรออตตาวา",
-                "enTitle": "Mapping the Conceptual Framework of Health Determinants with 5 Key Action Areas in HP",
-                "sourceNote": "RACM 303 Community Medicine · WHO Ottawa Charter (1986)",
-                "imageSrc": "assets/images/hs4_ottawa_determinants_mapping.png?v=20261128nb1",
-                "imageAlt": "Mapping the Conceptual Framework of Health Determinants with 5 Key Action Areas in HP (Ottawa Charter)",
-                "caption": "(1) Build healthy public policy → Structural Determinants · (2) Create supportive environment → Social Determinants (SDH) · (3) Strengthen community action → Potential of community · (4) Develop personal skills → Individual/community lifestyle · (5) Reorient health services → Health Services Systems (6 Building Blocks)",
                 "nextBtnLabel": "ภาพรวมในบริบทไทย สสส. (Slide ถัดไป)"
               },
               {
                 "id": "cs-hs4-ottawa-fw-2",
-                "kicker": "Key Takeaway #3 · 5 กิจกรรมหลัก & 3 กลยุทธ์พื้นฐานในบริบทไทย (3/4)",
-                "badge": "ขั้น ⑦ Key Takeaway #3 (5 กิจกรรม & 3 กลยุทธ์)",
-                "studentBadge": "Key Takeaway #3 · 5 กิจกรรม & 3 กลยุทธ์ (3/4)",
-                "shortLabel": "⑦ 5 กิจกรรม · 3 กลยุทธ์",
+                "kicker": "Key Takeaway #3 · 5 กิจกรรมหลัก & 3 กลยุทธ์พื้นฐานในบริบทไทย (2/3)",
+                "badge": "ขั้น ⑥ Key Takeaway #3 (5 กิจกรรม & 3 กลยุทธ์)",
+                "studentBadge": "Key Takeaway #3 · 5 กิจกรรม & 3 กลยุทธ์ (2/3)",
+                "shortLabel": "⑥ 5 กิจกรรม · 3 กลยุทธ์",
                 "studentShortLabel": "5 Actions · 3 Strategies",
-                "stageBtnLabel": "⑦ 5 กิจกรรม · 3 กลยุทธ์",
+                "stageBtnLabel": "⑥ 5 กิจกรรม · 3 กลยุทธ์",
                 "studentStageBtnLabel": "🖼 5 กิจกรรม · 3 กลยุทธ์",
                 "title": "การสร้างเสริมสุขภาพตามกฎบัตรออตตาวาในบริบทไทย: 5 กิจกรรมหลัก และ 3 กลยุทธ์พื้นฐาน",
                 "enTitle": "Ottawa Charter for Health Promotion — 5 Key Action Areas & 3 Basic Strategies (ThaiHealth)",
@@ -4328,12 +4311,12 @@ window.RACM_HS_DISCUSSION_DATA = {
               },
               {
                 "id": "cs-hs4-ottawa-fw-3",
-                "kicker": "Key Takeaway #3 · WHO Ottawa Charter Emblem (4/4)",
-                "badge": "ขั้น ⑧ Key Takeaway #3 (WHO Emblem 1986)",
-                "studentBadge": "Key Takeaway #3 · WHO Emblem (4/4)",
-                "shortLabel": "⑧ สัญลักษณ์ WHO",
+                "kicker": "Key Takeaway #3 · WHO Ottawa Charter Emblem (3/3)",
+                "badge": "ขั้น ⑦ Key Takeaway #3 (WHO Emblem 1986)",
+                "studentBadge": "Key Takeaway #3 · WHO Emblem (3/3)",
+                "shortLabel": "⑦ สัญลักษณ์ WHO",
                 "studentShortLabel": "WHO Emblem",
-                "stageBtnLabel": "⑧ สัญลักษณ์ WHO",
+                "stageBtnLabel": "⑦ สัญลักษณ์ WHO",
                 "studentStageBtnLabel": "🖼 สัญลักษณ์ WHO",
                 "title": "สัญลักษณ์ต้นฉบับของการสร้างเสริมสุขภาพตามกฎบัตรออตตาวา ค.ศ. 1986",
                 "enTitle": "WHO Ottawa Charter for Health Promotion Emblem (1986)",
@@ -4346,9 +4329,9 @@ window.RACM_HS_DISCUSSION_DATA = {
             ],
             "frameworkVisual": {
               "id": "cs-hs4-ottawa-fw-0",
-              "kicker": "Key Takeaway #3 · Ottawa Charter Synthesis & Determinants Map (1/4)",
+              "kicker": "Key Takeaway #3 · Ottawa Charter Synthesis & Determinants Map (1/3)",
               "badge": "ขั้น ⑤ Key Takeaway #3 (ภาพสังเคราะห์รวม Ottawa Charter)",
-              "studentBadge": "Key Takeaway #3 · Ottawa Charter Synthesis (1/4)",
+              "studentBadge": "Key Takeaway #3 · Ottawa Charter Synthesis (1/3)",
               "shortLabel": "⑤ ภาพสังเคราะห์รวม",
               "studentShortLabel": "Ottawa Synthesis",
               "stageBtnLabel": "⑤ ภาพสังเคราะห์รวม",
@@ -4359,7 +4342,7 @@ window.RACM_HS_DISCUSSION_DATA = {
               "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb1",
               "imageAlt": "Ottawa Charter Nano Banana Synthesis: WHO Emblem, 3 Core Strategies, and Mapping 5 Action Areas to Health Determinants & 6 Building Blocks",
               "caption": "สรุปครบในภาพเดียวทั้งสัญลักษณ์ต้นฉบับ กลยุทธ์ Enable · Mediate · Advocate และจุดคานงัดของปฏิบัติการทั้ง 5 ด้านบนกรอบปัจจัยกำหนดสุขภาพและระบบบริการสุขภาพ",
-              "nextBtnLabel": "ผังเชื่อมปัจจัยกำหนดสุขภาพ (Slide ถัดไป)"
+              "nextBtnLabel": "ภาพรวมในบริบทไทย สสส. (Slide ถัดไป)"
             }
           }
         }
@@ -4530,11 +4513,11 @@ window.RACM_HS_DISCUSSION_DATA = {
             "frameworkSynthesisSlides": [
               {
                 "id": "cs-hs4-c2-kickbusch",
-                "kicker": "Key Takeaway · Kickbusch et al. (2016) CDoH Model (1/2)",
-                "badge": "ขั้น ⑤ กรอบต้นฉบับ CDoH — Kickbusch et al., 2016 (1/2)",
-                "studentBadge": "Key Takeaway · CDoH Channels (1/2)",
+                "kicker": "Key Takeaway #4 · Kickbusch et al. (2016) CDoH Model",
+                "badge": "ขั้น ⑤ กรอบต้นฉบับ CDoH — Kickbusch et al., 2016",
+                "studentBadge": "Key Takeaway #4 · CDoH Channels",
                 "shortLabel": "⑤ Kickbusch CDoH",
-                "studentShortLabel": "Kickbusch CDoH (1/2)",
+                "studentShortLabel": "Kickbusch CDoH",
                 "stageBtnLabel": "⑤ Kickbusch CDoH",
                 "studentStageBtnLabel": "🖼 Kickbusch CDoH",
                 "title": "กรอบแนวคิดปัจจัยกำหนดสุขภาพเชิงพาณิชย์: Drivers → 4 Channels → Outcomes (Kickbusch et al., 2016)",
@@ -4543,33 +4526,16 @@ window.RACM_HS_DISCUSSION_DATA = {
                 "imageSrc": "assets/images/hs4_kickbusch_2016_cdoh.png?v=20261128nb5",
                 "imageAlt": "Kickbusch et al. 2016 Commercial Determinants of Health Drivers, 4 Channels, and Outcomes",
                 "caption": "แรงขับเคลื่อนทางเศรษฐกิจของบรรษัทส่งอิทธิพลผ่าน 4 ช่องทางหลัก ได้แก่ Marketing (โฆษณา ณ จุดขาย), Supply chain (เครือข่ายร้านค้าปลีกเพิกเฉย), Lobbying (ร้องเรียนเพิกถอนกฎหมาย) และ Corporate citizenship (จัดเสวนาชี้นำสังคม)",
-                "nextBtnLabel": "ผัง Ottawa Charter 5 ด้าน (Slide ถัดไป)"
-              },
-              {
-                "id": "cs-hs4-c2-fw-2",
-                "kicker": "Key Takeaway · Ottawa Charter 5 Action Areas (2/2)",
-                "badge": "ขั้น ⑥ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (2/2)",
-                "studentBadge": "Key Takeaway · Ottawa Charter (2/2)",
-                "shortLabel": "⑥ Ottawa Charter",
-                "studentShortLabel": "Ottawa Charter (2/2)",
-                "stageBtnLabel": "⑥ Ottawa Charter",
-                "studentStageBtnLabel": "🖼 Ottawa Charter",
-                "title": "กฎบัตรออตตาวา ค.ศ. 1986: การใช้กฎหมายต้นน้ำขับเคลื่อน Create Supportive Environments ณ จุดขาย",
-                "enTitle": "Ottawa Charter: Removing Point-of-Sale Tobacco Cues to Create Supportive Environments",
-                "sourceNote": "WHO Ottawa Charter (1986) · RACM 303 Community Medicine",
-                "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb5",
-                "imageAlt": "Ottawa Charter 5 Action Areas and Health Determinants Mapping",
-                "caption": "การห้ามแสดงผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย มุ่งปรับสภาพแวดล้อมทางกายภาพและการค้ารอบตัวประชาชน (Create Supportive Environments) ให้ปราศจากสิ่งเร้ากระตุ้นการสูบบุหรี่",
-                "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+                "nextBtnLabel": "สรุปกลยุทธ์ CDoH Playbook (Slide ถัดไป)"
               }
             ],
             "frameworkVisual": {
               "id": "cs-hs4-c2-kickbusch",
-              "kicker": "Key Takeaway · Kickbusch et al. (2016) CDoH Model (1/2)",
-              "badge": "ขั้น ⑤ กรอบต้นฉบับ CDoH — Kickbusch et al., 2016 (1/2)",
-              "studentBadge": "Key Takeaway · CDoH Channels (1/2)",
+              "kicker": "Key Takeaway #4 · Kickbusch et al. (2016) CDoH Model",
+              "badge": "ขั้น ⑤ กรอบต้นฉบับ CDoH — Kickbusch et al., 2016",
+              "studentBadge": "Key Takeaway #4 · CDoH Channels",
               "shortLabel": "⑤ Kickbusch CDoH",
-              "studentShortLabel": "Kickbusch CDoH (1/2)",
+              "studentShortLabel": "Kickbusch CDoH",
               "stageBtnLabel": "⑤ Kickbusch CDoH",
               "studentStageBtnLabel": "🖼 Kickbusch CDoH",
               "title": "กรอบแนวคิดปัจจัยกำหนดสุขภาพเชิงพาณิชย์: Drivers → 4 Channels → Outcomes (Kickbusch et al., 2016)",
@@ -4578,7 +4544,7 @@ window.RACM_HS_DISCUSSION_DATA = {
               "imageSrc": "assets/images/hs4_kickbusch_2016_cdoh.png?v=20261128nb5",
               "imageAlt": "Kickbusch et al. 2016 Commercial Determinants of Health Drivers, 4 Channels, and Outcomes",
               "caption": "แรงขับเคลื่อนทางเศรษฐกิจของบรรษัทส่งอิทธิพลผ่าน 4 ช่องทางหลัก ได้แก่ Marketing (โฆษณา ณ จุดขาย), Supply chain (เครือข่ายร้านค้าปลีกเพิกเฉย), Lobbying (ร้องเรียนเพิกถอนกฎหมาย) และ Corporate citizenship (จัดเสวนาชี้นำสังคม)",
-              "nextBtnLabel": "ผัง Ottawa Charter 5 ด้าน (Slide ถัดไป)"
+              "nextBtnLabel": "สรุปกลยุทธ์ CDoH Playbook (Slide ถัดไป)"
             }
           }
         },
@@ -4674,42 +4640,7 @@ window.RACM_HS_DISCUSSION_DATA = {
             "docId": "HS4-CONCISE",
             "docSec": "3.2",
             "docLabel": "อ่านเพิ่มเติม HS4 (3.2)",
-            "frameworkSynthesisSlides": [
-              {
-                "id": "cs-hs4-c2-fw-1",
-                "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
-                "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
-                "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
-                "shortLabel": "⑤ กรอบ CDoH & Nudge",
-                "studentShortLabel": "CDoH & Nudge (1/2)",
-                "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
-                "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
-                "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
-                "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
-                "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
-                "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
-                "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
-                "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
-                "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
-              }
-            ],
-            "frameworkVisual": {
-              "id": "cs-hs4-c2-fw-1",
-              "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
-              "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
-              "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
-              "shortLabel": "⑤ กรอบ CDoH & Nudge",
-              "studentShortLabel": "CDoH & Nudge (1/2)",
-              "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
-              "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
-              "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
-              "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
-              "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
-              "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
-              "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
-              "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
-              "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
-            }
+            "frameworkSynthesisSlides": []
           }
         },
         {
@@ -4807,12 +4738,12 @@ window.RACM_HS_DISCUSSION_DATA = {
             "frameworkSynthesisSlides": [
               {
                 "id": "cs-hs4-c2-fw-2",
-                "kicker": "Key Takeaway · Ottawa Charter 5 Action Areas (3/3)",
-                "badge": "ขั้น ⑦ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (3/3)",
-                "studentBadge": "Key Takeaway · Ottawa Charter (2/2)",
-                "shortLabel": "⑥ Ottawa Charter",
-                "studentShortLabel": "Ottawa Charter (2/2)",
-                "stageBtnLabel": "⑥ Ottawa Charter",
+                "kicker": "Key Takeaway #6 · Ottawa Charter 5 Action Areas (1/2)",
+                "badge": "ขั้น ⑤ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (1/2)",
+                "studentBadge": "Key Takeaway #6 · Ottawa Charter (1/2)",
+                "shortLabel": "⑤ Ottawa Charter",
+                "studentShortLabel": "Ottawa Charter (1/2)",
+                "stageBtnLabel": "⑤ Ottawa Charter",
                 "studentStageBtnLabel": "🖼 Ottawa Charter",
                 "title": "กฎบัตรออตตาวา ค.ศ. 1986: การใช้กฎหมายต้นน้ำขับเคลื่อน Create Supportive Environments ณ จุดขาย",
                 "enTitle": "Ottawa Charter: Removing Point-of-Sale Tobacco Cues to Create Supportive Environments",
@@ -4820,34 +4751,34 @@ window.RACM_HS_DISCUSSION_DATA = {
                 "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb5",
                 "imageAlt": "Ottawa Charter 5 Action Areas and Health Determinants Mapping",
                 "caption": "การห้ามแสดงผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย มุ่งปรับสภาพแวดล้อมทางกายภาพและการค้ารอบตัวประชาชน (Create Supportive Environments) ให้ปราศจากสิ่งเร้ากระตุ้นการสูบบุหรี่",
-                "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+                "nextBtnLabel": "กรอบสังเคราะห์รวมกรณีที่ 2 (Slide ถัดไป)"
               },
               {
                 "id": "cs-hs4-c2-fw-1",
-                "kicker": "Key Takeaway · CDoH, Negative Nudge & Supportive Environments (1/3)",
-                "badge": "ขั้น ⑤ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (1/2)",
-                "studentBadge": "Key Takeaway · CDoH & Negative Nudge (1/2)",
-                "shortLabel": "⑤ กรอบ CDoH & Nudge",
-                "studentShortLabel": "CDoH & Nudge (1/2)",
-                "stageBtnLabel": "⑤ กรอบ CDoH & Nudge",
-                "studentStageBtnLabel": "🖼 กรอบ CDoH & Nudge",
+                "kicker": "Key Takeaway #6 · CDoH, Negative Nudge & Supportive Environments (2/2)",
+                "badge": "ขั้น ⑥ กรอบสังเคราะห์ CDoH · Negative Nudge · Ottawa (2/2)",
+                "studentBadge": "Key Takeaway #6 · CDoH & Negative Nudge (2/2)",
+                "shortLabel": "⑥ กรอบสังเคราะห์รวม",
+                "studentShortLabel": "CDoH & Nudge (2/2)",
+                "stageBtnLabel": "⑥ กรอบสังเคราะห์รวม",
+                "studentStageBtnLabel": "🖼 กรอบสังเคราะห์รวม",
                 "title": "กลยุทธ์ธุรกิจทำลายสุขภาพ 4 ด้าน (CDoH) แรงสะกิดเชิงลบ (Negative Nudge) และการสร้างสิ่งแวดล้อมที่เอื้อต่อสุขภาพ",
                 "enTitle": "Commercial Determinants of Health (CDoH), Commercial Negative Nudge & Create Supportive Environments",
                 "sourceNote": "Gilmore et al. (2023) · Thaler & Sunstein (2008) · Petticrew et al. (2020) · WHO Ottawa Charter (1986)",
                 "imageSrc": "assets/images/hs4_case2_cdoh_nudge_nanobanana.png?v=20261128nb5",
                 "imageAlt": "Commercial Determinants of Health 4 Tactics, Negative Nudge vs De-Nudging, and Ottawa Charter Create Supportive Environments",
                 "caption": "เชื่อมโยงครบทั้ง 3 คำถาม: (A) กลยุทธ์ CDoH 4 รูปแบบของอุตสาหกรรมยาสูบและค้าปลีก (B) ผนังบุหรี่หลังแคชเชียร์ในฐานะ Negative Nudge ต่อ System 1 และ (C) การห้ามตั้งโชว์บุหรี่ ณ จุดขายเพื่อ Create Supportive Environments",
-                "nextBtnLabel": "กรอบต้นฉบับ Kickbusch 2016 (Slide ถัดไป)"
+                "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
               }
             ],
             "frameworkVisual": {
               "id": "cs-hs4-c2-fw-2",
-              "kicker": "Key Takeaway · Ottawa Charter 5 Action Areas (3/3)",
-              "badge": "ขั้น ⑦ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (3/3)",
-              "studentBadge": "Key Takeaway · Ottawa Charter (2/2)",
-              "shortLabel": "⑥ Ottawa Charter",
-              "studentShortLabel": "Ottawa Charter (2/2)",
-              "stageBtnLabel": "⑥ Ottawa Charter",
+              "kicker": "Key Takeaway #6 · Ottawa Charter 5 Action Areas (1/2)",
+              "badge": "ขั้น ⑤ ผังเชื่อม Ottawa Charter สู่สิ่งแวดล้อมจุดขาย (1/2)",
+              "studentBadge": "Key Takeaway #6 · Ottawa Charter (1/2)",
+              "shortLabel": "⑤ Ottawa Charter",
+              "studentShortLabel": "Ottawa Charter (1/2)",
+              "stageBtnLabel": "⑤ Ottawa Charter",
               "studentStageBtnLabel": "🖼 Ottawa Charter",
               "title": "กฎบัตรออตตาวา ค.ศ. 1986: การใช้กฎหมายต้นน้ำขับเคลื่อน Create Supportive Environments ณ จุดขาย",
               "enTitle": "Ottawa Charter: Removing Point-of-Sale Tobacco Cues to Create Supportive Environments",
@@ -4855,7 +4786,7 @@ window.RACM_HS_DISCUSSION_DATA = {
               "imageSrc": "assets/images/hs4_fig08_ottawa_nanobanana.png?v=20261128nb5",
               "imageAlt": "Ottawa Charter 5 Action Areas and Health Determinants Mapping",
               "caption": "การห้ามแสดงผลิตภัณฑ์ยาสูบ ณ สถานที่ขาย มุ่งปรับสภาพแวดล้อมทางกายภาพและการค้ารอบตัวประชาชน (Create Supportive Environments) ให้ปราศจากสิ่งเร้ากระตุ้นการสูบบุหรี่",
-              "nextBtnLabel": "สรุปหลักการสำคัญ (Slide ถัดไป)"
+              "nextBtnLabel": "กรอบสังเคราะห์รวมกรณีที่ 2 (Slide ถัดไป)"
             }
           }
         }
