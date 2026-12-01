@@ -3267,7 +3267,14 @@
           window.RACM_HS_DISCUSSION_KEY && Array.isArray(window.RACM_HS_DISCUSSION_KEY.releasedModules)
             ? window.RACM_HS_DISCUSSION_KEY.releasedModules
             : [];
-        const modAkUnlocked = isFacRole || relModsList.includes(m.code);
+        const unlockAtMs = m.unlockAfterIso ? Date.parse(m.unlockAfterIso) : 0;
+        const timeUnlocked = unlockAtMs > 0 ? Date.now() >= unlockAtMs : false;
+        const qrUnlocked = Boolean(
+          window.RACM_HSD_ROOM_QR &&
+            typeof window.RACM_HSD_ROOM_QR.getCentralPdfMeta === "function" &&
+            window.RACM_HSD_ROOM_QR.getCentralPdfMeta(m.code).answerKeyUnlocked
+        );
+        const modAkUnlocked = isFacRole || timeUnlocked || qrUnlocked || relModsList.includes(m.code);
         const modKeyPdfName = `RACM303_2569_${m.code}_Answer_Key_16x9.pdf`;
         const modKeyPdfHref = `exports/pdf/${modKeyPdfName}`;
         const modKeyPdfItem = modAkUnlocked

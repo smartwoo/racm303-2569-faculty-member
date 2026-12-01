@@ -541,6 +541,22 @@
   }
 
   /* ---------- 2. Room Metadata & Dedicated HTML / PPT URL Resolver ---------- */
+  const HS_SESSION_UNLOCK_ISO_FALLBACK = {
+    HS1: "2026-11-26T12:00:00+07:00",
+    HS2: "2026-11-30T12:00:00+07:00",
+    HS3: "2026-11-30T17:00:00+07:00",
+    HS4: "2026-12-01T12:00:00+07:00",
+    HS5: "2026-12-01T17:00:00+07:00",
+    HS6: "2026-12-04T12:00:00+07:00"
+  };
+
+  function isHsSessionTimePassed(modCode, modMetaObj) {
+    const mc = String(modCode || "HS1").toUpperCase();
+    const iso = (modMetaObj && modMetaObj.unlockAfterIso) || HS_SESSION_UNLOCK_ISO_FALLBACK[mc] || "";
+    const unlockAtMs = iso ? Date.parse(iso) : 0;
+    return unlockAtMs > 0 ? Date.now() >= unlockAtMs : false;
+  }
+
   function getRoomMeta(modCodeOpt, roomIdOpt) {
     const modCode = /^HS[1-6]$/i.test(String(modCodeOpt || ""))
       ? String(modCodeOpt).toUpperCase()
@@ -600,7 +616,7 @@
       root && root.RACM_HS_DISCUSSION_KEY && Array.isArray(root.RACM_HS_DISCUSSION_KEY.releasedModules)
         ? root.RACM_HS_DISCUSSION_KEY.releasedModules
         : [];
-    const answerKeyUnlocked = isFacultyPortal || relMods.includes(modCode);
+    const answerKeyUnlocked = isFacultyPortal || isHsSessionTimePassed(modCode, modMetaObj) || relMods.includes(modCode);
     const unlockAfterLabel = (modMetaObj && modMetaObj.unlockAfterLabel) || "หลังจบคาบเรียน";
     const unlockShortLabel = (modMetaObj && modMetaObj.unlockShortLabel) || "หลังจบคาบ";
     const centralCombinedPdfFileName = answerKeyUnlocked ? moduleAnswerKeyPdfFileName : hs1AnswerKeyPdfFileName;
@@ -1814,6 +1830,16 @@
         syncSectionUI();
       });
     }
+    if (typeof window !== "undefined") {
+      const onUnlockTick = () => {
+        if (!sec.isConnected) {
+          window.removeEventListener("racm:hs-unlock-tick", onUnlockTick);
+          return;
+        }
+        syncSectionUI();
+      };
+      window.addEventListener("racm:hs-unlock-tick", onUnlockTick);
+    }
     return sec;
   }
 
@@ -1822,7 +1848,6 @@
     const cfg = opts || {};
     const modCode = /^HS[1-6]$/i.test(String(modCodeOpt || "")) ? String(modCodeOpt).toUpperCase() : "HS1";
     const isFaculty = root.PORTAL_ROLE === "faculty";
-    const cPdf = getCentralPdfMeta(modCode);
     let curStu = !isFaculty
       ? (cfg.myStudent && cfg.myStudent.id ? cfg.myStudent : getSavedStudentFromStorage())
       : null;
@@ -1834,26 +1859,40 @@
 
     const topRow = document.createElement("div");
     topRow.className = "hsd-csl-top";
-    const akChipUnlocked = Boolean(isFaculty || cPdf.answerKeyUnlocked);
-    topRow.innerHTML =
-      `<span class="hsd-csl-title">${
-        isFaculty
-          ? `🔑 ค้นหานักศึกษาด้วยรหัส 3 ตัวท้าย (${escHtml(modCode)}):`
-          : `🔑 เข้าสู่ Breakout Room (${escHtml(modCode)}) — เปิดหน้าค้างไว้ = ออนไลน์อัตโนมัติ:`
-      }</span>` +
-      `<div class="hsd-csl-pdfs">` +
-      `<a class="hsd-csl-pdf-chip" href="${escHtml(cPdf.modulePdfHref)}" download="${escHtml(cPdf.modulePdfFileName)}">⬇ .PDF ใบงานเปล่า ${escHtml(modCode)} (16:9)</a>` +
-      (akChipUnlocked
-        ? `<a class="hsd-csl-pdf-chip" href="${escHtml(cPdf.answerKeyPdfHref)}" download="${escHtml(cPdf.answerKeyPdfFileName)}" title="ดาวน์โหลด ${escHtml(cPdf.answerKeyPdfFileName)}">⬇ .PDF พร้อม Answer Key ${escHtml(modCode)}</a>`
-        : `<button type="button" class="hsd-csl-pdf-chip" data-locked-csl-ak="1" title="เปิดให้ดาวน์โหลดหลังจบคาบเรียน (${escHtml(cPdf.unlockAfterLabel)})" style="opacity:0.75;cursor:not-allowed;background:#f8fafc;border-style:dashed;color:#64748b;font-family:inherit;">🔒 Answer Key ${escHtml(modCode)} (${escHtml(cPdf.unlockShortLabel)})</button>`) +
-      `</div>`;
-    const lockedCslAk = topRow.querySelector("[data-locked-csl-ak]");
-    if (lockedCslAk) {
-      lockedCslAk.addEventListener("click", () => {
-        if (root && typeof root.alert === "function") {
-          root.alert(`🔒 เฉลย Answer Key คาบ ${modCode} (${cPdf.answerKeyPdfFileName}) จะเปิดให้ดาวน์โหลดหลังจบคาบอภิปราย (${cPdf.unlockAfterLabel})`);
+    function syncCompactTopRow() {
+      const cPdf = getCentralPdfMeta(modCode);
+      const akChipUnlocked = Boolean(isFaculty || cPdf.answerKeyUnlocked);
+      topRow.innerHTML =
+        `<span class="hsd-csl-title">${
+          isFaculty
+            ? `🔑 ค้นหานักศึกษาด้วยรหัส 3 ตัวท้าย (${escHtml(modCode)}):`
+            : `🔑 เข้าสู่ Breakout Room (${escHtml(modCode)}) — เปิดหน้าค้างไว้ = ออนไลน์อัตโนมัติ:`
+        }</span>` +
+        `<div class="hsd-csl-pdfs">` +
+        `<a class="hsd-csl-pdf-chip" href="${escHtml(cPdf.modulePdfHref)}" download="${escHtml(cPdf.modulePdfFileName)}">⬇ .PDF ใบงานเปล่า ${escHtml(modCode)} (16:9)</a>` +
+        (akChipUnlocked
+          ? `<a class="hsd-csl-pdf-chip" href="${escHtml(cPdf.answerKeyPdfHref)}" download="${escHtml(cPdf.answerKeyPdfFileName)}" title="ดาวน์โหลด ${escHtml(cPdf.answerKeyPdfFileName)}">⬇ .PDF พร้อม Answer Key ${escHtml(modCode)}</a>`
+          : `<button type="button" class="hsd-csl-pdf-chip" data-locked-csl-ak="1" title="เปิดให้ดาวน์โหลดหลังจบคาบเรียน (${escHtml(cPdf.unlockAfterLabel)})" style="opacity:0.75;cursor:not-allowed;background:#f8fafc;border-style:dashed;color:#64748b;font-family:inherit;">🔒 Answer Key ${escHtml(modCode)} (${escHtml(cPdf.unlockShortLabel)})</button>`) +
+        `</div>`;
+      const lockedCslAk = topRow.querySelector("[data-locked-csl-ak]");
+      if (lockedCslAk) {
+        lockedCslAk.addEventListener("click", () => {
+          if (root && typeof root.alert === "function") {
+            root.alert(`🔒 เฉลย Answer Key คาบ ${modCode} (${cPdf.answerKeyPdfFileName}) จะเปิดให้ดาวน์โหลดหลังจบคาบอภิปราย (${cPdf.unlockAfterLabel})`);
+          }
+        });
+      }
+    }
+    syncCompactTopRow();
+    if (typeof window !== "undefined") {
+      const onCslUnlockTick = () => {
+        if (!box.isConnected) {
+          window.removeEventListener("racm:hs-unlock-tick", onCslUnlockTick);
+          return;
         }
-      });
+        syncCompactTopRow();
+      };
+      window.addEventListener("racm:hs-unlock-tick", onCslUnlockTick);
     }
 
     const midRow = document.createElement("div");

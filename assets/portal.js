@@ -1794,8 +1794,8 @@
   function downloadHsBlankWorksheet16x9Pdf(modIdOrAll, roomIdOpt) {
     const rawMod = String(modIdOrAll || "").toUpperCase();
     const isAll = rawMod === "ALL" || rawMod === "HS1-HS6";
-    let href = "exports/pdf/RACM303_2569_HS1_Answer_Key_16x9.pdf";
-    let fileName = "RACM303_2569_HS1_Answer_Key_16x9.pdf";
+    let href = "exports/pdf/RACM303_2569_HS1-HS6_Blank_Worksheet_16x9.pdf";
+    let fileName = "RACM303_2569_HS1-HS6_Blank_Worksheet_16x9.pdf";
     if (!isAll) {
       const cleanMod = /^HS[1-6]$/.test(rawMod) ? rawMod : getActiveSlideSessionMod() || "HS1";
       fileName = `RACM303_2569_${cleanMod}_Blank_Worksheet_16x9.pdf`;
@@ -1813,6 +1813,7 @@
   function isHsModuleAnswerKeyPdfUnlocked(modIdOpt) {
     const cleanMod = /^HS[1-6]$/i.test(String(modIdOpt || "")) ? String(modIdOpt).toUpperCase() : "HS1";
     if (ROLE === "faculty") return true;
+    if (getHsSessionUnlockInfo(null, cleanMod).timePassed) return true;
     const rel = HSD_KEY && Array.isArray(HSD_KEY.releasedModules) ? HSD_KEY.releasedModules : [];
     return rel.includes(cleanMod);
   }
@@ -22408,9 +22409,9 @@
       shortLabel: "จ. 30 พ.ย. 69 · 12.00 น."
     },
     HS3: {
-      iso: "2026-11-30T16:40:00+07:00",
-      fullLabel: "วันจันทร์ที่ 30 พฤศจิกายน 2569 เวลา 16.40 น.",
-      shortLabel: "จ. 30 พ.ย. 69 · 16.40 น."
+      iso: "2026-11-30T17:00:00+07:00",
+      fullLabel: "วันจันทร์ที่ 30 พฤศจิกายน 2569 เวลา 17.00 น.",
+      shortLabel: "จ. 30 พ.ย. 69 · 17.00 น."
     },
     HS4: {
       iso: "2026-12-01T12:00:00+07:00",
@@ -22418,9 +22419,9 @@
       shortLabel: "อ. 1 ธ.ค. 69 · 12.00 น."
     },
     HS5: {
-      iso: "2026-12-01T16:40:00+07:00",
-      fullLabel: "วันอังคารที่ 1 ธันวาคม 2569 เวลา 16.40 น.",
-      shortLabel: "อ. 1 ธ.ค. 69 · 16.40 น."
+      iso: "2026-12-01T17:00:00+07:00",
+      fullLabel: "วันอังคารที่ 1 ธันวาคม 2569 เวลา 17.00 น.",
+      shortLabel: "อ. 1 ธ.ค. 69 · 17.00 น."
     },
     HS6: {
       iso: "2026-12-04T12:00:00+07:00",
@@ -22953,10 +22954,18 @@
       const nextMask = computeHsUnlockedScheduleMask();
       if (nextMask !== lastHsUnlockedScheduleMask) {
         lastHsUnlockedScheduleMask = nextMask;
+        window.dispatchEvent(new CustomEvent("racm:hs-unlock-tick", { detail: { mask: nextMask } }));
         if (state.activeTab === "hs-discussion" || state.isPptSlideSharePopup) {
+          renderHsLiveClassroomBar();
           renderHsDiscussionView();
           broadcastPptPresentationState();
           showStudentSlideSyncToast("🔓 หมดเวลาคาบ Discussion แล้ว — เปิดเผย Answer Key และปลดล็อก Unhide Slide อัตโนมัติเรียบร้อย");
+        } else if (state.activeTab === "textbooks") {
+          const ae = document.activeElement;
+          if (!ae || !/^(INPUT|TEXTAREA|SELECT)$/i.test(ae.tagName || "")) {
+            renderTextbookReader();
+          }
+          showStudentSlideSyncToast("🔓 หมดเวลาคาบ Discussion แล้ว — ปลดล็อกไฟล์ PDF พร้อม Answer Key อัตโนมัติเรียบร้อย");
         }
       }
     }, 20000);
