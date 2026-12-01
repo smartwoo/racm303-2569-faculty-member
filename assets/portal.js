@@ -36137,7 +36137,7 @@
 
         const leftWrap = make("div", null, "hsd-drr-left");
         leftWrap.append(
-          make("span", `📍 ${rMeta.pinCode} · ห้อง ${rMeta.roomCode}`, "hsd-drr-pill"),
+          make("span", `📍 ${rMeta.pinCode} · ห้อง ${rMeta.roomCode}`, "hsd-drr-pin"),
           make(
             "span",
             `Case Discussion: ${effModForGate}${rMeta.instructor && ROLE === "faculty" ? ` · อ.ประจำห้อง: ${rMeta.instructor}` : ""}${rMeta.htmlFile ? ` (${rMeta.htmlFile})` : ""}`,
@@ -36145,9 +36145,9 @@
           )
         );
 
-        const rightWrap = make("div", null, "hsd-drr-right");
+        const rightWrap = make("div", null, "hsd-drr-actions");
         const roomSel = document.createElement("select");
-        roomSel.className = "hsd-drr-link";
+        roomSel.className = "hsd-drr-room-select";
         roomSel.style.cursor = "pointer";
         roomSel.setAttribute("aria-label", "สลับไฟล์ห้อง Discussion 1–6");
         for (let r = 1; r <= 6; r += 1) {
@@ -36171,20 +36171,13 @@
           }
         });
 
-        const qrZoomBtn = make("button", `📱 QR ห้อง ${rMeta.roomId}`, "hsd-drr-link");
-        qrZoomBtn.type = "button";
-        qrZoomBtn.style.cursor = "pointer";
-        qrZoomBtn.addEventListener("click", () => {
-          window.RACM_HSD_ROOM_QR.openRoomQrZoomModal(effModForGate, effRoomForGate);
-        });
-
         const dlPdfCentralBtn = make("a", `⬇ PDF ใบงานเปล่า ${effModForGate} (16:9)`, "hsd-drr-btn");
         dlPdfCentralBtn.href = rMeta.centralModulePdfHref;
         dlPdfCentralBtn.setAttribute("download", rMeta.centralModulePdfFileName);
 
-        rightWrap.append(roomSel, qrZoomBtn);
+        rightWrap.appendChild(roomSel);
         if (ROLE === "faculty" && rMeta.hasDedicatedHtml && rMeta.facultyRoomFullUrl) {
-          const copyFacUrlBtn = make("button", `🔗 คัดลอก Link ห้อง ${rMeta.roomId}`, "hsd-drr-link");
+          const copyFacUrlBtn = make("button", `🔗 คัดลอก Link ห้อง ${rMeta.roomId}`, "hsd-drr-btn");
           copyFacUrlBtn.type = "button";
           copyFacUrlBtn.style.cursor = "pointer";
           copyFacUrlBtn.title = `คัดลอกลิงก์ PPT อาจารย์: ${rMeta.facultyRoomFullUrl}`;
@@ -36217,11 +36210,11 @@
           }
         }
         if (window.RACM_HSD_ROOM_PAGE) {
-          const backPortalLink = make("a", "← หน้าหลักพอร์ทัลรวม", "hsd-drr-link");
+          const backPortalLink = make("a", "← หน้าหลักพอร์ทัลรวม", "hsd-drr-btn");
           backPortalLink.href = "./";
           rightWrap.appendChild(backPortalLink);
         } else {
-          const unlockBtn = make("button", "✕ ปลดล็อกทุกห้อง", "hsd-drr-link");
+          const unlockBtn = make("button", "✕ ปลดล็อกทุกห้อง", "hsd-drr-btn");
           unlockBtn.type = "button";
           unlockBtn.style.cursor = "pointer";
           unlockBtn.addEventListener("click", () => {
