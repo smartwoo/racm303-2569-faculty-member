@@ -22,13 +22,14 @@
   <link rel="stylesheet" href="assets/tv_ui.css?v=20261128nb12">
   <link rel="stylesheet" href="assets/orientation_live.css?v=20261126nokahoot1">
   <link rel="stylesheet" href="assets/st1_slides.css?v=20261125st1m5">
+  <link rel="stylesheet" href="assets/hs2_slides.css?v=20261129hs2finalv4">
   <link rel="stylesheet" href="assets/panel_screensaver_slides.css?v=20261128nb12">
   <link rel="stylesheet" href="assets/gdrive_pdf_preview.css?v=20261124pdf24">
   <link rel="stylesheet" href="assets/hsd_room_qr.css?v=20261126rstchk2">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <script data-build-ver="20261201hs4s1">(function(){try{if(location.protocol!=="https:")return;var cur="20261201hs4s1";fetch(location.pathname+"?_bv="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(h){var m=h&&h.match(/data-build-ver="20261201hs4s1"]+)"/);if(m&&m[1]&&m[1]!==cur&&sessionStorage.getItem("racm_bv_reloaded")!==m[1]){sessionStorage.setItem("racm_bv_reloaded",m[1]);var u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString());}}).catch(function(){});}catch(_){}})();</script>
+  <script data-build-ver="20261201hs45r1">(function(){try{if(location.protocol!=="https:")return;var cur="20261201hs45r1";fetch(location.pathname+"?_bv="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(h){var m=h&&h.match(/data-build-ver="([^"]+)"/);if(m&&m[1]&&m[1]!==cur&&sessionStorage.getItem("racm_bv_reloaded")!==m[1]){sessionStorage.setItem("racm_bv_reloaded",m[1]);var u=new URL(location.href);u.searchParams.set("v",m[1]);location.replace(u.toString());}}).catch(function(){});}catch(_){}})();</script>
 </head>
 <body class="role-faculty is-dedicated-hsd-room-page" data-hsd-room="3">
   <header class="masthead faculty-masthead tv-masthead">
@@ -87,12 +88,12 @@
               <span class="ngb-sub">โรงพยาบาลภาคสนาม · ที่ปรึกษา · แผนที่ 3D</span>
             </button>
             <button class="nav-group-btn" type="button" data-nav-cat="knowledge" aria-expanded="false">
-              <span class="ngb-top"><span class="ngb-ico">🏥</span><span class="ngb-title">ระบบสุขภาพ</span><span class="ngb-pill">HS1–6 + ST1 &amp; เสวนา</span></span>
-              <span class="ngb-sub">บทเรียน HS1–6 · คิดเชิงระบบ (ST1) &amp; เสวนา (6 คาบ) · Discussion · คู่มือผู้สอน</span>
+              <span class="ngb-top"><span class="ngb-ico">🏥</span><span class="ngb-title">ระบบสุขภาพ</span><span class="ngb-pill">Core + Cross-Cutting &amp; Linking</span></span>
+              <span class="ngb-sub">Core Domains (HS1–6) · Workshop &amp; Panel (Cross-Cutting &amp; Linking) · Discussion &amp; เฉลยรวม</span>
             </button>
             <button class="nav-group-btn" type="button" data-nav-cat="epidemiology" aria-expanded="false">
-              <span class="ngb-top"><span class="ngb-ico">📊</span><span class="ngb-title">ระบาดวิทยา</span><span class="ngb-pill">EP1–EP9</span></span>
-              <span class="ngb-sub">อัปโหลด Slide · คาบสอน EP1–EP9 &amp; Ex 1–6 · Zoom · SPSS · ฟอร์ม 4A</span>
+              <span class="ngb-top"><span class="ngb-ico">📊</span><span class="ngb-title">ระบาดวิทยา</span><span class="ngb-pill">EP1–9 + SPSS &amp; Survey</span></span>
+              <span class="ngb-sub">ออกสอบ (EP1–EP9 &amp; Ex) · ไม่ออกสอบ (RAGE 201/301 · SPSS · ฟอร์ม 4A)</span>
             </button>
             <button class="nav-group-btn" type="button" data-nav-cat="manual" aria-expanded="false">
               <span class="ngb-top"><span class="ngb-ico">📘</span><span class="ngb-title">คู่มือรายวิชา</span><span class="ngb-pill">17 บท</span></span>
@@ -115,10 +116,10 @@
               <button class="nav-tab" id="fTabDiscussion" role="tab" data-tab="discussion" data-nav-cat="schedule-classroom" aria-selected="false" type="button">ผังกลุ่มและห้องเรียน <span class="tab-count">6 กลุ่ม</span></button>
               <button class="nav-tab" id="fTabFieldwork" role="tab" data-tab="fieldwork" data-nav-cat="fieldwork" aria-selected="false" type="button" hidden>กลุ่มพื้นที่ภาคสนาม <span class="tab-count">9 แห่ง</span></button>
               <button class="nav-tab" id="fTabHsDiscussion" role="tab" data-tab="hs-discussion" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>Discussion ระบบสุขภาพ <span class="tab-count">HS1–HS6 · Key</span></button>
-              <button class="nav-tab" id="fTabTextbooks" role="tab" data-tab="textbooks" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>บทเรียนระบบสุขภาพ <span class="tab-count">HS1–HS6</span></button>
-              <button class="nav-tab" id="fTabSystemsForum" role="tab" data-tab="systems-forum" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>คิดเชิงระบบ &amp; เสวนา <span class="tab-count">ST1 + 5 เวที</span></button>
+              <button class="nav-tab" id="fTabTextbooks" role="tab" data-tab="textbooks" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>บทเรียนหลัก HS1–HS6 <span class="tab-count">Core Domains</span></button>
+              <button class="nav-tab" id="fTabSystemsForum" role="tab" data-tab="systems-forum" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>Workshop &amp; Panel Discussion <span class="tab-count">Cross-Cutting &amp; Linking</span></button>
               <button class="nav-tab" id="fTabPractice" role="tab" data-tab="practice" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>คำศัพท์และโจทย์ฝึกหัด <span class="tab-count">42 ข้อ</span></button>
-              <button class="nav-tab" id="fTabFacultyDocs" role="tab" data-tab="faculty-docs" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>คู่มือผู้สอนและต้นฉบับ</button>
+              <button class="nav-tab" id="fTabFacultyDocs" role="tab" data-tab="faculty-docs" data-nav-cat="knowledge" aria-selected="false" type="button" hidden>เฉลยรวมและต้นฉบับ</button>
               <button class="nav-tab" id="fTabEpidemiology" role="tab" data-tab="epidemiology" data-nav-cat="epidemiology" aria-selected="false" type="button" hidden>ระบาดวิทยา <span class="tab-count">EP1–EP9</span></button>
               <button class="nav-tab" id="fTabManual" role="tab" data-tab="manual" data-nav-cat="manual" aria-selected="false" type="button" hidden>คู่มือรายวิชา 2569 <span class="tab-count">17 บท</span></button>
               <button class="nav-tab" id="fTabSubmissions" role="tab" data-tab="submissions" data-nav-cat="admin" aria-selected="false" type="button" hidden>ระบบรับงานและ E-learning</button>
@@ -634,8 +635,8 @@
 
       <div class="section-header">
         <div>
-          <h2>คู่มือผู้สอน (Teacher Guides) · บันทึกการปรับปรุง &amp; สารบัญลิงก์ต้นฉบับ</h2>
-          <p>แนวทางการนำอภิปรายกลุ่มย่อย เฉลยเชิงลึกสำหรับคณาจารย์ แผนการศึกษาหลักสูตร และลิงก์ Google Drive / ข้อสอบปี 2569</p>
+          <h2>เฉลยรวม Discussion ระบบสุขภาพ (HS1–HS6) · โครงสร้างหลักสูตร &amp; สารบัญลิงก์ต้นฉบับ</h2>
+          <p>แนวทางการนำอภิปรายกลุ่มย่อย เฉลยเชิงลึกครบ 12 กรณีศึกษา แผนการศึกษาหลักสูตร และลิงก์ Google Drive / ข้อสอบปี 2569</p>
         </div>
         <div class="header-actions" id="facultyDocsExportActions">
           <a class="btn pdf-red" id="exportFacultyDocPdfBtn" href="exports/pdf/hs-disc-teacher-key.pdf" download="RACM303_hs-disc-teacher-key.pdf" title="ส่งออกคู่มือผู้สอนฉบับนี้เป็นไฟล์ PDF"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9.5 15.5 2.5 2.5 2.5-2.5"/></svg>Export as PDF</a>
@@ -650,7 +651,7 @@
       </p>
 
       <div class="subnav" role="group" aria-label="หมวดเอกสารสำหรับคณาจารย์">
-        <button class="subnav-btn" id="facSubGuidesBtn" data-fac-sub="guides" aria-pressed="true" type="button">เฉลย Discussion HS1–HS6 · รูปเล่ม A4 &amp; คู่มือผู้สอน (10 ฉบับ)</button>
+        <button class="subnav-btn" id="facSubGuidesBtn" data-fac-sub="guides" aria-pressed="true" type="button">เฉลยรวม Discussion HS1–HS6 &amp; แผนการศึกษาชุดวิชา (2 ฉบับ)</button>
         <button class="subnav-btn" id="facSubPrintBinderBtn" data-fac-sub="print-binder" aria-pressed="false" type="button">📄 เอกสารสำหรับอาจารย์ (PDF &amp; .docx · 6 หมวด &amp; 9 แฟ้มพื้นที่)</button>
         <button class="subnav-btn" id="facSubLinksBtn" data-fac-sub="links" aria-pressed="false" type="button">สารบัญลิงก์ Google Drive / Docs / ข้อสอบปี 2569</button>
       </div>
@@ -877,7 +878,7 @@
   <script src="assets/data_roster.js?v=20261124sbp1"></script>
   <script src="assets/data_manual.js?v=20261124spss1"></script>
   <script src="assets/data_hs_docs.js?v=20261128nb12"></script>
-  <script src="assets/data_hs_discussion.js?v=20261130hs4kt2"></script>
+  <script src="assets/data_hs_discussion.js?v=20261201hs45r1"></script>
   <script src="assets/data_hs_discussion_key.js?v=20261130hs4kt2"></script>
   <script src="assets/data_faculty.js?v=20261129hs2bb2"></script>
   <script src="assets/data_ep1_intro.js?v=20261124ep1v1"></script>
@@ -892,21 +893,23 @@
   <script src="assets/data_hs1_vdo.js?v=20261124hs1v1"></script>
   <script src="assets/data_hs2_vdo.js?v=20261124hs2v2"></script>
   <script src="assets/data_hs3_vdo.js?v=20261124hs1v1"></script>
+  <script src="assets/data_hs4_vdo.js?v=20261128nb12"></script>
   <script src="assets/data_hs6_vdo.js?v=20261124hs1v1"></script>
   <script src="assets/ep6_studio.js?v=20261128nb12"></script>
   <script src="assets/he_video_bridge.js?v=20261126unav2"></script>
   <script src="assets/section_takeaways.js?v=20261128nb12"></script>
   <script src="assets/interactive_qa.js?v=20261128nb12"></script>
-  <script src="assets/hsd_room_qr_checkin.js?v=20261128nb12"></script>
-  <script src="assets/pptx_exporter.js?v=20261126dohbi3"></script>
+  <script src="assets/hsd_room_qr_checkin.js?v=20261201hs45r1"></script>
+  <script src="assets/pptx_exporter.js?v=20261201hs45r1"></script>
   <script src="assets/data_slides_manifest.js?v=20261201hs4s1"></script>
-  <script src="assets/data_vdo_lectures.js?v=20261124ep23v2"></script>
+  <script src="assets/data_vdo_lectures.js?v=20261128nb12"></script>
   <script src="assets/orientation_slides.js?v=20261126nokahoot1"></script>
   <script src="assets/data_st1_facilitator_key.js?v=20261125st1m5"></script>
   <script src="assets/st1_slides.js?v=20261128nb12"></script>
+  <script src="assets/hs2_slides.js?v=20261129hs2finalv4"></script>
   <script src="assets/spss_slides.js?v=20261126unav2"></script>
-  <script src="assets/portal.js?v=20261130hs3s1"></script>
-  <script src="assets/tv_launcher.js?v=20261201hs4s1"></script>
+  <script src="assets/portal.js?v=20261201hs45r1"></script>
+  <script src="assets/tv_launcher.js?v=20261201hs45r1"></script>
   <script src="assets/gdrive_pdf_preview.js?v=20261128nb12"></script>
 </body>
 </html>

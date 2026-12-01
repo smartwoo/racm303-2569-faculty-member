@@ -1,7 +1,7 @@
 /* ==========================================================================
    RACM 303 (2569) — Per-Room PPT, QR Code & 3-Digit Student ID Check-in Engine
    - Pure-JS ISO/IEC 18004 QR Code Generator (Vector SVG + Lossless PNG Bytes)
-   - Dedicated 6-Room HS1 HTML & PPT Registry (hs1-room1.html .. hs1-room6.html)
+   - Dedicated 6-Room HTML & PPT Registry for HS1, HS4 & HS5 (*-room1..6.html)
    - Full-Screen Giant QR Lightbox with Real-Time Check-in Counter
    - Mobile-First 3-Digit Student ID Check-in Gate (Numpad + Keyboard + Roster)
    - Strict Confidentiality: Zero answer keys or faculty-only data
@@ -12,6 +12,7 @@
   const PROD_STUDENT_BASE = "https://smartwoo.github.io/racm303-2569-student/";
   const PROD_FACULTY_BASE = "https://smartwoo.github.io/racm303-2569-faculty-member/";
   const CHECKIN_FRESH_MS = 10 * 60 * 60 * 1000; // 10 hours (same class day)
+  const DEDICATED_ROOM_HTML_MODULES = new Set(["HS1", "HS4", "HS5"]);
 
   const DEFAULT_HS1_ROOMS = [
     { id: 1, roomCode: "1C1-02", instructor: "ผศ. นพ.สัมฤทธิ์ / นพ.พีรสิชฌ์", count: 29 },
@@ -34,6 +35,16 @@
   function clampRoomId(n) {
     const num = Number(n);
     return num >= 1 && num <= 6 ? Math.floor(num) : 1;
+  }
+
+  function hasDedicatedRoomHtml(modCode) {
+    return DEDICATED_ROOM_HTML_MODULES.has(String(modCode || "").toUpperCase());
+  }
+
+  function getDedicatedRoomHtmlFile(modCode, roomId) {
+    const mc = String(modCode || "").toUpperCase();
+    if (!DEDICATED_ROOM_HTML_MODULES.has(mc)) return "";
+    return `${mc.toLowerCase()}-room${clampRoomId(roomId)}.html`;
   }
 
   function alignGateInputAboveMobileKeyboard(fieldEl) {
@@ -552,18 +563,22 @@
     const expectedCount = assignedStudents.length || rot.count || fallback.count || 28;
 
     const isHs1 = modCode === "HS1";
-    const htmlFile = isHs1 ? `hs1-room${roomId}.html` : "";
-    const studentQrUrl = isHs1
-      ? `${PROD_STUDENT_BASE}hs1-room${roomId}.html`
+    const hasDedicatedHtml = hasDedicatedRoomHtml(modCode);
+    const htmlFile = hasDedicatedHtml ? getDedicatedRoomHtmlFile(modCode, roomId) : "";
+    const studentQrUrl = hasDedicatedHtml
+      ? `${PROD_STUDENT_BASE}${htmlFile}`
       : `${PROD_STUDENT_BASE}?page=hs-discussion&module=${modCode}&room=${roomId}#hs-discussion-${modCode}-R${roomId}`;
-    const displayShortUrl = isHs1
-      ? `racm303-2569-student/hs1-room${roomId}.html`
+    const displayShortUrl = hasDedicatedHtml
+      ? `racm303-2569-student/${htmlFile}`
       : `racm303-2569-student/#hs-discussion-${modCode}-R${roomId}`;
-    const facultyRoomHref = isHs1
-      ? `hs1-room${roomId}.html`
+    const facultyRoomHref = hasDedicatedHtml
+      ? htmlFile
       : `?page=hs-discussion&module=${modCode}&room=${roomId}#hs-discussion-${modCode}-R${roomId}`;
-    const studentRoomHref = isHs1
-      ? `hs1-room${roomId}.html`
+    const facultyRoomFullUrl = hasDedicatedHtml
+      ? `${PROD_FACULTY_BASE}${htmlFile}`
+      : `${PROD_FACULTY_BASE}${facultyRoomHref}`;
+    const studentRoomHref = hasDedicatedHtml
+      ? htmlFile
       : `?page=hs-discussion&module=${modCode}&room=${roomId}#hs-discussion-${modCode}-R${roomId}`;
     const pptxFileName = `RACM303_2569_${modCode}_Room${roomId}_${cleanRoomSlug}.pptx`;
     const staticPptxHref = isHs1 ? `exports/pptx/${pptxFileName}` : "";
@@ -601,10 +616,12 @@
       expectedCount,
       assignedStudents,
       isHs1,
+      hasDedicatedHtml,
       htmlFile,
       studentQrUrl,
       displayShortUrl,
       facultyRoomHref,
+      facultyRoomFullUrl,
       studentRoomHref,
       pptxFileName,
       staticPptxHref,
@@ -750,8 +767,8 @@
     const sidParam = hasStu ? `sid=${encodeURIComponent(String(stuObj.id))}&autocheckin=1` : "";
     const teamParam =
       Number(teamIdOpt) >= 1 && Number(teamIdOpt) <= 3 ? `&team=${Number(teamIdOpt)}` : "";
-    if (meta.isHs1) {
-      return sidParam ? `hs1-room${meta.roomId}.html?${sidParam}${teamParam}` : `hs1-room${meta.roomId}.html`;
+    if (meta.hasDedicatedHtml && meta.htmlFile) {
+      return sidParam ? `${meta.htmlFile}?${sidParam}${teamParam}` : meta.htmlFile;
     }
     const extraQuery = sidParam ? `&${sidParam}${teamParam}` : teamParam;
     return `?page=hs-discussion&module=${meta.modCode}&room=${meta.roomId}${extraQuery}#hs-discussion-${meta.modCode}-R${meta.roomId}`;
@@ -1111,6 +1128,7 @@
             <div class="hsd-qr-zoom-actions">
               <button type="button" class="btn sm primary" id="hsdQrZoomCopyBtn">📋 คัดลอกลิงก์ห้อง ${escHtml(meta.roomCode)}</button>
               <a class="btn sm teal" href="${escHtml(meta.studentQrUrl)}" target="_blank" rel="noopener">↗ เปิดหน้าห้องเรียน นศพ. (${escHtml(meta.htmlFile || meta.pinCode)})</a>
+              ${isFaculty && meta.hasDedicatedHtml ? `<button type="button" class="btn sm" id="hsdQrZoomCopyFacBtn">🔴 คัดลอกลิงก์ PPT อาจารย์ (${escHtml(meta.htmlFile)})</button>` : ""}
               ${isFaculty ? `<button type="button" class="btn sm" id="hsdQrZoomCsvBtn">📥 ส่งออกรายชื่อออนไลน์ (.csv)</button>` : ""}
               <button type="button" class="btn sm" id="hsdQrZoomCloseBtn">✕ ปิดหน้าต่าง (Esc)</button>
             </div>
@@ -1126,6 +1144,19 @@
               copyBtn.textContent = "✓ คัดลอกลิงก์แล้ว!";
               setTimeout(() => {
                 if (copyBtn.isConnected) copyBtn.textContent = `📋 คัดลอกลิงก์ห้อง ${meta.roomCode}`;
+              }, 1500);
+            }).catch(() => {});
+          }
+        });
+      }
+      const copyFacBtn = bd.querySelector("#hsdQrZoomCopyFacBtn");
+      if (copyFacBtn) {
+        copyFacBtn.addEventListener("click", () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(meta.facultyRoomFullUrl).then(() => {
+              copyFacBtn.textContent = "✓ คัดลอกลิงก์ PPT อาจารย์แล้ว!";
+              setTimeout(() => {
+                if (copyFacBtn.isConnected) copyFacBtn.textContent = `🔴 คัดลอกลิงก์ PPT อาจารย์ (${meta.htmlFile})`;
               }, 1500);
             }).catch(() => {});
           }
@@ -1296,18 +1327,18 @@
         }
       }
       if (isFaculty) {
-        if (!meta.isHs1 && typeof cfg.onOpenRoomPpt === "function") {
+        if (!meta.hasDedicatedHtml && typeof cfg.onOpenRoomPpt === "function") {
           cfg.onOpenRoomPpt(targetRoom, modCode, stuObj || null);
           return;
         }
         window.location.href = meta.facultyRoomHref;
         return;
       }
-      if (typeof cfg.onGoCheckinRoom === "function" && !meta.isHs1) {
+      if (typeof cfg.onGoCheckinRoom === "function" && !meta.hasDedicatedHtml) {
         cfg.onGoCheckinRoom(modCode, targetRoom, stuObj || null);
         return;
       }
-      if (meta.isHs1) {
+      if (meta.hasDedicatedHtml) {
         window.location.href = buildStudentCheckinHrefWithSid(modCode, targetRoom, stuObj);
         return;
       }
@@ -1677,6 +1708,7 @@
         metaDiv.innerHTML = `
           <div class="hsd-srp-badges">
             <span class="hsd-srp-pin">${escHtml(meta.pinCode)}</span>
+            ${meta.htmlFile ? `<span class="hsd-srp-html-pill" title="${escHtml(isFaculty ? meta.facultyRoomFullUrl : meta.studentQrUrl)}">${escHtml(meta.htmlFile)}</span>` : ""}
             ${liveBadgeHtml}
             ${isLockedTarget ? `<span class="hsd-srp-html-pill is-locked-mine-pill">✓ Breakout Room ของคุณ</span>` : isMine ? `<span class="hsd-srp-html-pill is-locked-mine-pill">★ ห้องของคุณ</span>` : ""}
             ${isLockedOut ? `<span class="hsd-srp-html-pill is-locked-out-pill">🔒 ห้องของคุณคือห้อง ${lockedRoomId}</span>` : ""}
@@ -1745,6 +1777,24 @@
         });
 
         acts.append(openRoomBtn, newTabRoomA, qrZoomBtn);
+        if (isFaculty && meta.hasDedicatedHtml) {
+          const copyFacRoomBtn = document.createElement("button");
+          copyFacRoomBtn.type = "button";
+          copyFacRoomBtn.className = "hsd-srp-act-btn";
+          copyFacRoomBtn.textContent = "🔗 คัดลอก Link";
+          copyFacRoomBtn.title = `คัดลอกลิงก์ PPT อาจารย์ห้อง ${rId}: ${meta.facultyRoomFullUrl}`;
+          copyFacRoomBtn.addEventListener("click", () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(meta.facultyRoomFullUrl).then(() => {
+                copyFacRoomBtn.textContent = "✓ คัดลอกแล้ว!";
+                setTimeout(() => {
+                  if (copyFacRoomBtn.isConnected) copyFacRoomBtn.textContent = "🔗 คัดลอก Link";
+                }, 1600);
+              }).catch(() => {});
+            }
+          });
+          acts.appendChild(copyFacRoomBtn);
+        }
         card.appendChild(acts);
         grid.appendChild(card);
       });
@@ -1829,6 +1879,51 @@
     statusWrap.className = "hsd-csl-status";
     midRow.append(inp, statusWrap);
     box.append(topRow, midRow);
+
+    if (isFaculty && hasDedicatedRoomHtml(modCode)) {
+      const facRoomsBar = document.createElement("div");
+      facRoomsBar.className = "hsd-csl-fac-rooms-bar";
+      facRoomsBar.style.cssText =
+        "display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(185,28,28,0.22);";
+      const lbl = document.createElement("span");
+      lbl.style.cssText = "font-size:12px;font-weight:700;color:#991b1b;margin-right:2px;";
+      lbl.textContent = `🔴 ลิงก์ Slide แยกห้อง (${modCode}):`;
+      facRoomsBar.appendChild(lbl);
+
+      const metas = getAllModuleRoomMetas(modCode);
+      metas.forEach((rm) => {
+        const a = document.createElement("a");
+        a.className = "hsd-csl-pdf-chip";
+        a.href = rm.facultyRoomHref;
+        a.style.cssText =
+          "text-decoration:none;border-color:rgba(185,28,28,0.32);background:rgba(254,242,242,0.92);color:#991b1b;font-weight:700;";
+        a.title = `เปิด ${rm.facultyRoomFullUrl} (${rm.instructor})`;
+        a.textContent = `${rm.pinCode} · ${rm.cleanRoomSlug} (${rm.instructor})`;
+        facRoomsBar.appendChild(a);
+      });
+
+      const copyAllBtn = document.createElement("button");
+      copyAllBtn.type = "button";
+      copyAllBtn.className = "hsd-csl-pdf-chip";
+      copyAllBtn.style.cssText = "cursor:pointer;font-family:inherit;font-weight:700;";
+      copyAllBtn.textContent = `📋 คัดลอกลิงก์ครบ 6 ห้อง (${modCode})`;
+      copyAllBtn.addEventListener("click", () => {
+        const lines = metas.map(
+          (rm) =>
+            `🔴 [${rm.pinCode} · ห้อง ${rm.cleanRoomSlug}] Case Discussion: ${rm.modCode} (${rm.instructor})\n${rm.facultyRoomFullUrl}`
+        );
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lines.join("\n\n")).then(() => {
+            copyAllBtn.textContent = "✓ คัดลอกครบ 6 ห้องแล้ว!";
+            setTimeout(() => {
+              if (copyAllBtn.isConnected) copyAllBtn.textContent = `📋 คัดลอกลิงก์ครบ 6 ห้อง (${modCode})`;
+            }, 1800);
+          }).catch(() => {});
+        }
+      });
+      facRoomsBar.appendChild(copyAllBtn);
+      box.appendChild(facRoomsBar);
+    }
 
     function goRoom(rId, stuObj) {
       const targetRoom = stuObj && stuObj.disc ? clampRoomId(stuObj.disc) : clampRoomId(rId);
@@ -2600,7 +2695,7 @@
       const assignedRoom = clampRoomId(stuDone.disc || roomId);
       if (assignedRoom !== roomId) {
         const recOther = markStudentCheckedIn(modCode, assignedRoom, stuDone, 0, { skipLiveBroadcast: true });
-        if (root.RACM_HSD_ROOM_PAGE && modCode === "HS1") {
+        if (root.RACM_HSD_ROOM_PAGE && hasDedicatedRoomHtml(modCode)) {
           window.location.href = buildStudentCheckinHrefWithSid(modCode, assignedRoom, stuDone);
           return;
         }
@@ -2827,6 +2922,8 @@
   const api = {
     PROD_STUDENT_BASE,
     PROD_FACULTY_BASE,
+    hasDedicatedRoomHtml,
+    getDedicatedRoomHtmlFile,
     buildQrMatrix,
     buildQrSvg,
     buildQrPngBytes,

@@ -2146,7 +2146,7 @@
           onNavigate: (mCode, rId, stuObj, rMeta) => {
             backdrop.remove();
             if (ROLE === "faculty") {
-              if (rMeta && rMeta.isHs1) {
+              if (rMeta && (rMeta.hasDedicatedHtml || rMeta.isHs1)) {
                 window.location.href = rMeta.facultyRoomHref;
               } else if (api && api.openHsDiscussionRoom) {
                 api.openHsDiscussionRoom(mCode, rId, stuObj);
@@ -2155,7 +2155,7 @@
               }
               return;
             }
-            if (rMeta && rMeta.isHs1) {
+            if (rMeta && (rMeta.hasDedicatedHtml || rMeta.isHs1)) {
               window.location.href = window.RACM_HSD_ROOM_QR.buildStudentCheckinHrefWithSid(mCode, rId, stuObj);
             } else if (api && api.openHsDiscussionRoom) {
               api.openHsDiscussionRoom(mCode, rId, stuObj);

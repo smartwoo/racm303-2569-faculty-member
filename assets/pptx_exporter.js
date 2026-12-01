@@ -838,7 +838,7 @@
       const roomCode = slideSpec.roomCode || `1C1-0${roomId + 1}`;
       const pinCode = slideSpec.pinCode || `${modCode}-R${roomId}`;
       const instName = slideSpec.instructor || "อาจารย์ประจำห้อง";
-      const htmlFile = slideSpec.htmlFile || `hs1-room${roomId}.html`;
+      const htmlFile = slideSpec.htmlFile || `${String(modCode).toLowerCase()}-room${roomId}.html`;
       const shortUrl = slideSpec.shortUrl || `racm303-2569-student/${htmlFile}`;
       const schedTxt = slideSpec.scheduleText || "พฤหัสบดีที่ 26 พฤศจิกายน 2569 (09.40 – 12.00 น.) · สอบ 20%";
       const rosterItems = Array.isArray(slideSpec.rosterItems) ? slideSpec.rosterItems : [];
