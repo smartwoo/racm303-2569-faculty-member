@@ -6188,7 +6188,7 @@ window.RACM_HS_DISCUSSION_DATA = {
               "title": "รูปแบบการจ่ายค่ารักษาพยาบาลและความเสี่ยงทางการเงินระหว่างกองทุนและหน่วยบริการ",
               "enTitle": "Financial Risk Sharing Continuum Across Provider Payment Mechanisms (Payer vs Provider)",
               "sourceNote": "เศรษฐศาสตร์การคลังสุขภาพ (HS6) · Payer = กองทุนประกันสุขภาพ, Provider = หน่วยบริการ/โรงพยาบาล",
-              "imageSrc": "assets/images/hs6_fw_financial_risk_continuum.jpg?v=3",
+              "imageSrc": "assets/images/hs6_fw_financial_risk_continuum.jpg?v=4",
               "imageAlt": "Financial risk continuum comparing payer and provider financial risk across Fee for service, Fee schedule, Per diem, Per Case (DRG), Per episode, and Capitation",
               "caption": "ยิ่งมัดรวมหน่วยการจ่ายมากขึ้นจากซ้ายไปขวา (Fee for service → Fee schedule → Per diem → DRG → Per episode → Capitation) ความเสี่ยงทางการเงินของกองทุน (Payer) จะลดลง ขณะที่ความเสี่ยงทางการเงินของหน่วยบริการ/โรงพยาบาล (Provider) จะเพิ่มขึ้น",
               "nextBtnLabel": "ตารางเปรียบเทียบ WHR 2000 (Slide ถัดไป)"
@@ -6206,7 +6206,7 @@ window.RACM_HS_DISCUSSION_DATA = {
                 "title": "รูปแบบการจ่ายค่ารักษาพยาบาลและความเสี่ยงทางการเงินระหว่างกองทุนและหน่วยบริการ",
                 "enTitle": "Financial Risk Sharing Continuum Across Provider Payment Mechanisms (Payer vs Provider)",
                 "sourceNote": "เศรษฐศาสตร์การคลังสุขภาพ (HS6) · Payer = กองทุนประกันสุขภาพ, Provider = หน่วยบริการ/โรงพยาบาล",
-                "imageSrc": "assets/images/hs6_fw_financial_risk_continuum.jpg?v=3",
+                "imageSrc": "assets/images/hs6_fw_financial_risk_continuum.jpg?v=4",
                 "imageAlt": "Financial risk continuum comparing payer and provider financial risk across Fee for service, Fee schedule, Per diem, Per Case (DRG), Per episode, and Capitation",
                 "caption": "ยิ่งมัดรวมหน่วยการจ่ายมากขึ้นจากซ้ายไปขวา (Fee for service → Fee schedule → Per diem → DRG → Per episode → Capitation) ความเสี่ยงทางการเงินของกองทุน (Payer) จะลดลง ขณะที่ความเสี่ยงทางการเงินของหน่วยบริการ/โรงพยาบาล (Provider) จะเพิ่มขึ้น",
                 "nextBtnLabel": "ตารางเปรียบเทียบ WHR 2000 (Slide ถัดไป)"
@@ -6380,28 +6380,28 @@ window.RACM_HS_DISCUSSION_DATA = {
             "dimensions": [
               {
                 "num": "01",
-                "thTitle": "บนฐาน FFS (ประเทศ A): ขึ้นกับขนาดอัตราจ่าย P4P",
-                "enTitle": "Conditional Effect on FFS Base",
-                "definition": "P4P อาจมีผลหรือไม่มีผลในการปิดช่องว่างของ FFS ขึ้นอยู่กับว่าอัตราจ่าย P4P มากเพียงพอที่จะจูงใจให้ รพ. หันมาจัดบริการส่งเสริม ป้องกัน ฟื้นฟูมากขึ้นหรือไม่",
-                "anchor": "หากโบนัส P4P น้อยกว่ารายรับ FFS ที่เสียไปเมื่อผู้ป่วยไม่มานอน รพ. แรงจูงใจอาจไม่เพียงพอ"
+                "thTitle": "ฐาน FFS (ประเทศ A): อาจปิดช่องว่างได้หรือไม่ได้ — เพราะสวนทางรายรับค่ารักษา เงิน P4P ต้องสูงพอจึงจูงใจงานป้องกันได้",
+                "enTitle": "Conflicting Incentives on FFS Base",
+                "definition": "ภายใต้ FFS โรงพยาบาลมีรายรับเพิ่มตามปริมาณการรักษาเมื่อผู้ป่วยอาการกำเริบ การเติม P4P จะจูงใจให้หันมาจัดบริการส่งเสริม ป้องกัน และฟื้นฟูมากขึ้นได้หรือไม่ จึงขึ้นกับว่าอัตราจ่าย P4P สูงเพียงพอหรือไม่",
+                "anchor": "จุดชี้ขาด: หากโบนัส P4P น้อยกว่ารายรับ FFS ที่เสียไปเมื่อผู้ป่วยไม่มานอน รพ. แรงจูงใจจะไม่พอเปลี่ยนพฤติกรรม"
               },
               {
                 "num": "02",
-                "thTitle": "บนฐาน Capitation (ประเทศ B): เสริมแรงปิดช่องว่างได้ดี",
-                "enTitle": "Synergistic Alignment with Capitation",
-                "definition": "P4P ช่วยปิดช่องว่าง Under-provision ของเหมาจ่ายรายหัว โดยสร้างแรงจูงใจให้จัดบริการส่งเสริม ป้องกัน ฟื้นฟูมากขึ้น เพื่อลด Acute Exacerbation ของ Asthma และ COPD",
-                "anchor": "โรงพยาบาลได้ประโยชน์สองต่อ คือทั้งได้รับเงินโบนัส P4P และประหยัดต้นทุนผู้ป่วยในภายใต้งบเหมาจ่าย"
+                "thTitle": "ฐาน Capitation (ประเทศ B): ปิดช่องว่าง Under-provision ได้ตรงจุด — แรงจูงใจเสริมกัน ได้ทั้งโบนัส P4P และประหยัดงบรักษา",
+                "enTitle": "Aligned Incentives on Capitation Base",
+                "definition": "ภายใต้งบเหมาจ่ายรายหัว P4P เข้าไปแก้ปัญหาการให้บริการต่ำกว่าเกณฑ์ โดยจูงใจให้ รพ. เร่งจัดบริการส่งเสริม ป้องกัน และฟื้นฟูเชิงรุก เพื่อลดภาวะกำเริบเฉียบพลัน (Acute Exacerbation) ของผู้ป่วย Asthma และ COPD",
+                "anchor": "จุดชี้ขาด: โรงพยาบาลได้ประโยชน์สองต่อ (Win–Win) คือได้ทั้งเงินรางวัล P4P เพิ่ม และลดต้นทุนผู้ป่วยในภายใต้งบเหมาจ่ายเดิม"
               },
               {
                 "num": "03",
-                "thTitle": "สถาปัตยกรรมการจ่ายแบบผสมผสานในไทย",
+                "thTitle": "บทเรียนสู่ระบบผสมผสานของไทย (UCS): ผสาน Capitation + DRGs ใต้งบยอดรวม + P4P เฉพาะโรคเพื่อถ่วงดุลจุดอ่อน",
                 "enTitle": "Thai UCS Blended Payment Architecture",
-                "definition": "บัตรทอง (UCS) ผสาน Exclusive Capitation สำหรับผู้ป่วยนอก คู่กับ DRGs ภายใต้งบยอดรวมสำหรับผู้ป่วยใน และเสริม P4P เฉพาะโรคเรื้อรังสำคัญ",
-                "anchor": "ช่วยคุมงบประมาณรวม ป้องกันการปฏิเสธรับผู้ป่วยหนัก และยกระดับคุณภาพการดูแลโรคเรื้อรังพร้อมกัน"
+                "definition": "ระบบบัตรทอง (UCS) ใช้ Exclusive Capitation ดูแลผู้ป่วยนอกและส่งเสริมป้องกัน คู่กับ DRGs ภายใต้งบประมาณยอดรวมสำหรับผู้ป่วยใน และเสริม P4P เฉพาะโรคเรื้อรังสำคัญ",
+                "anchor": "จุดชี้ขาด: คุมงบประมาณรวมของประเทศได้ ป้องกันการเลี่ยงรับผู้ป่วยหนัก และยกระดับคุณภาพการดูแลโรคเรื้อรังพร้อมกัน"
               }
             ],
-            "caseBridgeLabel": "เชื่อมโยงโจทย์ข้อ 3.3 · P4P ในบริบทประเทศ A (1.5) และประเทศ B (1.5)",
-            "caseBridge": "ชี้ให้เห็นความแตกต่างเชิงกลไก: ในประเทศ A ผลลัพธ์ขึ้นกับว่าอัตราจ่าย P4P มากพอหรือไม่ ส่วนในประเทศ B P4P เสริมแรงให้เร่งส่งเสริมป้องกันฟื้นฟูเพื่อลด Acute Exacerbation ของ Asthma/COPD",
+            "caseBridgeLabel": "สรุปแก่นคำตอบข้อ 3.3 · P4P ในประเทศ A (1.5) เทียบกับประเทศ B (1.5)",
+            "caseBridge": "ประเทศ A (ฐาน FFS) แรงจูงใจขัดกัน จึงอาจได้ผลหรือไม่ก็ได้ขึ้นกับว่าเงิน P4P สูงพอจูงใจงานส่งเสริมป้องกันฟื้นฟูหรือไม่ · ประเทศ B (ฐาน Capitation) แรงจูงใจหนุนเสริมกัน ช่วยปิดช่องว่าง Under-provision เร่งส่งเสริมป้องกันฟื้นฟูจนลด Acute Exacerbation ของ Asthma/COPD ได้จริง",
             "docId": "HS6-CONCISE",
             "docSec": "5.3",
             "docLabel": "อ่านเพิ่มเติม HS6 (4.3–4.4 & 5.3)"

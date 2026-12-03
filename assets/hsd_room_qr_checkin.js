@@ -4437,13 +4437,6 @@
         <line x1="145" y1="366" x2="848" y2="134" stroke="#e11d48" stroke-width="3.2" stroke-opacity="0.28"/>
         <line x1="145" y1="366" x2="848" y2="134" stroke="#e11d48" stroke-width="4.2" class="hs6-svg-flow-dash" marker-end="url(#hs6RiskRoseArr)"/>
 
-        <!-- Crossover Risk-Sharing Node (x=496.5, y=250) -->
-        <circle cx="496.5" cy="250" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
-        <g transform="translate(396, 198)">
-          <rect x="0" y="0" width="202" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-          <text x="101" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="800" fill="#334155">⚖️ จุดแบ่งรับความเสี่ยงร่วมกัน</text>
-        </g>
-
         <!-- Angled PROVIDER Label Badge (Upward Slope ~ -18.25 deg) -->
         <g transform="translate(656, 174) rotate(-18.2)">
           <g class="hs6-svg-nudge-x">
