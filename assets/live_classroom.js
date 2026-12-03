@@ -49,6 +49,22 @@
     { id: 6, name: "ห้องกลุ่ม 6", roomCode: "1C1-07", label: "ห้อง 6 · 1C1-07" }
   ];
 
+  const HS6_SITE_ROOM_DEFS = [
+    { id: 1, name: "กลุ่ม 1.กุฉินารายณ์", siteName: "กุฉินารายณ์", siteLabel: "1.กุฉินารายณ์", color: "#007aff", roomCode: "2C2-03 (1.กุฉินารายณ์)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "1.กุฉินารายณ์ · 2C2-03", isFieldSite: true },
+    { id: 2, name: "กลุ่ม 2.ด่านซ้าย", siteName: "ด่านซ้าย", siteLabel: "2.ด่านซ้าย", color: "#28a745", roomCode: "2C2-03 (2.ด่านซ้าย)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "2.ด่านซ้าย · 2C2-03", isFieldSite: true },
+    { id: 3, name: "กลุ่ม 3.ตะกั่วป่า", siteName: "ตะกั่วป่า", siteLabel: "3.ตะกั่วป่า", color: "#0097a7", roomCode: "2C2-03 (3.ตะกั่วป่า)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "3.ตะกั่วป่า · 2C2-03", isFieldSite: true },
+    { id: 4, name: "กลุ่ม 4.ท่าวังผา", siteName: "ท่าวังผา", siteLabel: "4.ท่าวังผา", color: "#e67e22", roomCode: "2C2-03 (4.ท่าวังผา)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "4.ท่าวังผา · 2C2-03", isFieldSite: true },
+    { id: 5, name: "กลุ่ม 5.เพชรบูรณ์ 1", siteName: "เพชรบูรณ์ 1", siteLabel: "5.เพชรบูรณ์ 1", color: "#5856d6", roomCode: "2C2-03 (5.เพชรบูรณ์ 1)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "5.เพชรบูรณ์ 1 · 2C2-03", isFieldSite: true },
+    { id: 6, name: "กลุ่ม 6.เพชรบูรณ์ 2", siteName: "เพชรบูรณ์ 2", siteLabel: "6.เพชรบูรณ์ 2", color: "#af52de", roomCode: "2C2-03 (6.เพชรบูรณ์ 2)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "6.เพชรบูรณ์ 2 · 2C2-03", isFieldSite: true },
+    { id: 7, name: "กลุ่ม 7.อุบลรัตน์", siteName: "อุบลรัตน์", siteLabel: "7.อุบลรัตน์", color: "#d97706", roomCode: "2C2-03 (7.อุบลรัตน์)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "7.อุบลรัตน์ · 2C2-03", isFieldSite: true },
+    { id: 8, name: "กลุ่ม 8.ท่าสองยาง", siteName: "ท่าสองยาง", siteLabel: "8.ท่าสองยาง", color: "#0d9488", roomCode: "2C2-03 (8.ท่าสองยาง)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "8.ท่าสองยาง · 2C2-03", isFieldSite: true },
+    { id: 9, name: "กลุ่ม 9.อุ้มผาง", siteName: "อุ้มผาง", siteLabel: "9.อุ้มผาง", color: "#e11d48", roomCode: "2C2-03 (9.อุ้มผาง)", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", label: "9.อุ้มผาง · 2C2-03", isFieldSite: true }
+  ];
+
+  const MAX_ROOM_ID = 9;
+  const ALL_ROOM_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const DISC_ROOM_IDS = [1, 2, 3, 4, 5, 6];
+
   const TEAM_DEFS = [
     { id: 1, name: "กลุ่ม 1", shortLabel: "ก.1" },
     { id: 2, name: "กลุ่ม 2", shortLabel: "ก.2" },
@@ -96,14 +112,43 @@
     } catch (_) {}
   }
 
-  function clampRoom(n) {
-    const num = Number(n);
-    return num >= 1 && num <= 6 ? Math.floor(num) : 1;
-  }
-
   function normalizeModuleId(modStr) {
     const s = String(modStr || "").trim().toUpperCase();
     return /^HS[1-6]$/.test(s) ? s : "HS1";
+  }
+
+  function isFieldSiteBreakoutModule(modStr) {
+    return normalizeModuleId(modStr) === "HS6";
+  }
+
+  function getMaxRoomForModule(modStr) {
+    return isFieldSiteBreakoutModule(modStr) ? 9 : 6;
+  }
+
+  function getRoomIdsForModule(modStr) {
+    return isFieldSiteBreakoutModule(modStr) ? ALL_ROOM_IDS : DISC_ROOM_IDS;
+  }
+
+  function getRoomsForModule(modStr) {
+    const effMod = modStr ? normalizeModuleId(modStr) : normalizeModuleId(state && state.activeModule);
+    return isFieldSiteBreakoutModule(effMod) ? HS6_SITE_ROOM_DEFS : ROOM_DEFS;
+  }
+
+  function clampRoom(n, modOpt) {
+    const num = Number(n);
+    const maxR = modOpt ? getMaxRoomForModule(modOpt) : MAX_ROOM_ID;
+    return num >= 1 && num <= maxR ? Math.floor(num) : 1;
+  }
+
+  function resolveStudentRoomForModule(studentObj, modStr) {
+    if (!studentObj) return 1;
+    const effMod = normalizeModuleId(modStr || (state && state.activeModule) || "HS1");
+    if (isFieldSiteBreakoutModule(effMod)) {
+      const areaName = String(studentObj.area || "").trim();
+      const siteHit = HS6_SITE_ROOM_DEFS.find((s) => s.siteName === areaName);
+      return siteHit ? siteHit.id : 1;
+    }
+    return clampRoom(studentObj.disc || 1, effMod);
   }
 
   function createFreshTimerObj() {
@@ -213,15 +258,8 @@
     responsesByQuestion: new Map(),
     clearedAtByQuestion: new Map(),
 
-    // Multi-Room Presence Registry: Map<roomId (1..6), Map<sessionId, PresenceRecord>>
-    presenceByRoom: new Map([
-      [1, new Map()],
-      [2, new Map()],
-      [3, new Map()],
-      [4, new Map()],
-      [5, new Map()],
-      [6, new Map()]
-    ]),
+    // Multi-Room Presence Registry: Map<roomId (1..9), Map<sessionId, PresenceRecord>>
+    presenceByRoom: new Map(ALL_ROOM_IDS.map((rId) => [rId, new Map()])),
     // Active room presence alias: Map<sessionId, PresenceRecord>
     presence: null
   };
@@ -301,7 +339,7 @@
       } catch (_) {}
 
       const snapshot = {};
-      [1, 2, 3, 4, 5, 6].forEach((rId) => {
+      ALL_ROOM_IDS.forEach((rId) => {
         const bySession = new Map();
         // Preserve fresh entries from sibling tabs in the same browser
         const prevList = Array.isArray(prevRooms[rId]) ? prevRooms[rId] : [];
@@ -346,9 +384,12 @@
       const parsed = JSON.parse(raw);
       const roomsObj = (parsed && parsed.rooms) || {};
       const now = Date.now();
-      const storageKeysByRoom = { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set(), 5: new Set(), 6: new Set() };
+      const storageKeysByRoom = {};
+      ALL_ROOM_IDS.forEach((rId) => {
+        storageKeysByRoom[rId] = new Set();
+      });
 
-      [1, 2, 3, 4, 5, 6].forEach((rId) => {
+      ALL_ROOM_IDS.forEach((rId) => {
         const list = Array.isArray(roomsObj[rId]) ? roomsObj[rId] : [];
         const rMap = getRoomPresenceMap(rId);
         list.forEach((rec) => {
@@ -753,7 +794,7 @@
   startBackgroundSafeInterval(() => {
     const now = Date.now();
     let changed = false;
-    [1, 2, 3, 4, 5, 6].forEach((rId) => {
+    ALL_ROOM_IDS.forEach((rId) => {
       const rMap = getRoomPresenceMap(rId);
       rMap.forEach((val, key) => {
         if (
@@ -875,7 +916,7 @@
     const timer = setTimeout(() => {
       pendingDeadCliTimers.delete(cleanCli);
       let removedAny = false;
-      [1, 2, 3, 4, 5, 6].forEach((rId) => {
+      ALL_ROOM_IDS.forEach((rId) => {
         const rMap = getRoomPresenceMap(rId);
         rMap.forEach((rec, sKey) => {
           if (
@@ -1363,7 +1404,7 @@
       if (msg.left || (msg.role !== "faculty" && msg.joined === false)) {
         const senderCliStr = String(msg.senderCli || msg.sessionId || "").trim();
         let removed = false;
-        [1, 2, 3, 4, 5, 6].forEach((rId) => {
+        ALL_ROOM_IDS.forEach((rId) => {
           const m = getRoomPresenceMap(rId);
           if (m.delete(sKey)) removed = true;
           if (senderCliStr) {
@@ -1391,7 +1432,7 @@
       const prevPres = rMap.get(sKey) || {};
       const sidStr = String(msg.studentId || prevPres.studentId || "").slice(0, 16);
       // Remove stale record for this exact tab session from other rooms so each tab only appears in its active room
-      [1, 2, 3, 4, 5, 6].forEach((otherR) => {
+      ALL_ROOM_IDS.forEach((otherR) => {
         if (otherR !== pktRoom) {
           getRoomPresenceMap(otherR).delete(sKey);
         }
@@ -1812,7 +1853,7 @@
   }
 
   function requestAllRoomsSnapshot() {
-    [1, 2, 3, 4, 5, 6].forEach((rId) => {
+    ALL_ROOM_IDS.forEach((rId) => {
       requestRoomSnapshot(rId);
     });
   }
@@ -1870,7 +1911,7 @@
       joinedWallMs: state.joinedWallMs,
       lastSeenMs: now
     };
-    [1, 2, 3, 4, 5, 6].forEach((otherR) => {
+    ALL_ROOM_IDS.forEach((otherR) => {
       if (otherR !== pubRoom) {
         getRoomPresenceMap(otherR).delete(sessionKey);
       }
@@ -1974,7 +2015,7 @@
   function getAllRoomsPresenceSummary(moduleIdOpt) {
     const rooms = {};
     let totalJoinedStudents = 0;
-    [1, 2, 3, 4, 5, 6].forEach((rId) => {
+    ALL_ROOM_IDS.forEach((rId) => {
       const sum = getPresenceSummary(rId, moduleIdOpt);
       rooms[rId] = sum;
       totalJoinedStudents += sum.students;
@@ -1987,7 +2028,7 @@
     if (!sid) return null;
     const filterMod = resolvePresenceFilterModule(moduleIdOpt);
     let bestHit = null;
-    for (let rId = 1; rId <= 6; rId += 1) {
+    for (let rId = 1; rId <= MAX_ROOM_ID; rId += 1) {
       const rMap = getRoomPresenceMap(rId);
       for (const [, rec] of rMap.entries()) {
         if (!rec || rec.role === "faculty" || rec.joined === false) continue;
@@ -2121,7 +2162,7 @@
         pendingDirtyCellsByQ.clear();
         reloadSubmittedCellsForActiveStudent();
       }
-      [1, 2, 3, 4, 5, 6].forEach((rId) => {
+      ALL_ROOM_IDS.forEach((rId) => {
         getRoomPresenceMap(rId).delete(clientInstanceId);
       });
       persistPresenceRegistryToStorage(clientInstanceId);
@@ -2151,8 +2192,11 @@
       reloadSubmittedCellsForActiveStudent();
     }
     const skipAutoRoom = Boolean(opts && opts.keepCurrentRoom);
-    if (!skipAutoRoom && studentObj.disc >= 1 && studentObj.disc <= 6) {
-      setRoom(studentObj.disc, true);
+    if (!skipAutoRoom) {
+      const autoRoom = resolveStudentRoomForModule(studentObj, state.activeModule);
+      if (autoRoom >= 1 && autoRoom <= getMaxRoomForModule(state.activeModule)) {
+        setRoom(autoRoom, true);
+      }
     }
     if (state.role !== "faculty") {
       hydrateRoomResponsesFromStorage(state.roomId, false);
@@ -2181,7 +2225,7 @@
   function broadcastStudentLeaveFromRoom(oldPid, oldSid, oldRoom, fromUnload) {
     const targetRoom = clampRoom(oldRoom || state.roomId);
     const sessionKey = clientInstanceId;
-    [1, 2, 3, 4, 5, 6].forEach((rId) => {
+    ALL_ROOM_IDS.forEach((rId) => {
       const m = getRoomPresenceMap(rId);
       m.delete(sessionKey);
       m.forEach((rec, k) => {
@@ -2233,13 +2277,13 @@
 
   function joinSessionWithStudent(studentObj, roomNumOpt, activeModuleOpt, teamIdOpt) {
     startEngine();
-    const targetRoom = roomNumOpt
-      ? clampRoom(roomNumOpt)
-      : studentObj && studentObj.disc >= 1 && studentObj.disc <= 6
-      ? clampRoom(studentObj.disc)
-      : state.roomId;
-    const nextSid = studentObj && studentObj.id ? String(studentObj.id).trim() : state.studentId;
     const nextMod = activeModuleOpt ? normalizeModuleId(activeModuleOpt) : normalizeModuleId(state.activeModule);
+    const targetRoom = roomNumOpt
+      ? clampRoom(roomNumOpt, nextMod)
+      : studentObj
+      ? resolveStudentRoomForModule(studentObj, nextMod)
+      : clampRoom(state.roomId, nextMod);
+    const nextSid = studentObj && studentObj.id ? String(studentObj.id).trim() : state.studentId;
     const nextTeam = clampTeamOrZero(teamIdOpt !== undefined ? teamIdOpt : state.teamId);
 
     const alreadyJoinedSameScope =
@@ -2305,10 +2349,13 @@
   function checkinStudentToRoom(studentObj, roomNumOpt, activeModuleOpt, teamIdOpt, opts) {
     if (!studentObj || !studentObj.id) return false;
     startEngine();
+    const effMod = normalizeModuleId(activeModuleOpt || state.activeModule || "HS1");
     const isSharedScreen = Boolean((opts && opts.kioskMode) || state.role === "faculty");
-    const targetRoom = clampRoom(roomNumOpt || studentObj.disc || state.roomId);
+    const targetRoom = roomNumOpt
+      ? clampRoom(roomNumOpt, effMod)
+      : resolveStudentRoomForModule(studentObj, effMod);
     if (!isSharedScreen) {
-      joinSessionWithStudent(studentObj, targetRoom, activeModuleOpt, clampTeamOrZero(teamIdOpt));
+      joinSessionWithStudent(studentObj, targetRoom, effMod, clampTeamOrZero(teamIdOpt));
       return true;
     }
     if (roomNumOpt && targetRoom !== state.roomId) {
@@ -2341,7 +2388,7 @@
       area: String(studentObj.area || "").slice(0, 40),
       disc: Number(studentObj.disc) || targetRoom,
       photoId: String(studentObj.photoId || "").slice(0, 40),
-      activeModule: normalizeModuleId(activeModuleOpt || state.activeModule || "HS1"),
+      activeModule: effMod,
       activeQuestionId: String(prevPres.activeQuestionId || "").slice(0, 32),
       name: dispLabel.slice(0, 80),
       senderCli: sKey,
@@ -2421,6 +2468,11 @@
     const nextMod = normalizeModuleId(modId);
     if (state.activeModule === nextMod) return;
     state.activeModule = nextMod;
+    const maxAllowed = getMaxRoomForModule(nextMod);
+    if (state.roomId > maxAllowed) {
+      const fallbackRoom = state.role !== "faculty" && state.disc >= 1 && state.disc <= maxAllowed ? state.disc : 1;
+      setRoom(fallbackRoom, true);
+    }
     if (initialized && (state.role === "faculty" || (state.sessionJoined && state.joinedRoomId))) {
       publishPresence();
     } else {
@@ -3363,13 +3415,23 @@
 
   window.RACM_LIVE_CLASSROOM = {
     rooms: ROOM_DEFS,
+    hs6SiteRooms: HS6_SITE_ROOM_DEFS,
     teams: TEAM_DEFS,
     startEngine,
     on,
+    isFieldSiteBreakoutModule,
+    getMaxRoomForModule,
+    getRoomIdsForModule,
+    getRoomsForModule,
+    resolveStudentRoomForModule,
     getRoomId: () => state.roomId,
     getJoinedRoomId: () => state.joinedRoomId || 0,
     getStudentId: () => state.studentId || "",
-    getRoomDef: (id) => ROOM_DEFS.find((r) => r.id === clampRoom(id || state.roomId)) || ROOM_DEFS[0],
+    getRoomDef: (id, modOpt) => {
+      const list = getRoomsForModule(modOpt);
+      const targetId = clampRoom(id || state.roomId, modOpt || state.activeModule);
+      return list.find((r) => r.id === targetId) || list[0];
+    },
     setRoom,
     getTeamId: () => clampTeamOrZero(state.teamId),
     getTeamDef: (id) => TEAM_DEFS.find((t) => t.id === clampTeam(id || state.teamId)) || TEAM_DEFS[0],

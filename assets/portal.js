@@ -1701,16 +1701,114 @@
     window.dispatchEvent(new CustomEvent("racm:profilechange"));
   }
 
+  /* ---------- HS Breakout Room Helpers (HS1–HS5: 6 Rotation Rooms; HS6: 9 Fieldwork Site Groups) ---------- */
+  function isHsFieldSiteBreakoutMod(modOpt) {
+    return String(modOpt || "").toUpperCase() === "HS6";
+  }
+
+  function getHsModuleMaxRooms(modOpt) {
+    return isHsFieldSiteBreakoutMod(modOpt) ? 9 : 6;
+  }
+
+  function getHsModuleRoomIds(modOpt) {
+    return isHsFieldSiteBreakoutMod(modOpt)
+      ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
+      : [1, 2, 3, 4, 5, 6];
+  }
+
+  function getStudentHsBreakoutRoom(stuObj, modOpt) {
+    const cleanMod = /^HS[1-6]$/i.test(String(modOpt || "")) ? String(modOpt).toUpperCase() : "HS1";
+    if (window.RACM_HSD_ROOM_QR && typeof window.RACM_HSD_ROOM_QR.getStudentAssignedRoom === "function") {
+      return window.RACM_HSD_ROOM_QR.getStudentAssignedRoom(stuObj, cleanMod);
+    }
+    if (LIVE && typeof LIVE.resolveStudentRoomForModule === "function") {
+      return LIVE.resolveStudentRoomForModule(stuObj, cleanMod);
+    }
+    if (isHsFieldSiteBreakoutMod(cleanMod) && stuObj && stuObj.area) {
+      const sites = (SCHED && SCHED.fieldworkSites) || [];
+      const hit = sites.find((fs) => String(fs.shortName || fs.name || "").trim() === String(stuObj.area || "").trim());
+      const hitId = Number((hit && (hit.id || hit.no)) || 0);
+      if (hitId >= 1 && hitId <= 9) return hitId;
+    }
+    const maxR = getHsModuleMaxRooms(cleanMod);
+    return Math.min(maxR, Math.max(1, Math.floor(Number((stuObj && stuObj.disc) || 1) || 1)));
+  }
+
+  function getHsBreakoutRoomMeta(modOpt, roomIdOpt) {
+    const cleanMod = /^HS[1-6]$/i.test(String(modOpt || "")) ? String(modOpt).toUpperCase() : "HS1";
+    const maxR = getHsModuleMaxRooms(cleanMod);
+    const rId = Math.min(maxR, Math.max(1, Math.floor(Number(roomIdOpt) || 1)));
+    if (window.RACM_HSD_ROOM_QR && typeof window.RACM_HSD_ROOM_QR.getRoomMeta === "function") {
+      return window.RACM_HSD_ROOM_QR.getRoomMeta(cleanMod, rId);
+    }
+    if (isHsFieldSiteBreakoutMod(cleanMod)) {
+      const fs = ((SCHED && SCHED.fieldworkSites) || []).find((x) => Number(x.id || x.no) === rId) || {};
+      const sName = fs.shortName || fs.name || `พื้นที่ ${rId}`;
+      const sLabel = `${rId}.${sName}`;
+      const sColors = {
+        1: "#007aff",
+        2: "#28a745",
+        3: "#0097a7",
+        4: "#e67e22",
+        5: "#5856d6",
+        6: "#af52de",
+        7: "#d97706",
+        8: "#0d9488",
+        9: "#e11d48"
+      };
+      return {
+        modCode: cleanMod,
+        roomId: rId,
+        isFieldSiteMode: true,
+        siteName: sName,
+        siteLabel: sLabel,
+        siteColor: sColors[rId] || "#007aff",
+        physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก",
+        shortPhysicalRoom: "2C2-03",
+        roomCode: `2C2-03 (${sLabel})`,
+        instructor: "ผศ. นพ.สัมฤทธิ์ / นพ.พีรสิชฌ์ และคณาจารย์ทีมระบบสุขภาพ",
+        pinCode: `${cleanMod}-R${rId}`,
+        hasDedicatedHtml: false,
+        htmlFile: "",
+        studentQrUrl: `https://smartwoo.github.io/racm303-2569-student/?page=hs-discussion&module=${cleanMod}&room=${rId}#hs-discussion-${cleanMod}-R${rId}`,
+        displayShortUrl: `racm303-2569-student/#hs-discussion-${cleanMod}-R${rId}`
+      };
+    }
+    const rot = (SCHED.hsRotation || []).find((r) => r.group === rId) || {};
+    const modCell = rot[cleanMod] || {};
+    return {
+      modCode: cleanMod,
+      roomId: rId,
+      isFieldSiteMode: false,
+      siteName: "",
+      siteLabel: "",
+      siteColor: "",
+      physicalRoom: modCell.room || rot.room || `1C1-0${rId + 1}`,
+      shortPhysicalRoom: modCell.room || rot.room || `1C1-0${rId + 1}`,
+      roomCode: modCell.room || rot.room || `1C1-0${rId + 1}`,
+      instructor: modCell.instructor || "อาจารย์ประจำกลุ่มหมุนเวียน",
+      pinCode: `${cleanMod}-R${rId}`,
+      hasDedicatedHtml: ["HS1", "HS4", "HS5"].includes(cleanMod),
+      htmlFile: ["HS1", "HS4", "HS5"].includes(cleanMod) ? `${cleanMod.toLowerCase()}-room${rId}.html` : "",
+      studentQrUrl: ["HS1", "HS4", "HS5"].includes(cleanMod)
+        ? `https://smartwoo.github.io/racm303-2569-student/${cleanMod.toLowerCase()}-room${rId}.html`
+        : `https://smartwoo.github.io/racm303-2569-student/?page=hs-discussion&module=${cleanMod}&room=${rId}#hs-discussion-${cleanMod}-R${rId}`,
+      displayShortUrl: ["HS1", "HS4", "HS5"].includes(cleanMod)
+        ? `racm303-2569-student/${cleanMod.toLowerCase()}-room${rId}.html`
+        : `racm303-2569-student/#hs-discussion-${cleanMod}-R${rId}`
+    };
+  }
+
   /* ---------- Primary Tab Routing ---------- */
   function normalizeTabId(rawTab) {
     if (!rawTab || rawTab === "home" || rawTab === "launcher") return "home";
     if (rawTab === "students") return "fieldwork";
     if (rawTab === "srn" || rawTab === "elearning") return "submissions";
     if (rawTab === "ep" || rawTab === "epi" || rawTab === "epidemiology") return "epidemiology";
-    const mRoomDirect = String(rawTab).match(/^(?:hs-discussion-)?(HS[1-6])-(?:R|room)([1-6])$/i);
+    const mRoomDirect = String(rawTab).match(/^(?:hs-discussion-)?(HS[1-6])-(?:R|room)([1-9])$/i);
     if (mRoomDirect) {
       const modUpper = mRoomDirect[1].toUpperCase();
-      const rNum = Number(mRoomDirect[2]);
+      const rNum = Math.min(getHsModuleMaxRooms(modUpper), Math.max(1, Number(mRoomDirect[2]) || 1));
       state.activeHsModule = modUpper;
       state.hsdModule = modUpper;
       state.hsdSlideDeckMod = modUpper;
@@ -2224,7 +2322,9 @@
 
   function openHsDiscussionRoom(mod, roomIdOpt, stuObj) {
     const cleanMod = /^HS[1-6]$/i.test(String(mod || "")) ? String(mod).toUpperCase() : "HS1";
-    const rNum = Math.min(6, Math.max(1, Math.floor(Number(roomIdOpt) || (stuObj && stuObj.disc) || 1)));
+    const maxR = getHsModuleMaxRooms(cleanMod);
+    const defaultStuRoom = stuObj ? getStudentHsBreakoutRoom(stuObj, cleanMod) : 1;
+    const rNum = Math.min(maxR, Math.max(1, Math.floor(Number(roomIdOpt) || defaultStuRoom || 1)));
     if (stuObj && stuObj.id && window.RACM_HSD_ROOM_QR && typeof window.RACM_HSD_ROOM_QR.saveStepPinPrefillStudent === "function") {
       window.RACM_HSD_ROOM_QR.saveStepPinPrefillStudent(stuObj);
     }
@@ -21595,20 +21695,37 @@
     return "นศ";
   }
 
-  function getRoomAssignedRoster(roomIdOpt) {
-    const rId = Number(roomIdOpt || (LIVE ? LIVE.getRoomId() : 1)) || 1;
-    return (ROSTER.students || []).filter((s) => Number(s.disc) === rId);
-  }
-
-  function getKahootRoomRosterStatus(roomIdOpt, modIdOpt) {
-    const rId = Number(roomIdOpt || (LIVE ? LIVE.getRoomId() : 1)) || 1;
+  function getRoomAssignedRoster(roomIdOpt, modIdOpt) {
     const effMod = /^HS[1-6]$/i.test(String(modIdOpt || ""))
       ? String(modIdOpt).toUpperCase()
       : state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule)
       ? state.hsdModule.toUpperCase()
       : state.hsdSlideDeckMod || "HS1";
-    const rDef = LIVE ? LIVE.getRoomDef(rId) : { id: rId, roomCode: `1C1-0${rId + 1}`, label: `ห้อง ${rId}` };
-    const assigned = getRoomAssignedRoster(rId);
+    const rId = Math.min(
+      getHsModuleMaxRooms(effMod),
+      Math.max(1, Math.floor(Number(roomIdOpt || (LIVE ? LIVE.getRoomId() : 1)) || 1))
+    );
+    if (isHsFieldSiteBreakoutMod(effMod)) {
+      const rMeta = getHsBreakoutRoomMeta(effMod, rId);
+      const siteObj = ((SCHED && SCHED.fieldworkSites) || []).find((fs) => Number(fs.id || fs.no) === rId);
+      const siteName = String((rMeta && rMeta.siteName) || (siteObj && (siteObj.shortName || siteObj.name)) || "").trim();
+      return (ROSTER.students || []).filter((s) => String(s.area || "").trim() === siteName);
+    }
+    return (ROSTER.students || []).filter((s) => Number(s.disc) === rId);
+  }
+
+  function getKahootRoomRosterStatus(roomIdOpt, modIdOpt) {
+    const effMod = /^HS[1-6]$/i.test(String(modIdOpt || ""))
+      ? String(modIdOpt).toUpperCase()
+      : state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule)
+      ? state.hsdModule.toUpperCase()
+      : state.hsdSlideDeckMod || "HS1";
+    const rId = Math.min(
+      getHsModuleMaxRooms(effMod),
+      Math.max(1, Math.floor(Number(roomIdOpt || (LIVE ? LIVE.getRoomId() : 1)) || 1))
+    );
+    const rDef = LIVE ? LIVE.getRoomDef(rId, effMod) : { id: rId, roomCode: `1C1-0${rId + 1}`, label: `ห้อง ${rId}` };
+    const assigned = getRoomAssignedRoster(rId, effMod);
     const pres = LIVE
       ? LIVE.getPresenceSummary(rId, effMod)
       : { students: 0, teachers: 0, joinedStudents: [], list: [], teamCounts: { 1: 0, 2: 0, 3: 0 }, teamMembers: { 1: [], 2: [], 3: [] } };
@@ -21651,7 +21768,12 @@
     });
 
     // Reflect local student session immediately if on the same room
-    if (ROLE === "student" && state.hsdSessionJoined && state.myStudent && Number(state.myStudent.disc || rId) === rId) {
+    if (
+      ROLE === "student" &&
+      state.hsdSessionJoined &&
+      state.myStudent &&
+      getStudentHsBreakoutRoom(state.myStudent, effMod) === rId
+    ) {
       const mySid = String(state.myStudent.id || "");
       const myTid = LIVE && typeof LIVE.getTeamId === "function" ? LIVE.getTeamId() : 0;
       if (mySid && !joinedBySid.has(mySid)) {
@@ -21684,7 +21806,7 @@
       roomId: rId,
       roomDef: rDef,
       assigned,
-      totalExpected: assigned.length || 28,
+      totalExpected: assigned.length || (isHsFieldSiteBreakoutMod(effMod) ? 19 : 28),
       joinedList: enrichedJoined,
       joinedBySid,
       teamBySid,
@@ -21755,7 +21877,7 @@
         variant: "full",
         kioskMode: false,
         onCompletedCheckin: (stu, rId) => {
-          const targetRoom = Number(rId) || Number(stu && stu.disc) || activeRoomId;
+          const targetRoom = Number(rId) || (stu ? getStudentHsBreakoutRoom(stu, activeModId) : activeRoomId);
           if (targetRoom !== activeRoomId) {
             activeRoomId = targetRoom;
             if (typeof cfg.onRoomChanged === "function") {
@@ -21944,18 +22066,21 @@
   }
 
   function switchPptBreakoutRoom(targetRoomNum, modCodeOpt) {
-    const rTarget = Math.min(6, Math.max(1, Math.floor(Number(targetRoomNum) || 1)));
     const effMod = /^HS[1-6]$/i.test(String(modCodeOpt || ""))
       ? String(modCodeOpt).toUpperCase()
       : state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule)
       ? state.hsdModule.toUpperCase()
       : "HS1";
+    const rTarget = Math.min(getHsModuleMaxRooms(effMod), Math.max(1, Math.floor(Number(targetRoomNum) || 1)));
     if (window.RACM_HSD_ROOM_PAGE && ["HS1", "HS4", "HS5"].includes(effMod)) {
       window.location.href = `${effMod.toLowerCase()}-room${rTarget}.html`;
       return;
     }
     if (state.hsdLockedRoomId) state.hsdLockedRoomId = rTarget;
-    if (LIVE) LIVE.setRoom(rTarget, false);
+    if (LIVE) {
+      if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(effMod);
+      LIVE.setRoom(rTarget, false);
+    }
     renderHsLiveClassroomBar();
     renderHsDiscussionContextBar();
     renderHsDiscussionView();
@@ -21969,10 +22094,9 @@
 
     const activeMod = state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule) ? state.hsdModule.toUpperCase() : "HS1";
     const st = getKahootRoomRosterStatus(undefined, activeMod);
-    const rot = (SCHED.hsRotation || []).find((r) => r.group === st.roomId) || {};
-    const modCell = rot[activeMod] || {};
-    const roomCode = modCell.room || rot.room || st.roomDef.roomCode || "";
-    const instName = modCell.instructor || "อาจารย์ประจำกลุ่มหมุนเวียน";
+    const rMeta = getHsBreakoutRoomMeta(activeMod, st.roomId);
+    const roomCode = rMeta.roomCode || st.roomDef.roomCode || "";
+    const instName = rMeta.instructor || "อาจารย์ประจำกลุ่มหมุนเวียน";
     const pct = Math.min(100, Math.round((st.joinedCount / Math.max(1, st.totalExpected)) * 100));
 
     modal._checkinCardEl = null;
@@ -21982,21 +22106,33 @@
     // 1. Real-Time Live Lobby Header
     const head = make("div", null, "hsd-km-head");
     const hLeft = make("div", null, "hsd-km-head-left");
-    const pinBadge = make("div", `LIVE LOBBY · ห้อง ${roomCode} (กลุ่มอภิปรายที่ ${st.roomId})`, "hsd-km-pin-badge");
+    const pinBadge = make(
+      "div",
+      rMeta.isFieldSiteMode
+        ? `LIVE LOBBY · กลุ่มพื้นที่ ${rMeta.siteLabel} · ห้อง ${rMeta.physicalRoom}`
+        : `LIVE LOBBY · ห้อง ${roomCode} (กลุ่มอภิปรายที่ ${st.roomId})`,
+      "hsd-km-pin-badge"
+    );
     const hTitle = make(
       "h3",
-      `🟢 Live Lobby ห้อง ${roomCode} — ออนไลน์ ${st.joinedCount}/${st.totalExpected} คน`,
+      rMeta.isFieldSiteMode
+        ? `🟢 Live Lobby กลุ่ม ${rMeta.siteLabel} (${rMeta.shortPhysicalRoom}) — ออนไลน์ ${st.joinedCount}/${st.totalExpected} คน`
+        : `🟢 Live Lobby ห้อง ${roomCode} — ออนไลน์ ${st.joinedCount}/${st.totalExpected} คน`,
       "hsd-km-title"
     );
     const hSub = make(
       "p",
-      `คาบ ${activeMod} · อาจารย์ผู้นำอภิปราย: ${instName} · นักศึกษาเปิดแท็บค้างไว้ = ออนไลน์อัตโนมัติ · ปิดแท็บ/ออกจากหน้า = ออฟไลน์ทันที`,
+      `คาบ ${activeMod} · อาจารย์ผู้สอน: ${instName} · นักศึกษาเปิดแท็บค้างไว้ = ออนไลน์อัตโนมัติ · ปิดแท็บ/ออกจากหน้า = ออฟไลน์ทันที`,
       "hsd-km-sub"
     );
     hLeft.append(pinBadge, hTitle, hSub);
 
     const hRight = make("div", null, "hsd-km-head-actions");
-    const hubBtn = make("button", "🚪 ดูครบ 6 ห้อง (Hub)", "btn sm");
+    const hubBtn = make(
+      "button",
+      rMeta.isFieldSiteMode ? "🚪 ดูครบ 9 กลุ่มพื้นที่ (Hub)" : "🚪 ดูครบ 6 ห้อง (Hub)",
+      "btn sm"
+    );
     hubBtn.type = "button";
     hubBtn.addEventListener("click", () => {
       closeHsdKahootLobbyModal();
@@ -22009,7 +22145,11 @@
     hRight.appendChild(hubBtn);
 
     if (ROLE === "faculty" && window.RACM_HSD_ROOM_QR && typeof window.RACM_HSD_ROOM_QR.exportRoomCheckinCsv === "function") {
-      const csvBtn = make("button", `📥 ดาวน์โหลดรายชื่อออนไลน์ห้อง ${roomCode} (.csv)`, "btn sm teal");
+      const csvBtn = make(
+        "button",
+        `📥 ดาวน์โหลดรายชื่อออนไลน์${rMeta.isFieldSiteMode ? `กลุ่ม ${rMeta.siteLabel}` : `ห้อง ${roomCode}`} (.csv)`,
+        "btn sm teal"
+      );
       csvBtn.type = "button";
       csvBtn.addEventListener("click", () => window.RACM_HSD_ROOM_QR.exportRoomCheckinCsv(activeMod, st.roomId));
       hRight.appendChild(csvBtn);
@@ -22024,14 +22164,27 @@
     head.append(hLeft, hRight);
     dialog.appendChild(head);
 
-    // 2. Room Switcher Bar (All 6 Rooms for Faculty) + Live Online Progress Bar
+    // 2. Room Switcher Bar (6 Rooms for HS1–HS5; 9 Fieldwork Site Groups for HS6) + Live Online Progress Bar
     const roomStrip = make("div", null, "hsd-km-room-strip");
     const rPills = make("div", null, "hsd-room-pills");
-    (LIVE ? LIVE.rooms : []).forEach((rm) => {
+    const modRooms =
+      LIVE && typeof LIVE.getRoomsForModule === "function"
+        ? LIVE.getRoomsForModule(activeMod)
+        : LIVE
+        ? LIVE.rooms
+        : [];
+    modRooms.forEach((rm) => {
       const rStat = getKahootRoomRosterStatus(rm.id, activeMod);
       const cntTxt = rStat.joinedCount > 0 ? ` · 🟢${rStat.joinedCount}` : "";
-      const rb = make("button", `ห้อง ${rm.id} (${rm.roomCode})${cntTxt}`, "hsd-room-btn");
+      const rb = make("button", null, "hsd-room-btn");
       rb.type = "button";
+      if (rm.siteLabel) {
+        rb.innerHTML =
+          `<span class="hsd-srp-site-dot" style="background:${escapeHtml(rm.color || "#007aff")};margin-right:5px"></span>` +
+          `<span>${escapeHtml(rm.siteLabel)}${escapeHtml(cntTxt)}</span>`;
+      } else {
+        rb.textContent = `ห้อง ${rm.id} (${rm.roomCode})${cntTxt}`;
+      }
       rb.setAttribute("aria-pressed", rm.id === st.roomId ? "true" : "false");
       rb.addEventListener("click", () => {
         if (rm.id === st.roomId) return;
@@ -22042,7 +22195,7 @@
     const progWrap = make("div", null, "hsd-km-progress-wrap");
     progWrap.innerHTML =
       `<div class="hsd-km-prog-labels">` +
-      `<strong>🟢 ออนไลน์ในห้องตอนนี้ ${st.joinedCount} / ${st.totalExpected} คน</strong>` +
+      `<strong>🟢 ออนไลน์ในกลุ่มตอนนี้ ${st.joinedCount} / ${st.totalExpected} คน</strong>` +
       `<span>⚪ ออฟไลน์ ${st.waitingList.length} คน</span>` +
       `</div>` +
       `<div class="hsd-km-prog-track"><div class="hsd-km-prog-fill" style="width:${pct}%"></div></div>`;
@@ -22052,7 +22205,11 @@
     // 3. Full-Width Real-Time Live Lobby Roster (Online vs Offline)
     const joinedCol = make("div", null, "hsd-km-col");
     joinedCol.appendChild(
-      make("h4", `🟢 นักศึกษาออนไลน์ในห้อง ${roomCode} ตอนนี้ (${st.joinedList.length} / ${st.totalExpected} คน)`, "hsd-km-col-title")
+      make(
+        "h4",
+        `🟢 นักศึกษาออนไลน์ใน${rMeta.isFieldSiteMode ? `กลุ่ม ${rMeta.siteLabel}` : `ห้อง ${roomCode}`} ตอนนี้ (${st.joinedList.length} / ${st.totalExpected} คน)`,
+        "hsd-km-col-title"
+      )
     );
     if (!st.joinedList.length) {
       joinedCol.appendChild(
@@ -22111,8 +22268,11 @@
     const st = getKahootRoomRosterStatus();
     box.replaceChildren();
     const top = make("div", null, "hsd-gate-live-top");
+    const roomTitle = st.roomDef && st.roomDef.siteLabel
+      ? `กลุ่ม ${escapeHtml(st.roomDef.siteLabel)} (${escapeHtml(st.roomDef.roomCode)})`
+      : `ห้องที่ ${st.roomId} (${escapeHtml(st.roomDef.roomCode)})`;
     top.innerHTML =
-      `<strong>ห้องที่ ${st.roomId} (${escapeHtml(st.roomDef.roomCode)}) · 🟢 ออนไลน์ ${st.joinedCount}/${st.totalExpected} คน</strong>` +
+      `<strong>${roomTitle} · 🟢 ออนไลน์ ${st.joinedCount}/${st.totalExpected} คน</strong>` +
       `<span class="hsd-gate-live-ptr">อัปเดตสถานะเรียลไทม์</span>`;
     box.appendChild(top);
 
@@ -22149,7 +22309,10 @@
       btn.classList.toggle("has-joined-students", st.joinedCount > 0);
     });
     document.querySelectorAll("[data-ppt-status-room-btn='1']").forEach((btn) => {
-      btn.textContent = `กลุ่มที่ ${st.roomId} · 🟢 ${st.joinedCount}/${st.totalExpected}`;
+      btn.textContent =
+        st.roomDef && st.roomDef.siteLabel
+          ? `กลุ่ม ${st.roomDef.siteLabel} · 🟢 ${st.joinedCount}/${st.totalExpected}`
+          : `กลุ่มที่ ${st.roomId} · 🟢 ${st.joinedCount}/${st.totalExpected}`;
     });
     refreshGateLiveJoinedPreviewDOM();
     refreshSmartTeamPickerWidgetsDOM();
@@ -22199,24 +22362,44 @@
     if (!bar || !LIVE) return;
     bar.replaceChildren();
 
+    const activeMod =
+      state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule)
+        ? state.hsdModule.toUpperCase()
+        : state.hsdSlideDeckMod || "HS1";
+    const isFieldMode = isHsFieldSiteBreakoutMod(activeMod);
+    if (typeof LIVE.setActiveModule === "function") {
+      LIVE.setActiveModule(activeMod);
+    }
+
     const left = make("div", null, "hsd-live-left");
     const brand = make("div", null, "hsd-live-brand");
     const dot = make("span", null, "hsd-live-dot");
     dot.id = "hsdConnDot";
-    brand.append(dot, make("span", "ห้อง Case Discussion:"));
+    brand.append(dot, make("span", isFieldMode ? "กลุ่มพื้นที่ภาคสนาม:" : "ห้อง Case Discussion:"));
     left.appendChild(brand);
 
     const roomPills = make("div", null, "hsd-room-pills");
     roomPills.setAttribute("role", "group");
-    roomPills.setAttribute("aria-label", "เลือกห้องอภิปราย 1–6");
+    roomPills.setAttribute("aria-label", isFieldMode ? "เลือกกลุ่มพื้นที่ภาคสนาม 1–9" : "เลือกห้องอภิปราย 1–6");
+    if (state.hsdLockedRoomId > getHsModuleMaxRooms(activeMod)) {
+      state.hsdLockedRoomId = getHsModuleMaxRooms(activeMod);
+    }
     const curRoom = state.hsdLockedRoomId || LIVE.getRoomId();
     if (state.hsdLockedRoomId && LIVE.getRoomId() !== state.hsdLockedRoomId) {
       LIVE.setRoom(state.hsdLockedRoomId, false);
     }
-    LIVE.rooms.forEach((rm) => {
+    const barRooms = typeof LIVE.getRoomsForModule === "function" ? LIVE.getRoomsForModule(activeMod) : LIVE.rooms;
+    barRooms.forEach((rm) => {
       if (state.hsdLockedRoomId && rm.id !== state.hsdLockedRoomId) return;
-      const rb = make("button", `ห้อง ${rm.id} (${rm.roomCode})`, "hsd-room-btn");
+      const rb = make("button", null, "hsd-room-btn");
       rb.type = "button";
+      if (rm.siteLabel) {
+        rb.innerHTML =
+          `<span class="hsd-srp-site-dot" style="background:${escapeHtml(rm.color || "#007aff")};margin-right:5px"></span>` +
+          `<span>${escapeHtml(rm.siteLabel)}</span>`;
+      } else {
+        rb.textContent = `ห้อง ${rm.id} (${rm.roomCode})`;
+      }
       rb.setAttribute("aria-pressed", rm.id === curRoom ? "true" : "false");
       rb.addEventListener("click", () => {
         if (state.hsdLockedRoomId) return;
@@ -22233,11 +22416,16 @@
     left.appendChild(roomPills);
 
     if (window.RACM_HSD_ROOM_QR && typeof window.RACM_HSD_ROOM_QR.openRoomQrZoomModal === "function") {
-      const qrTopBtn = make("button", `📱 QR ห้อง ${curRoom}`, "hsd-tbtn");
+      const curMeta = getHsBreakoutRoomMeta(activeMod, curRoom);
+      const qrTopBtn = make(
+        "button",
+        curMeta.isFieldSiteMode ? `📱 QR ${curMeta.siteLabel}` : `📱 QR ห้อง ${curRoom}`,
+        "hsd-tbtn"
+      );
       qrTopBtn.type = "button";
-      qrTopBtn.title = "แสดง QR Code ประจำห้องเรียนนี้เพื่อให้นักศึกษาสแกนเข้าห้อง";
+      qrTopBtn.title = "แสดง QR Code ประจำห้องเรียน/กลุ่มนี้เพื่อให้นักศึกษาสแกนเข้าห้อง";
       qrTopBtn.addEventListener("click", () => {
-        const effMod = state.hsdModule && state.hsdModule !== "ALL" ? state.hsdModule : "HS1";
+        const effMod = state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule) ? state.hsdModule.toUpperCase() : activeMod;
         window.RACM_HSD_ROOM_QR.openRoomQrZoomModal(effMod, curRoom);
       });
       left.appendChild(qrTopBtn);
@@ -23189,6 +23377,9 @@
       localStorage.setItem("racm303_hsd_deck_mod", cleanMod);
       localStorage.setItem("racm303_hsd_vmode", "slide");
     } catch (_) {}
+    if (state.hsdLockedRoomId > getHsModuleMaxRooms(cleanMod)) {
+      state.hsdLockedRoomId = getHsModuleMaxRooms(cleanMod);
+    }
     if (LIVE && typeof LIVE.setActiveModule === "function") {
       LIVE.setActiveModule(cleanMod);
     }
@@ -23209,6 +23400,7 @@
     syncViewModeButtonsUI();
     markSlideBoxesAutoOptimize("both");
     renderHsLiveClassroomBar();
+    renderHsDiscussionContextBar();
     renderHsDiscussionView();
     broadcastPptPresentationState();
     if (ROLE === "faculty") {
@@ -23531,6 +23723,8 @@
         if (!state.isPptSlideSharePopup) {
           history.replaceState(null, "", `#hs-discussion${suffix}`);
         }
+        renderHsLiveClassroomBar();
+        renderHsDiscussionContextBar();
         renderHsDiscussionView();
         broadcastPptPresentationState();
       });
@@ -23895,51 +24089,91 @@
     const left = make("div", null, "hsd-context-text");
     const right = make("div", null, "header-actions hsd-no-print");
     const roomNum = LIVE ? LIVE.getRoomId() : 1;
-    const rot = (SCHED.hsRotation || []).find((r) => r.group === roomNum);
     const activeMod = state.hsdModule !== "ALL" ? state.hsdModule : "";
+    const isFieldMode = isHsFieldSiteBreakoutMod(activeMod);
+    const rot = (SCHED.hsRotation || []).find((r) => r.group === roomNum);
     const modInfo = activeMod && rot && rot[activeMod] ? rot[activeMod] : null;
     const modMeta = activeMod ? (HSD_DATA.modules || []).find((m) => m.id === activeMod) : null;
+    const fieldMeta = isFieldMode ? getHsBreakoutRoomMeta(activeMod, roomNum) : null;
 
     if (state.myStudent) {
       const s = state.myStudent;
-      if (modInfo && modMeta) {
-        left.innerHTML = `<strong>นศพ. ${escapeHtml(s.fullName)} (กลุ่ม ${s.disc})</strong> · คาบ <strong>${escapeHtml(activeMod)}</strong> (${escapeHtml(modMeta.scheduleDate)} ${escapeHtml(modMeta.discTime)}) · ห้อง <strong>${escapeHtml(modInfo.room || (rot && rot.room) || "")}</strong> · อ.ประจำกลุ่ม: <strong>${escapeHtml(modInfo.instructor || "-")}</strong>`;
+      if (isFieldMode && fieldMeta && modMeta) {
+        const mySiteMeta = getHsBreakoutRoomMeta(activeMod, getStudentHsBreakoutRoom(s, activeMod));
+        left.innerHTML = `<strong>นศพ. ${escapeHtml(s.fullName)} (พื้นที่ ${escapeHtml(mySiteMeta.siteLabel)})</strong> · คาบ <strong>${escapeHtml(activeMod)}</strong> (${escapeHtml(modMeta.scheduleDate)} ${escapeHtml(modMeta.discTime)}) · ห้อง <strong>${escapeHtml(mySiteMeta.physicalRoom)}</strong> · อ.ผู้สอน: <strong>${escapeHtml(mySiteMeta.instructor)}</strong>`;
+        const rosterBtn = make("button", `สมาชิกพื้นที่ ${mySiteMeta.siteLabel} →`, "btn sm");
+        rosterBtn.type = "button";
+        rosterBtn.addEventListener("click", () => {
+          setSyncedFieldworkArea(s.area || mySiteMeta.siteName, true);
+          switchTab("fieldwork");
+        });
+        right.appendChild(rosterBtn);
       } else {
-        left.innerHTML = `<strong>นศพ. ${escapeHtml(s.fullName)} (กลุ่ม Discussion ที่ ${s.disc})</strong> · ห้องหลัก <strong>${escapeHtml(rot ? rot.room : "-")}</strong> · พิมพ์คำตอบกระชับตามกรอบ A4 ระบบส่งคำตอบขึ้นจอห้องกลุ่ม ${roomNum} อัตโนมัติ`;
+        if (modInfo && modMeta) {
+          left.innerHTML = `<strong>นศพ. ${escapeHtml(s.fullName)} (กลุ่ม ${s.disc})</strong> · คาบ <strong>${escapeHtml(activeMod)}</strong> (${escapeHtml(modMeta.scheduleDate)} ${escapeHtml(modMeta.discTime)}) · ห้อง <strong>${escapeHtml(modInfo.room || (rot && rot.room) || "")}</strong> · อ.ประจำกลุ่ม: <strong>${escapeHtml(modInfo.instructor || "-")}</strong>`;
+        } else {
+          left.innerHTML = `<strong>นศพ. ${escapeHtml(s.fullName)} (กลุ่ม Discussion ที่ ${s.disc})</strong> · ห้องหลัก <strong>${escapeHtml(rot ? rot.room : "-")}</strong> · พิมพ์คำตอบกระชับตามกรอบ A4 ระบบส่งคำตอบขึ้นจอห้องกลุ่ม ${roomNum} อัตโนมัติ`;
+        }
+        const rosterBtn = make("button", `สมาชิกกลุ่ม ${s.disc} →`, "btn sm");
+        rosterBtn.type = "button";
+        rosterBtn.addEventListener("click", () => {
+          if ($("discGroupSelect")) $("discGroupSelect").value = String(s.disc);
+          switchTab("discussion");
+        });
+        right.appendChild(rosterBtn);
       }
-      const rosterBtn = make("button", `สมาชิกกลุ่ม ${s.disc} →`, "btn sm");
-      rosterBtn.type = "button";
-      rosterBtn.addEventListener("click", () => {
-        if ($("discGroupSelect")) $("discGroupSelect").value = String(s.disc);
-        switchTab("discussion");
-      });
-      right.appendChild(rosterBtn);
     } else if (ROLE === "faculty") {
-      if (modInfo && modMeta) {
-        left.innerHTML = `<strong>ห้องกลุ่มที่ ${roomNum} (${escapeHtml(modInfo.room || (rot && rot.room) || "")}) · คาบ ${escapeHtml(activeMod)}</strong> · อาจารย์ผู้นำอภิปราย: <strong>${escapeHtml(modInfo.instructor || "-")}</strong> · ดูคำตอบสดของ นศพ. และกด <em>“สไลด์ถัดไป →”</em> เพื่อเปิดเฉลย`;
+      if (isFieldMode && fieldMeta && modMeta) {
+        left.innerHTML = `<strong>กลุ่มพื้นที่ภาคสนาม ${escapeHtml(fieldMeta.siteLabel)} (${escapeHtml(fieldMeta.physicalRoom)}) · คาบ ${escapeHtml(activeMod)}</strong> · อาจารย์ผู้สอน: <strong>${escapeHtml(fieldMeta.instructor)}</strong> · ดูคำตอบสดของ นศพ. และกด <em>“สไลด์ถัดไป →”</em> เพื่อเปิดเฉลย`;
+        const rosterBtn = make("button", `รายชื่อพื้นที่ ${fieldMeta.siteLabel} →`, "btn sm");
+        rosterBtn.type = "button";
+        rosterBtn.addEventListener("click", () => {
+          setSyncedFieldworkArea(fieldMeta.siteName, true);
+          switchTab("fieldwork");
+        });
+        const fullGuideBtn = make("button", "คู่มือเฉลยรวม →", "btn sm teal");
+        fullGuideBtn.type = "button";
+        fullGuideBtn.addEventListener("click", () => {
+          state.activeFacultyDocId = "hs-disc-teacher-key";
+          state.facultySub = "guides";
+          switchTab("faculty-docs");
+        });
+        right.append(rosterBtn, fullGuideBtn);
       } else {
-        left.innerHTML = `<strong>กำลังเปิดห้องกลุ่มอภิปรายที่ ${roomNum} (ห้อง ${escapeHtml(rot ? rot.room : "1C1-02")})</strong> · เลือกบท HS1–HS6 เพื่อดูชื่ออาจารย์ประจำกลุ่ม จับเวลาร่วมกับ นศพ. และตรวจคำตอบสดแบบเรียลไทม์`;
+        if (modInfo && modMeta) {
+          left.innerHTML = `<strong>ห้องกลุ่มที่ ${roomNum} (${escapeHtml(modInfo.room || (rot && rot.room) || "")}) · คาบ ${escapeHtml(activeMod)}</strong> · อาจารย์ผู้นำอภิปราย: <strong>${escapeHtml(modInfo.instructor || "-")}</strong> · ดูคำตอบสดของ นศพ. และกด <em>“สไลด์ถัดไป →”</em> เพื่อเปิดเฉลย`;
+        } else {
+          left.innerHTML = `<strong>กำลังเปิดห้องกลุ่มอภิปรายที่ ${roomNum} (ห้อง ${escapeHtml(rot ? rot.room : "1C1-02")})</strong> · เลือกบท HS1–HS6 เพื่อดูชื่ออาจารย์ประจำกลุ่ม จับเวลาร่วมกับ นศพ. และตรวจคำตอบสดแบบเรียลไทม์`;
+        }
+        const rosterBtn = make("button", `ใบรูปถ่ายกลุ่ม ${roomNum} →`, "btn sm");
+        rosterBtn.type = "button";
+        rosterBtn.addEventListener("click", () => {
+          if ($("discGroupSelect")) $("discGroupSelect").value = String(roomNum);
+          switchTab("discussion");
+        });
+        const fullGuideBtn = make("button", "คู่มือเฉลยรวม →", "btn sm teal");
+        fullGuideBtn.type = "button";
+        fullGuideBtn.addEventListener("click", () => {
+          state.activeFacultyDocId = "hs-disc-teacher-key";
+          state.facultySub = "guides";
+          switchTab("faculty-docs");
+        });
+        right.append(rosterBtn, fullGuideBtn);
       }
-      const rosterBtn = make("button", `ใบรูปถ่ายกลุ่ม ${roomNum} →`, "btn sm");
-      rosterBtn.type = "button";
-      rosterBtn.addEventListener("click", () => {
-        if ($("discGroupSelect")) $("discGroupSelect").value = String(roomNum);
-        switchTab("discussion");
-      });
-      const fullGuideBtn = make("button", "คู่มือเฉลยรวม →", "btn sm teal");
-      fullGuideBtn.type = "button";
-      fullGuideBtn.addEventListener("click", () => {
-        state.activeFacultyDocId = "hs-disc-teacher-key";
-        state.facultySub = "guides";
-        switchTab("faculty-docs");
-      });
-      right.append(rosterBtn, fullGuideBtn);
     } else {
-      left.innerHTML = `<strong>กำลังอยู่ในห้องอภิปรายกลุ่มที่ ${roomNum} (${escapeHtml(rot ? rot.room : "1C1-02")})</strong> · พิมพ์รหัสนักศึกษา 7 หลักที่แถบค้นหาด้านบนสุดเพื่อผูกชื่อและกลุ่มอัตโนมัติ หรือพิมพ์ตอบในตารางด้านล่างได้ทันที`;
-      const rosterBtn = make("button", "ดูรายชื่อกลุ่ม 1–6 →", "btn sm");
-      rosterBtn.type = "button";
-      rosterBtn.addEventListener("click", () => switchTab("discussion"));
-      right.appendChild(rosterBtn);
+      if (isFieldMode && fieldMeta) {
+        left.innerHTML = `<strong>กำลังอยู่ในกลุ่มพื้นที่ภาคสนาม ${escapeHtml(fieldMeta.siteLabel)} (${escapeHtml(fieldMeta.physicalRoom)})</strong> · พิมพ์รหัสนักศึกษา 7 หลักที่แถบค้นหาด้านบนสุดเพื่อผูกชื่อและกลุ่มพื้นที่อัตโนมัติ`;
+        const rosterBtn = make("button", "ดูรายชื่อ 9 พื้นที่ →", "btn sm");
+        rosterBtn.type = "button";
+        rosterBtn.addEventListener("click", () => switchTab("fieldwork"));
+        right.appendChild(rosterBtn);
+      } else {
+        left.innerHTML = `<strong>กำลังอยู่ในห้องอภิปรายกลุ่มที่ ${roomNum} (${escapeHtml(rot ? rot.room : "1C1-02")})</strong> · พิมพ์รหัสนักศึกษา 7 หลักที่แถบค้นหาด้านบนสุดเพื่อผูกชื่อและกลุ่มอัตโนมัติ หรือพิมพ์ตอบในตารางด้านล่างได้ทันที`;
+        const rosterBtn = make("button", "ดูรายชื่อกลุ่ม 1–6 →", "btn sm");
+        rosterBtn.type = "button";
+        rosterBtn.addEventListener("click", () => switchTab("discussion"));
+        right.appendChild(rosterBtn);
+      }
     }
 
     bar.append(left, right);
@@ -27809,14 +28043,15 @@
     } else {
       u.searchParams.delete("module");
     }
+    const shareMod = state.hsdModule && state.hsdModule !== "ALL" ? state.hsdModule : "HS1";
     const shareRoomId = state.hsdLockedRoomId || (LIVE ? LIVE.getRoomId() : 0);
-    if (shareRoomId >= 1 && shareRoomId <= 6) {
+    if (shareRoomId >= 1 && shareRoomId <= getHsModuleMaxRooms(shareMod)) {
       u.searchParams.set("room", String(shareRoomId));
     }
     if (state.hsdLastSelectedQId) {
       u.searchParams.set("qid", state.hsdLastSelectedQId);
     }
-    u.hash = shareRoomId ? `hs-discussion-${state.hsdModule || "HS1"}-R${shareRoomId}` : "hs-discussion";
+    u.hash = shareRoomId ? `hs-discussion-${shareMod}-R${shareRoomId}` : "hs-discussion";
 
     // Open in a standard New Browser Tab (PowerPoint Reading View · ideal for Share Chrome Tab & Slide Show!)
     const pop = window.open(u.toString(), "_blank");
@@ -27853,14 +28088,14 @@
     if (state.hsdModule === "ALL" && activePtr && activePtr.module) {
       selectedMod = activePtr.module;
     }
-    let selectedRoom =
-      state.myStudent && state.myStudent.disc
-        ? Number(state.myStudent.disc)
-        : LIVE
-        ? LIVE.getRoomId()
-        : 1;
-    if (LIVE && LIVE.getRoomId() !== selectedRoom) {
-      LIVE.setRoom(selectedRoom, true);
+    let selectedRoom = state.myStudent
+      ? getStudentHsBreakoutRoom(state.myStudent, selectedMod)
+      : LIVE
+      ? Math.min(getHsModuleMaxRooms(selectedMod), LIVE.getRoomId())
+      : 1;
+    if (LIVE) {
+      if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(selectedMod);
+      if (LIVE.getRoomId() !== selectedRoom) LIVE.setRoom(selectedRoom, true);
     }
 
     const getPinCode = () => `${selectedMod}-R${selectedRoom}`;
@@ -27878,7 +28113,7 @@
       make("h3", "กรอกรหัสนักศึกษา 3 ตัวท้ายเพื่อ Check-in เข้าห้องเรียน"),
       make(
         "p",
-        "คลิกพิมพ์ที่ช่อง • • • หรือกดแป้นตัวเลข 3 หลักท้าย (เช่น 056) ระบบจะจัดห้องเรียนอภิปราย (1C1-02 ถึง 1C1-07) และซิงค์สไลด์ตามอาจารย์ประจำห้องให้อัตโนมัติ"
+        "คลิกพิมพ์ที่ช่อง • • • หรือกดแป้นตัวเลข 3 หลักท้าย (เช่น 056) ระบบจะจัด Breakout Room (กลุ่มอภิปราย 1–6 สำหรับ HS1–HS5 หรือ 9 กลุ่มพื้นที่ภาคสนามสำหรับ HS6) ให้อัตโนมัติ"
       )
     );
     gate.appendChild(head);
@@ -27888,6 +28123,7 @@
     modSection.appendChild(make("div", "คาบเรียนอภิปรายเคสกรณีศึกษา (HS1–HS6)", "hsd-gate-step-label"));
     const modPills = make("div", null, "hsd-gate-mod-pills");
     let smartWidget = null;
+    let roomStepLbl = null;
     (HSD_DATA.modules || []).forEach((m) => {
       const mb = make(
         "button",
@@ -27900,6 +28136,15 @@
         selectedMod = m.id;
         state.hsdModule = m.id;
         state.hsdSlideDeckMod = m.id;
+        if (state.myStudent) {
+          selectedRoom = getStudentHsBreakoutRoom(state.myStudent, selectedMod);
+        } else if (selectedRoom > getHsModuleMaxRooms(selectedMod)) {
+          selectedRoom = getHsModuleMaxRooms(selectedMod);
+        }
+        if (LIVE) {
+          if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(selectedMod);
+          LIVE.setRoom(selectedRoom, false);
+        }
         try {
           localStorage.setItem("racm303_hsd_deck_mod", m.id);
         } catch (_) {}
@@ -27944,27 +28189,35 @@
     checkinBox.appendChild(smartWidget);
     gate.appendChild(checkinBox);
 
-    // 4. 6-Classroom Switcher
+    // 4. Breakout Room Switcher (6 Classrooms for HS1–HS5; 9 Fieldwork Sites for HS6)
     const roomSection = make("div", null, "hsd-gate-step-box");
-    roomSection.appendChild(
-      make("div", "เลือกห้องเรียนอภิปราย (1C1-02 ถึง 1C1-07)", "hsd-gate-step-label")
+    roomStepLbl = make(
+      "div",
+      isHsFieldSiteBreakoutMod(selectedMod)
+        ? "เลือกกลุ่มพื้นที่ภาคสนาม 1–9 (ณ ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก)"
+        : "เลือกห้องเรียนอภิปราย (1C1-02 ถึง 1C1-07)",
+      "hsd-gate-step-label"
     );
+    roomSection.appendChild(roomStepLbl);
 
     const roomsGrid = make("div", null, "hsd-rg-grid");
-    const roomsList =
-      LIVE && LIVE.rooms ? LIVE.rooms : [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, roomCode: `1C1-0${n + 1}` }));
 
     function rebuildRoomsGrid() {
       roomsGrid.replaceChildren();
-      const myGrp = state.myStudent ? Number(state.myStudent.disc) : 0;
       const modKey = selectedMod !== "ALL" ? selectedMod : "HS1";
-      roomsList.forEach((rm) => {
-        const rot = (SCHED.hsRotation || []).find((r) => r.group === rm.id) || {};
-        const modCell = rot[modKey] || {};
-        const roomName = modCell.room || rot.room || rm.roomCode || "";
-        const instName = modCell.instructor || "อาจารย์ประจำกลุ่มหมุนเวียน";
-        const isMine = myGrp === rm.id;
-        const isCur = selectedRoom === rm.id;
+      const isFieldMode = isHsFieldSiteBreakoutMod(modKey);
+      if (roomStepLbl) {
+        roomStepLbl.textContent = isFieldMode
+          ? "เลือกกลุ่มพื้นที่ภาคสนาม 1–9 (ณ ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก)"
+          : "เลือกห้องเรียนอภิปราย (1C1-02 ถึง 1C1-07)";
+      }
+      const myGrp = state.myStudent ? getStudentHsBreakoutRoom(state.myStudent, modKey) : 0;
+      getHsModuleRoomIds(modKey).forEach((rId) => {
+        const rmMeta = getHsBreakoutRoomMeta(modKey, rId);
+        const roomName = rmMeta.roomCode || "";
+        const instName = rmMeta.instructor || "อาจารย์ประจำกลุ่มหมุนเวียน";
+        const isMine = myGrp === rId;
+        const isCur = selectedRoom === rId;
 
         const btn = make(
           "button",
@@ -27972,17 +28225,26 @@
           `hsd-rg-room-btn${isMine ? " is-my-room" : ""}${isCur ? " is-selected" : ""}`
         );
         btn.type = "button";
-        btn.innerHTML =
-          `<div class="hsd-rg-top">` +
-          `<span class="hsd-rg-num">ห้องที่ ${rm.id}</span>` +
-          `${isMine ? `<span class="hsd-rg-mine-pill">★ ห้องของคุณ</span>` : `<span class="hsd-rg-code">${escapeHtml(roomName)}</span>`}` +
-          `</div>` +
-          `<strong class="hsd-rg-room">ห้อง ${escapeHtml(roomName)}</strong>` +
-          `<span class="hsd-rg-inst">อ.ประจำห้อง (${escapeHtml(modKey)}): ${escapeHtml(instName)}</span>`;
+        btn.innerHTML = rmMeta.isFieldSiteMode
+          ? `<div class="hsd-rg-top">` +
+            `<span class="hsd-rg-num"><span class="hsd-srp-site-dot" style="background:${escapeHtml(rmMeta.siteColor)};margin-right:5px"></span>${escapeHtml(rmMeta.siteLabel)}</span>` +
+            `${isMine ? `<span class="hsd-rg-mine-pill">★ กลุ่มของคุณ</span>` : `<span class="hsd-rg-code">${escapeHtml(rmMeta.shortPhysicalRoom)}</span>`}` +
+            `</div>` +
+            `<strong class="hsd-rg-room">ห้อง ${escapeHtml(rmMeta.physicalRoom)}</strong>` +
+            `<span class="hsd-rg-inst">อ.ผู้สอน (${escapeHtml(modKey)}): ${escapeHtml(instName)}</span>`
+          : `<div class="hsd-rg-top">` +
+            `<span class="hsd-rg-num">ห้องที่ ${rId}</span>` +
+            `${isMine ? `<span class="hsd-rg-mine-pill">★ ห้องของคุณ</span>` : `<span class="hsd-rg-code">${escapeHtml(roomName)}</span>`}` +
+            `</div>` +
+            `<strong class="hsd-rg-room">ห้อง ${escapeHtml(roomName)}</strong>` +
+            `<span class="hsd-rg-inst">อ.ประจำห้อง (${escapeHtml(modKey)}): ${escapeHtml(instName)}</span>`;
 
         btn.addEventListener("click", () => {
-          selectedRoom = rm.id;
-          if (LIVE) LIVE.setRoom(rm.id, false);
+          selectedRoom = rId;
+          if (LIVE) {
+            if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(modKey);
+            LIVE.setRoom(rId, false);
+          }
           livePinEl.textContent = `ROOM PIN: ${getPinCode()}`;
           if (smartWidget && typeof smartWidget._setActiveRoom === "function") {
             smartWidget._setActiveRoom(selectedRoom, selectedMod);
@@ -30286,41 +30548,25 @@
     const exp = Boolean(exportOpts);
     const mod = cur.mod || { id: "HS1", code: "HS1", title: "" };
 
-    const roomId =
+    const rawRoomId =
       (exportOpts && Number(exportOpts.roomId)) ||
       state.hsdLockedRoomId ||
       (LIVE
         ? LIVE.getRoomId()
-        : state.myStudent && state.myStudent.disc
-        ? Number(state.myStudent.disc)
+        : state.myStudent
+        ? getStudentHsBreakoutRoom(state.myStudent, mod.code)
         : 1);
-    if (LIVE && !exp && LIVE.getRoomId() !== roomId) {
-      LIVE.setRoom(roomId, true);
+    const roomId = Math.min(getHsModuleMaxRooms(mod.code), Math.max(1, Math.floor(Number(rawRoomId) || 1)));
+    if (LIVE && !exp) {
+      if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(mod.code);
+      if (LIVE.getRoomId() !== roomId) LIVE.setRoom(roomId, true);
     }
 
     const qrApi = window.RACM_HSD_ROOM_QR || null;
-    const rMeta = qrApi
-      ? qrApi.getRoomMeta(mod.code, roomId)
-      : {
-          modCode: mod.code,
-          roomId,
-          roomCode: `1C1-0${roomId + 1}`,
-          instructor: "อาจารย์ประจำกลุ่มหมุนเวียน",
-          pinCode: `${mod.code}-R${roomId}`,
-          htmlFile: ["HS1", "HS4", "HS5"].includes(mod.code) ? `${mod.code.toLowerCase()}-room${roomId}.html` : "",
-          studentQrUrl: ["HS1", "HS4", "HS5"].includes(mod.code)
-            ? `https://smartwoo.github.io/racm303-2569-student/${mod.code.toLowerCase()}-room${roomId}.html`
-            : `https://smartwoo.github.io/racm303-2569-student/?page=hs-discussion&module=${mod.code}&room=${roomId}#hs-discussion-${mod.code}-R${roomId}`,
-          displayShortUrl: ["HS1", "HS4", "HS5"].includes(mod.code)
-            ? `racm303-2569-student/${mod.code.toLowerCase()}-room${roomId}.html`
-            : `racm303-2569-student/#hs-discussion-${mod.code}-R${roomId}`,
-          pptxFileName: `RACM303_2569_${mod.code}_Room${roomId}.pptx`
-        };
-    const rot = (SCHED.hsRotation || []).find((r) => r.group === roomId) || {};
-    const modCell = rot[mod.id] || {};
-    const roomCode = modCell.room || rot.room || rMeta.roomCode || `1C1-0${roomId + 1}`;
-    const instName = modCell.instructor || rMeta.instructor || "อาจารย์ประจำกลุ่มหมุนเวียน";
-    const pinCode = `${mod.code}-R${roomId}`;
+    const rMeta = getHsBreakoutRoomMeta(mod.code, roomId);
+    const roomCode = rMeta.roomCode || `1C1-0${roomId + 1}`;
+    const instName = rMeta.instructor || "อาจารย์ประจำกลุ่มหมุนเวียน";
+    const pinCode = rMeta.pinCode || `${mod.code}-R${roomId}`;
 
     const jumpToFirstQuestion = () => {
       const firstIdx = slides.findIndex(
@@ -30354,25 +30600,30 @@
       make("h3", `Case Discussion: ${mod.code}`, "ppt-ok-clean-heading"),
       make(
         "p",
-        `ห้อง ${roomId} (${roomCode}) · ${instName}`,
+        rMeta.isFieldSiteMode
+          ? `กลุ่มพื้นที่ ${rMeta.siteLabel} · ห้อง ${rMeta.physicalRoom} · ${instName}`
+          : `ห้อง ${roomId} (${roomCode}) · ${instName}`,
         "ppt-ok-clean-sub"
       )
     );
     if (!exp && !state.isPptSlideSharePopup) {
       const roomPills = make("div", null, "ppt-ok-room-pills is-compact-strip");
-      [1, 2, 3, 4, 5, 6].forEach((gNum) => {
-        const gRot = (SCHED.hsRotation || []).find((r) => r.group === gNum) || {};
-        const gCell = gRot[mod.id] || {};
-        const gRoom = gCell.room || gRot.room || `1C1-0${gNum + 1}`;
+      getHsModuleRoomIds(mod.code).forEach((gNum) => {
+        const gMeta = getHsBreakoutRoomMeta(mod.code, gNum);
+        const gRoom = gMeta.roomCode || `1C1-0${gNum + 1}`;
         const gSt = getKahootRoomRosterStatus(gNum, mod.code);
         const pill = make("button", null, `ppt-ok-room-pill${roomId === gNum ? " is-active" : ""}`);
         pill.type = "button";
         pill.dataset.pptOkRoomPill = String(gNum);
         pill.dataset.pptOkMod = mod.code;
-        pill.title = `สลับดู PPT & Live Lobby ห้องอภิปรายที่ ${gNum} (${gRoom}) · ${gCell.instructor || "อ.ประจำห้อง"}`;
-        pill.innerHTML =
-          `<span>R${gNum}</span>` +
-          (gSt.joinedCount > 0 ? `<span class="ppt-ok-rp-cnt">${gSt.joinedCount}</span>` : "");
+        pill.title = gMeta.isFieldSiteMode
+          ? `สลับดู PPT & Live Lobby กลุ่มพื้นที่ ${gMeta.siteLabel} (${gMeta.physicalRoom})`
+          : `สลับดู PPT & Live Lobby ห้องอภิปรายที่ ${gNum} (${gRoom}) · ${gMeta.instructor || "อ.ประจำห้อง"}`;
+        pill.innerHTML = gMeta.isFieldSiteMode
+          ? `<span class="hsd-srp-site-dot" style="background:${escapeHtml(gMeta.siteColor)};margin-right:4px"></span><span>${escapeHtml(gMeta.siteLabel)}</span>` +
+            (gSt.joinedCount > 0 ? `<span class="ppt-ok-rp-cnt">${gSt.joinedCount}</span>` : "")
+          : `<span>R${gNum}</span>` +
+            (gSt.joinedCount > 0 ? `<span class="ppt-ok-rp-cnt">${gSt.joinedCount}</span>` : "");
         pill.addEventListener("click", () => {
           if (gNum === roomId) return;
           switchPptBreakoutRoom(gNum, mod.code);
@@ -30385,7 +30636,13 @@
 
     const qrCard = make("div", null, "ppt-ok-card is-compact-qr-only-card is-ok-autofit-pane");
     const qrHead = make("div", null, "ppt-ok-qr-head");
-    qrHead.appendChild(make("span", `📱 QR ประจำห้อง ${roomCode}`, "ppt-ok-qr-badge"));
+    qrHead.appendChild(
+      make(
+        "span",
+        rMeta.isFieldSiteMode ? `📱 QR กลุ่ม ${rMeta.siteLabel}` : `📱 QR ประจำห้อง ${roomCode}`,
+        "ppt-ok-qr-badge"
+      )
+    );
     if (!exp && !state.isPptSlideSharePopup) {
       qrHead.appendChild(buildBoxFontSizeCtrlDOM("left"));
     }
@@ -30396,14 +30653,14 @@
 
     const qrFrameBtn = make("button", null, "ppt-ok-qr-frame-btn");
     qrFrameBtn.type = "button";
-    qrFrameBtn.title = `แตะเพื่อขยาย QR Code ประจำห้อง ${roomCode} เต็มจอ`;
+    qrFrameBtn.title = `แตะเพื่อขยาย QR Code ประจำ${rMeta.isFieldSiteMode ? `กลุ่ม ${rMeta.siteLabel}` : `ห้อง ${roomCode}`} เต็มจอ`;
     const qrSvgHtml =
       qrApi && typeof qrApi.buildQrSvg === "function"
         ? qrApi.buildQrSvg(rMeta.studentQrUrl, "", `QR ห้อง ${pinCode}`)
         : "";
     qrFrameBtn.innerHTML =
       qrSvgHtml +
-      `<span class="ppt-ok-qr-zoom-hint">🔍 ขยาย QR ห้อง ${escapeHtml(roomCode)}</span>`;
+      `<span class="ppt-ok-qr-zoom-hint">🔍 ขยาย QR ${escapeHtml(rMeta.isFieldSiteMode ? rMeta.siteLabel : `ห้อง ${roomCode}`)}</span>`;
     if (!exp) {
       qrFrameBtn.addEventListener("click", () => {
         if (qrApi && typeof qrApi.openRoomQrZoomModal === "function") {
@@ -30423,7 +30680,7 @@
       if (ROLE === "faculty" && qrApi && typeof qrApi.exportRoomCheckinCsv === "function") {
         const csvBtn = make("button", "📥 CSV", "btn sm");
         csvBtn.type = "button";
-        csvBtn.title = `ดาวน์โหลดรายชื่อนักศึกษาที่ออนไลน์ในห้อง ${roomCode} (.csv)`;
+        csvBtn.title = `ดาวน์โหลดรายชื่อนักศึกษาที่ออนไลน์ใน${rMeta.isFieldSiteMode ? `กลุ่ม ${rMeta.siteLabel}` : `ห้อง ${roomCode}`} (.csv)`;
         csvBtn.addEventListener("click", () => qrApi.exportRoomCheckinCsv(mod.code, roomId));
         qrActions.appendChild(csvBtn);
       }
@@ -30453,13 +30710,19 @@
     const pinHero = make("div", null, "ppt-ok-pin-hero");
     const pinLeft = make("div");
     pinLeft.append(
-      make("div", `LIVE LOBBY STATUS · ห้องอภิปรายที่ ${roomId}`, "ppt-ok-pin-kicker"),
+      make(
+        "div",
+        rMeta.isFieldSiteMode
+          ? `LIVE LOBBY STATUS · กลุ่มพื้นที่ ${rMeta.siteLabel}`
+          : `LIVE LOBBY STATUS · ห้องอภิปรายที่ ${roomId}`,
+        "ppt-ok-pin-kicker"
+      ),
       make("div", pinCode, "ppt-ok-pin-code")
     );
     const pinRight = make("div", null, "ppt-ok-pin-meta");
     pinRight.innerHTML =
-      `<strong>ห้อง ${escapeHtml(roomCode)}</strong>` +
-      `<span>อ.ประจำห้อง (${escapeHtml(mod.code)}): ${escapeHtml(instName)}</span>` +
+      `<strong>${rMeta.isFieldSiteMode ? `กลุ่ม ${escapeHtml(rMeta.siteLabel)} · ห้อง ${escapeHtml(rMeta.physicalRoom)}` : `ห้อง ${escapeHtml(roomCode)}`}</strong>` +
+      `<span>${rMeta.isFieldSiteMode ? "อ.ผู้สอน" : "อ.ประจำห้อง"} (${escapeHtml(mod.code)}): ${escapeHtml(instName)}</span>` +
       (rMeta.htmlFile ? `<span class="ppt-ok-pin-html-tag">${escapeHtml(rMeta.htmlFile)}</span>` : "");
     pinHero.append(pinLeft, pinRight);
     rightCol.appendChild(pinHero);
@@ -31138,25 +31401,33 @@
       );
       sheet.dataset.pptFitZoom = "0.90";
 
-      const headRoomId =
+      const rawHeadRoomId =
         Number(cur.roomId) ||
         (exp && Number(exp.roomId)) ||
         state.hsdLockedRoomId ||
         (LIVE ? LIVE.getRoomId() : 1);
-      const headRot = (SCHED.hsRotation || []).find((r) => r.group === headRoomId) || {};
-      const headCell = headRot[cur.mod.id] || {};
-      const headRoomCode = headCell.room || headRot.room || `1C1-0${headRoomId + 1}`;
-      const headInst = headCell.instructor || "";
+      const headRoomId = Math.min(getHsModuleMaxRooms(cur.mod.code), Math.max(1, Math.floor(Number(rawHeadRoomId) || 1)));
+      const headMeta = getHsBreakoutRoomMeta(cur.mod.code, headRoomId);
+      const headRoomCode = headMeta.roomCode || `1C1-0${headRoomId + 1}`;
+      const headInst = headMeta.instructor || "";
 
       const mHead = make("div", null, "ppt-slide-master-head");
       const mLeft = make("div", null, "ppt-sm-left");
       const exitFsBtn0 = buildProjectedExitFsBtnDOM(isProjected, exp);
       if (exitFsBtn0) mLeft.appendChild(exitFsBtn0);
       mLeft.append(
-        make("span", `คาบ ${cur.mod.code} · ห้อง ${headRoomId} (${headRoomCode})`, "ppt-sm-mod"),
+        make(
+          "span",
+          headMeta.isFieldSiteMode
+            ? `คาบ ${cur.mod.code} · กลุ่ม ${headMeta.siteLabel} (${headMeta.shortPhysicalRoom})`
+            : `คาบ ${cur.mod.code} · ห้อง ${headRoomId} (${headRoomCode})`,
+          "ppt-sm-mod"
+        ),
         make(
           "h4",
-          `Case Discussion: ${cur.mod.code}${headInst ? ` — ห้อง ${headRoomCode} (${headInst})` : ""}`,
+          headMeta.isFieldSiteMode
+            ? `Case Discussion: ${cur.mod.code} — กลุ่มพื้นที่ ${headMeta.siteLabel} · ห้อง ${headMeta.physicalRoom}`
+            : `Case Discussion: ${cur.mod.code}${headInst ? ` — ห้อง ${headRoomCode} (${headInst})` : ""}`,
           "ppt-sm-title"
         )
       );
@@ -31167,7 +31438,11 @@
         if (caseSw) mRight.appendChild(caseSw);
       }
       if (!exp && window.RACM_HSD_ROOM_QR && typeof window.RACM_HSD_ROOM_QR.openRoomQrZoomModal === "function") {
-        const qrHeadBtn = make("button", `📱 QR ห้อง ${headRoomCode}`, "ppt-sm-qpill");
+        const qrHeadBtn = make(
+          "button",
+          headMeta.isFieldSiteMode ? `📱 QR ${headMeta.siteLabel}` : `📱 QR ห้อง ${headRoomCode}`,
+          "ppt-sm-qpill"
+        );
         qrHeadBtn.type = "button";
         qrHeadBtn.addEventListener("click", () => {
           window.RACM_HSD_ROOM_QR.openRoomQrZoomModal(cur.mod.code, headRoomId);
@@ -33943,24 +34218,34 @@
     menuRight.appendChild(mbPresentBtn);
 
     const curMenuRoomId = Number(state.hsdLockedRoomId) || (LIVE ? LIVE.getRoomId() : 1) || 1;
+    const curMenuMod =
+      (cur && cur.mod && cur.mod.code) ||
+      (state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule) ? state.hsdModule.toUpperCase() : state.hsdSlideDeckMod || "HS1");
+    const curMenuMeta = getHsBreakoutRoomMeta(curMenuMod, curMenuRoomId);
     if (ROLE === "faculty" && state.hsdFacultyMode !== "student" && LIVE) {
       const mbRoomOverviewBtn = make(
         "button",
-        `📊 ภาพรวมคำตอบห้อง ${curMenuRoomId}`,
+        curMenuMeta.isFieldSiteMode
+          ? `📊 ภาพรวมคำตอบ ${curMenuMeta.siteLabel}`
+          : `📊 ภาพรวมคำตอบห้อง ${curMenuRoomId}`,
         "ppt-gdrive-switch-btn"
       );
       mbRoomOverviewBtn.type = "button";
-      mbRoomOverviewBtn.title = `ดูภาพรวมกระดาษคำตอบของนักศึกษาทุกคนในห้อง ${curMenuRoomId} ครบทุกข้อในคาบ`;
-      mbRoomOverviewBtn.addEventListener("click", () => openFacultyRoomOverviewModal());
+      mbRoomOverviewBtn.title = `ดูภาพรวมกระดาษคำตอบของนักศึกษาทุกคนใน${curMenuMeta.isFieldSiteMode ? `กลุ่ม ${curMenuMeta.siteLabel}` : `ห้อง ${curMenuRoomId}`} ครบทุกข้อในคาบ`;
+      mbRoomOverviewBtn.addEventListener("click", () => openFacultyRoomOverviewModal(curMenuMod));
       menuRight.appendChild(mbRoomOverviewBtn);
     }
     const mbRoomPickerBtn = make(
       "button",
-      `🚪 เลือกห้อง R1–R6 (ห้อง ${curMenuRoomId})`,
+      curMenuMeta.isFieldSiteMode
+        ? `🚪 เลือกกลุ่ม 1–9 (${curMenuMeta.siteLabel})`
+        : `🚪 เลือกห้อง R1–R6 (ห้อง ${curMenuRoomId})`,
       "ppt-gdrive-switch-btn"
     );
     mbRoomPickerBtn.type = "button";
-    mbRoomPickerBtn.title = "เลือกสลับห้องย่อย Breakout Room 1–6";
+    mbRoomPickerBtn.title = curMenuMeta.isFieldSiteMode
+      ? "เลือกสลับกลุ่มพื้นที่ภาคสนาม 1–9"
+      : "เลือกสลับห้องย่อย Breakout Room 1–6";
     mbRoomPickerBtn.addEventListener("click", () => openHsdKahootLobbyModal());
     menuRight.appendChild(mbRoomPickerBtn);
 
@@ -36137,10 +36422,18 @@
 
         const leftWrap = make("div", null, "hsd-drr-left");
         leftWrap.append(
-          make("span", `📍 ${rMeta.pinCode} · ห้อง ${rMeta.roomCode}`, "hsd-drr-pin"),
           make(
             "span",
-            `Case Discussion: ${effModForGate}${rMeta.instructor && ROLE === "faculty" ? ` · อ.ประจำห้อง: ${rMeta.instructor}` : ""}${rMeta.htmlFile ? ` (${rMeta.htmlFile})` : ""}`,
+            rMeta.isFieldSiteMode
+              ? `📍 ${rMeta.pinCode} · กลุ่ม ${rMeta.siteLabel} (${rMeta.shortPhysicalRoom})`
+              : `📍 ${rMeta.pinCode} · ห้อง ${rMeta.roomCode}`,
+            "hsd-drr-pin"
+          ),
+          make(
+            "span",
+            rMeta.isFieldSiteMode
+              ? `Case Discussion: ${effModForGate} · ห้อง ${rMeta.physicalRoom}${rMeta.instructor && ROLE === "faculty" ? ` · อ.ผู้สอน: ${rMeta.instructor}` : ""}`
+              : `Case Discussion: ${effModForGate}${rMeta.instructor && ROLE === "faculty" ? ` · อ.ประจำห้อง: ${rMeta.instructor}` : ""}${rMeta.htmlFile ? ` (${rMeta.htmlFile})` : ""}`,
             "hsd-drr-title"
           )
         );
@@ -36149,12 +36442,18 @@
         const roomSel = document.createElement("select");
         roomSel.className = "hsd-drr-room-select";
         roomSel.style.cursor = "pointer";
-        roomSel.setAttribute("aria-label", "สลับไฟล์ห้อง Discussion 1–6");
-        for (let r = 1; r <= 6; r += 1) {
+        const maxRibbonRooms = getHsModuleMaxRooms(effModForGate);
+        roomSel.setAttribute(
+          "aria-label",
+          rMeta.isFieldSiteMode ? "สลับกลุ่มพื้นที่ภาคสนาม 1–9" : "สลับไฟล์ห้อง Discussion 1–6"
+        );
+        for (let r = 1; r <= maxRibbonRooms; r += 1) {
           const rm = window.RACM_HSD_ROOM_QR.getRoomMeta(effModForGate, r);
           const opt = document.createElement("option");
           opt.value = String(r);
-          opt.textContent = `ห้องย่อยที่ ${r} · ${rm.roomCode}${rm.htmlFile ? ` (${rm.htmlFile})` : ""}`;
+          opt.textContent = rm.isFieldSiteMode
+            ? `กลุ่มพื้นที่ ${rm.siteLabel} · ห้อง ${rm.shortPhysicalRoom} (${rm.expectedCount} คน)`
+            : `ห้องย่อยที่ ${r} · ${rm.roomCode}${rm.htmlFile ? ` (${rm.htmlFile})` : ""}`;
           if (r === effRoomForGate) opt.selected = true;
           roomSel.appendChild(opt);
         }
@@ -36165,8 +36464,15 @@
             window.location.href = nextMeta.htmlFile;
           } else {
             state.hsdLockedRoomId = nextR;
-            if (LIVE) LIVE.setRoom(nextR, false);
+            if (LIVE) {
+              if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(effModForGate);
+              LIVE.setRoom(nextR, false);
+            }
+            if (!state.isPptSlideSharePopup && window.history && window.history.replaceState) {
+              window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#hs-discussion-${effModForGate}-R${nextR}`);
+            }
             renderHsLiveClassroomBar();
+            renderHsDiscussionContextBar();
             renderHsDiscussionView();
           }
         });
@@ -42083,8 +42389,7 @@
       else extraRecs.push(rec);
     });
 
-    const roomStudents = ((ROSTER && ROSTER.students) || [])
-      .filter((s) => Number(s.disc) === Number(roomNum))
+    const roomStudents = getRoomAssignedRoster(roomNum, qMod)
       .slice()
       .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
@@ -42141,7 +42446,11 @@
         tdName.textContent = "ซ่อนชื่อ (โหมดนิรนาม)";
       } else {
         const nick = stu.nickname ? ` (${stu.nickname})` : "";
-        const crossRoom = Number(stu.disc) && Number(stu.disc) !== Number(roomNum) ? ` · [กลุ่มเดิมห้อง ${stu.disc}]` : "";
+        const assignedR = getStudentHsBreakoutRoom(stu, qMod);
+        const crossRoom =
+          assignedR && assignedR !== Number(roomNum)
+            ? ` · [กลุ่มเดิม ${isHsFieldSiteBreakoutMod(qMod) ? stu.area || assignedR : `ห้อง ${stu.disc}`}]`
+            : "";
         tdName.textContent = `${stu.fullName || stu.name || sid}${nick}${crossRoom}`;
       }
       trEl.appendChild(tdName);
@@ -42222,12 +42531,13 @@
     modal._backToCellFn = null;
 
     const isAnon = isLiveAnonymousWallActive();
-    const roomNum = LIVE.getRoomId();
-    const rmDef = LIVE.getRoomDef(roomNum);
     const activeMod =
       modCodeOpt && /^HS[1-6]$/i.test(modCodeOpt)
         ? String(modCodeOpt).toUpperCase()
         : state.hsdSlideDeckMod || (state.hsdModule !== "ALL" ? state.hsdModule : "HS1");
+    if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(activeMod);
+    const roomNum = LIVE.getRoomId();
+    const rmDef = LIVE.getRoomDef(roomNum, activeMod);
     const modCases = (HSD_DATA.cases || []).filter((c) => c.module === activeMod);
     const modQuestions = [];
     modCases.forEach((c) => {
@@ -42243,8 +42553,7 @@
 
     const pres = LIVE.getPresenceSummary(roomNum, activeMod);
     const onlineSet = new Set((pres.joinedStudents || []).map((p) => String(p.studentId || "")));
-    const roomRoster = ((ROSTER && ROSTER.students) || [])
-      .filter((s) => Number(s.disc) === Number(roomNum))
+    const roomRoster = getRoomAssignedRoster(roomNum, activeMod)
       .slice()
       .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
@@ -42252,7 +42561,9 @@
     top.append(
       make(
         "h4",
-        `📊 ภาพรวมกระดาษคำตอบสดประจำห้อง ${roomNum} (${rmDef.roomCode}) — คาบ ${activeMod}`,
+        rmDef && rmDef.siteLabel
+          ? `📊 ภาพรวมกระดาษคำตอบสดประจำกลุ่ม ${rmDef.siteLabel} (${rmDef.physicalRoom || "2C2-03"}) — คาบ ${activeMod}`
+          : `📊 ภาพรวมกระดาษคำตอบสดประจำห้อง ${roomNum} (${rmDef.roomCode}) — คาบ ${activeMod}`,
         "hsd-tk-title"
       ),
       (() => {
@@ -42263,15 +42574,23 @@
         topCloseBtn.addEventListener("click", () => {
           modal.hidden = true;
         });
-        [1, 2, 3, 4, 5, 6].forEach((rId) => {
-          const rb = make("button", `R${rId}`, `btn sm${rId === roomNum ? " primary" : ""}`);
+        getHsModuleRoomIds(activeMod).forEach((rId) => {
+          const rMetaBtn = getHsBreakoutRoomMeta(activeMod, rId);
+          const rb = make("button", null, `btn sm${rId === roomNum ? " primary" : ""}`);
           rb.type = "button";
           rb.style.padding = "3px 8px";
-          rb.title = `สลับดูภาพรวมห้องย่อยที่ ${rId}`;
+          if (rMetaBtn.isFieldSiteMode) {
+            rb.innerHTML = `<span class="hsd-srp-site-dot" style="background:${escapeHtml(rMetaBtn.siteColor)};margin-right:4px"></span><span>${escapeHtml(rMetaBtn.siteLabel)}</span>`;
+            rb.title = `สลับดูภาพรวมกลุ่มพื้นที่ ${rMetaBtn.siteLabel}`;
+          } else {
+            rb.textContent = `R${rId}`;
+            rb.title = `สลับดูภาพรวมห้องย่อยที่ ${rId}`;
+          }
           rb.addEventListener("click", () => {
             LIVE.setRoom(rId, false);
-            state.hsdLockedRoomId = rId;
+            if (state.hsdLockedRoomId) state.hsdLockedRoomId = rId;
             renderHsLiveClassroomBar();
+            renderHsDiscussionContextBar();
             renderHsDiscussionView();
             openFacultyRoomOverviewModal(activeMod);
           });
@@ -42410,19 +42729,19 @@
     });
 
     const list = LIVE.getQuestionResponses(qObj.id);
-    const roomNum = LIVE.getRoomId();
-    const rmDef = LIVE.getRoomDef(roomNum);
     const qMod = resolveModuleForLiveQuestion(qObj);
+    const roomNum = LIVE.getRoomId();
+    const rmDef = LIVE.getRoomDef(roomNum, qMod);
     const pres = LIVE.getPresenceSummary(roomNum, qMod);
-    const expectedTotal =
-      ((ROSTER && ROSTER.students) || []).filter((s) => Number(s.disc) === Number(roomNum)).length || 28;
+    const expectedTotal = getRoomAssignedRoster(roomNum, qMod).length || (isHsFieldSiteBreakoutMod(qMod) ? 19 : 28);
     const subStudents = list.filter((r) => r.status === "submitted").length;
     const typStudents = list.length - subStudents;
+    const rmDisplay = rmDef && rmDef.siteLabel ? `กลุ่ม ${rmDef.siteLabel}` : `ห้อง ${roomNum} (${rmDef.roomCode})`;
 
     if (countBadge) {
       countBadge.textContent = list.length
-        ? `ห้อง ${roomNum} (${rmDef.roomCode}): ตอบแล้ว ${list.length}/${expectedTotal} คน (✓ ${subStudents} · ✍ ${typStudents} · 🟢 ออนไลน์ ${pres.students})`
-        : `ห้อง ${roomNum} (${rmDef.roomCode}): ออนไลน์ ${pres.students}/${expectedTotal} คน · รอคำตอบสด…`;
+        ? `${rmDisplay}: ตอบแล้ว ${list.length}/${expectedTotal} คน (✓ ${subStudents} · ✍ ${typStudents} · 🟢 ออนไลน์ ${pres.students})`
+        : `${rmDisplay}: ออนไลน์ ${pres.students}/${expectedTotal} คน · รอคำตอบสด…`;
     }
     syncLiveAnonBtnState(anonBtn);
 
@@ -47910,11 +48229,15 @@
     if (state.isPptSlideSharePopup) {
       document.body.classList.add("is-ppt-slideshare-window");
       const m = (params.get("module") || "").toUpperCase();
+      const cleanPopMod = /^HS[1-6]$/.test(m) ? m : "HS1";
       if (/^HS[1-6]$/.test(m)) state.hsdModule = m;
       const rPopup = Number(params.get("room"));
-      if (rPopup >= 1 && rPopup <= 6) {
+      if (rPopup >= 1 && rPopup <= getHsModuleMaxRooms(cleanPopMod)) {
         state.hsdLockedRoomId = rPopup;
-        if (LIVE) LIVE.setRoom(rPopup, false);
+        if (LIVE) {
+          if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(cleanPopMod);
+          LIVE.setRoom(rPopup, false);
+        }
       }
       state.hsdViewMode = "slide";
       state.hsdDriveFolderOpen = false;
@@ -47953,9 +48276,9 @@
 
     if (params.get("page") === "hs-discussion" || (params.get("room") && params.get("checkin") === "1")) {
       const m = (params.get("module") || "HS1").toUpperCase();
+      const cleanMod = /^HS[1-6]$/.test(m) ? m : "HS1";
       const rParam = Number(params.get("room"));
-      if (rParam >= 1 && rParam <= 6) {
-        const cleanMod = /^HS[1-6]$/.test(m) ? m : "HS1";
+      if (rParam >= 1 && rParam <= getHsModuleMaxRooms(cleanMod)) {
         state.activeHsModule = cleanMod;
         state.hsdModule = cleanMod;
         state.hsdSlideDeckMod = cleanMod;

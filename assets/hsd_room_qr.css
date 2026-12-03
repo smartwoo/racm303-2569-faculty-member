@@ -1676,6 +1676,124 @@ html[data-theme="dark"] .hsd-srp-mod-pill.is-active {
   color: #ffffff;
 }
 
+.hsd-srp-site-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.hsd-srp-site-strip[hidden] {
+  display: none !important;
+}
+
+html[data-theme="dark"] .hsd-srp-site-strip {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+.hsd-srp-site-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #dbe3ee;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-display, sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.hsd-srp-site-pill:hover:not(:disabled) {
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+}
+
+.hsd-srp-site-pill.is-active {
+  background: #0b192c;
+  border-color: #0b192c;
+  color: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.28);
+}
+
+.hsd-srp-site-pill.is-locked-other,
+.hsd-srp-site-pill:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .hsd-srp-site-pill {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .hsd-srp-site-pill.is-active {
+  background: #f8fafc;
+  border-color: #f8fafc;
+  color: #0f172a;
+}
+
+.hsd-srp-site-dot {
+  width: 8.5px;
+  height: 8.5px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.hsd-srp-site-cnt {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hsd-srp-site-pill.is-active .hsd-srp-site-cnt {
+  background: rgba(134, 239, 172, 0.2);
+  color: #86efac;
+}
+
+html[data-theme="dark"] .hsd-srp-site-pill.is-active .hsd-srp-site-cnt {
+  background: rgba(16, 185, 129, 0.18);
+  color: #047857;
+}
+
+.hsd-srp-site-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #dbe3ee;
+  color: #0f172a;
+  font-family: var(--font-display, sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+html[data-theme="dark"] .hsd-srp-site-badge {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
 .hsd-srp-pin-lock-bar {
   margin-bottom: 14px;
   padding: 13px 16px;
@@ -2710,6 +2828,7 @@ html[data-theme="dark"] .hsd-km-self-banner.is-offline .hsd-km-self-info {
 
   body.is-mobile-kbd-open .hsd-six-room-ppts-section:focus-within .hsd-srp-central-pdf-bar,
   body.is-mobile-kbd-open .hsd-six-room-ppts-section:focus-within .hsd-srp-mod-strip,
+  body.is-mobile-kbd-open .hsd-six-room-ppts-section:focus-within .hsd-srp-site-strip,
   body.is-mobile-kbd-open .hsd-six-room-ppts-section:focus-within .hsd-srp-sub {
     display: none !important;
   }
