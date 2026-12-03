@@ -1529,9 +1529,9 @@
         num: "10",
         tone: "epi-1",
         sec: "rage-review",
-        tag: t("📘 ไม่ออกสอบ · พื้นฐาน Survey", "📘 Non-Exam · Survey Prep"),
+        tag: t("🎬 Video Studio 5 ตอน · พื้นฐาน Survey", "🎬 5-Part Video Studio · Survey Prep"),
         title: t("ทบทวน RAGE 201 (Overview, Descriptive) & RAGE 301 (Medical Statistics, Statistical & Clinical Significance)", "RAGE 201 & RAGE 301 Foundation Review for Health Survey"),
-        date: t("ทบทวนพื้นฐานด้วยตนเองสำหรับออกแบบและวิเคราะห์ผล Health Survey", "Self-Paced Foundation for Community Health Survey")
+        date: t("วิดีโอทบทวน RAGE 301 ครบ 5 ตอน (66:40 นาที · อ. นพ.จักรกฤษณ์) & พื้นฐาน Health Survey", "5-Part RAGE 301 Video Studio (66:40 · Dr. Jakris) & Survey Prep")
       },
       {
         id: "SPSS",
@@ -2710,6 +2710,11 @@
         "rage-review",
         "rage201",
         "rage301",
+        "rage301-1",
+        "rage301-2",
+        "rage301-3",
+        "rage301-4",
+        "rage301-5",
         "spss",
         "zoom-spss",
         "form-4a"

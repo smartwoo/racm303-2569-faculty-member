@@ -494,7 +494,8 @@
       <div class="ep6-head-actions">
         ${studioUnavHtml}
         ${DATA.meta.pdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.pdfDownloadPath)}" download="${esc(pdfFilename)}">📥 ดาวน์โหลดสไลด์ ${esc(modCode)} (.PDF)</a>` : ""}
-        ${DATA.meta.masterPdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.masterPdfDownloadPath)}" download="${esc(masterPdfFilename)}">📚 รวมครบ 6 ตอน (.PDF)</a>` : ""}
+        ${DATA.meta.masterPdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.masterPdfDownloadPath)}" download="${esc(masterPdfFilename)}">${esc(DATA.meta.masterPdfLabel || "📚 รวมครบ 6 ตอน (.PDF)")}</a>` : ""}
+        ${DATA.meta.showExternalDriveBtn && DATA.meta.externalUrl ? `<a class="btn sm" href="${esc(DATA.meta.externalUrl)}" target="_blank" rel="noopener">🔗 ไฟล์ต้นฉบับ Drive ↗</a>` : ""}
         <span class="ep6-protected-pill" title="สตรีมวิดีโอตรงประจำคาบเรียนสำหรับนักศึกษา RACM 303">🔒 สตรีมประจำคาบ ${esc(modCode)}</span>
       </div>
     `;
@@ -806,7 +807,7 @@
       <div class="ep6-atlas-bar">
         <div class="ep6-atlas-tabs" role="tablist">
           <button type="button" class="ep6-atlas-tab ${studioState.atlasView === "flow" ? "is-active" : ""}" data-aview="flow">🧭 แผนผังตรรกะครบทั้ง ${TOTAL_SLIDES} สไลด์ (${esc(modCode)}: Captured Slide + Verbatim → Conceptualized)</button>
-          <button type="button" class="ep6-atlas-tab ${studioState.atlasView === "matrix" ? "is-active" : ""}" data-aview="matrix">⚡ ตารางสรุปสูตร &amp; ประเด็นออกสอบ (${(DATA.rapidReview || []).length} หัวข้อสำคัญ)</button>
+          <button type="button" class="ep6-atlas-tab ${studioState.atlasView === "matrix" ? "is-active" : ""}" data-aview="matrix">${DATA.meta.isNonExamFoundation ? `⚡ ตารางสรุปสูตรสถิติ &amp; การประยุกต์ทำ Health Survey (${(DATA.rapidReview || []).length} หัวข้อสำคัญ)` : `⚡ ตารางสรุปสูตร &amp; ประเด็นออกสอบ (${(DATA.rapidReview || []).length} หัวข้อสำคัญ)`}</button>
         </div>
         <div class="ep6-atlas-filters" id="ep6AtlasFiltersRow">
           <button type="button" class="ep6-sync-toggle-pill ${studioState.timelineSync ? "is-on" : ""}" data-timeline-sync-btn data-atlas-sync-trigger="1" aria-pressed="${studioState.timelineSync}" title="เมื่อติ๊กถูก (✓) ผังสไลด์ด้านล่างจะติ๊กผ่านและเลื่อนลงไปยัง Slide ถัดไปตามเวลา VDO อัตโนมัติ">
@@ -1686,7 +1687,7 @@
         body.innerHTML = `
           <div class="ep6-matrix-card">
             <div class="ep6-matrix-head">
-              <h4>ตารางสังเคราะห์กรอบแนวคิด ตัวชี้วัด และจุดเน้นออกสอบประจำคาบ ${esc(modCode)}${DATA.meta.examWeight ? ` (สอบ ${esc(DATA.meta.examWeight)})` : ""}</h4>
+              <h4>${DATA.meta.isNonExamFoundation ? `ตารางสังเคราะห์กรอบแนวคิด สูตรชีวสถิติ และการแปลผลสำหรับ Health Survey ประจำตอน ${esc(modCode)}` : `ตารางสังเคราะห์กรอบแนวคิด ตัวชี้วัด และจุดเน้นออกสอบประจำคาบ ${esc(modCode)}${DATA.meta.examWeight ? ` (สอบ ${esc(DATA.meta.examWeight)})` : ""}`}</h4>
               <p>สรุปเปรียบเทียบโครงสร้างแนวคิด ตัวชี้วัด และข้อควรระวังในการวิเคราะห์จากคำสอนของอาจารย์</p>
             </div>
             <div class="ep6-matrix-table-wrap">
@@ -1696,7 +1697,7 @@
                     <th>หัวข้อ / ตัวชี้วัด (Concept / Metric)</th>
                     <th>สูตร / โครงสร้างหลัก</th>
                     <th>หมวดหมู่</th>
-                    <th>แก่นแนวคิดและจุดเน้นออกสอบ</th>
+                    <th>${DATA.meta.isNonExamFoundation ? "แก่นแนวคิดและการประยุกต์ใช้ใน Health Survey / ฟอร์ม 4A" : "แก่นแนวคิดและจุดเน้นออกสอบ"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2534,6 +2535,18 @@
         if (activeInstance && activeInstance.container && activeInstance.container.isConnected) {
           renderEpStudio(activeInstance.container, { ...activeInstance.opts, moduleCode: code });
         }
+      }
+    },
+    setBundleEpisode: (bundleCode, epCode, autoPlay) => {
+      if (!bundleCode || !epCode) return;
+      studioState.perBundleEpisode[bundleCode] = epCode;
+      if (activeInstance && activeInstance.container && activeInstance.container.isConnected) {
+        renderEpStudio(activeInstance.container, {
+          ...activeInstance.opts,
+          episodeCode: epCode,
+          initialSeekSec: 0,
+          autoPlay: Boolean(autoPlay)
+        });
       }
     },
     getState: () => studioState,

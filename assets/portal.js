@@ -39997,10 +39997,18 @@
       {
         cat: "บทเรียน & คาบสอนหลัก",
         icon: "📘",
-        title: "ทบทวน RAGE 201 (Overview, Descriptive) & RAGE 301 (Medical Statistics, Statistical & Clinical Significance)",
-        sub: "ไม่ออกสอบทฤษฎี RACM 303 · ความรู้พื้นฐานสำหรับการออกแบบและแปลผล Health Survey ภาคสนาม",
+        title: "ทบทวน RAGE 201 (Overview, Descriptive) & RAGE 301 (Medical Statistics · Video Studio 5 ตอน)",
+        sub: "ไม่ออกสอบทฤษฎี RACM 303 · รวมวิดีโอบรรยายทบทวน RAGE 301 ครบ 5 ตอน (66:40 นาที · 47 สไลด์) สำหรับทำ Health Survey & ฟอร์ม 4A",
         hay: "rage 201 rage 301 rage201 rage301 descriptive medical statistics statistical significance clinical significance p-value 95% ci mcid health survey ทบทวน",
         run: () => openEpidemiology("rage-review")
+      },
+      {
+        cat: "บทเรียน & คาบสอนหลัก",
+        icon: "🎬",
+        title: "ทบทวน RAGE 301: Medical Statistics (Interactive Video Studio ครบทั้ง 5 ตอน · 47 สไลด์)",
+        sub: "บรรยายโดย อ. นพ.จักรกฤษณ์ เอื้อสุนทรวัฒนา: (1) Statistics/Parameters/Variables (2) Descriptive (3) Inferential/95% CI/Hypothesis (4) Errors/Power/Sample Size (5) Statistical Tests",
+        hay: "rage 301 rage301 medical statistics parameter variable nominal ordinal interval ratio central tendency variability mean median sd iqr inferential estimation confidence interval hypothesis testing p-value type i error type ii error power sample size t-test anova f-test chi-square correlation regression จักรกฤษณ์ ทบทวนชีวสถิติ",
+        run: () => openEpidemiology("rage301")
       },
       {
         cat: "บทเรียน & คาบสอนหลัก",
@@ -48017,6 +48025,11 @@
       "rage-review",
       "rage201",
       "rage301",
+      "rage301-1",
+      "rage301-2",
+      "rage301-3",
+      "rage301-4",
+      "rage301-5",
       "spss",
       "form-4a"
     ];
@@ -48070,7 +48083,8 @@
 
     const curSec = normalizeEpSection(state.epSection || "all");
     const isEpLectureCode = ["ep1", "ep2", "ep3", "ep4", "ep5", "ep6", "ep7", "ep8", "ep9"].includes(curSec);
-    const isRageReviewTab = ["rage-review", "rage201", "rage301"].includes(curSec);
+    const isRage301Episode = ["rage301-1", "rage301-2", "rage301-3", "rage301-4", "rage301-5"].includes(curSec);
+    const isRageReviewTab = ["rage-review", "rage201", "rage301"].includes(curSec) || isRage301Episode;
     const isSpssTab = curSec === "spss";
     const isForm4aTab = curSec === "form-4a";
     const isBeyondAll = curSec === "beyond-all";
@@ -48165,7 +48179,7 @@
         )}</p>` +
         `</div>` +
         `<div class="sf-why-pillars">` +
-        `<div class="sf-why-pillar"><span class="sf-pillar-ico">📘</span><div><strong>1. ทบทวน RAGE 201 &amp; RAGE 301</strong><span>ปูพื้นฐานการกำหนดประชากรเป้าหมาย ชนิดตัวแปร สถิติเชิงพรรณนา 95% CI และการแยกแยะ Statistical vs. Clinical Significance</span></div></div>` +
+        `<div class="sf-why-pillar"><span class="sf-pillar-ico">📘</span><div><strong>1. ทบทวน RAGE 201 &amp; RAGE 301 (มี VDO 5 ตอน)</strong><span>ปูพื้นฐานการกำหนดประชากรเป้าหมาย ชนิดตัวแปร สถิติเชิงพรรณนา 95% CI, Power/Sample Size และการเลือกสถิติทดสอบ</span></div></div>` +
         `<div class="sf-why-pillar"><span class="sf-pillar-ico">💻</span><div><strong>2. ปฏิบัติการ SPSS Workshop (อ. 8 ธ.ค. บ่าย)</strong><span>ติดตั้ง IBM SPSS v31 ม.มหิดล สร้าง Codebook, ทำ Data Cleaning/Recode และรันสถิติวิเคราะห์ผลสำรวจสุขภาพชุมชนจริง</span></div></div>` +
         `<div class="sf-why-pillar"><span class="sf-pillar-ico">🏥</span><div><strong>3. นำเสนอ Final Presentation (ฟอร์ม 4A · พ. 30 ธ.ค.)</strong><span>สังเคราะห์และนำเสนอรายงานการสำรวจสุขภาพชุมชนของทั้ง 9 โรงพยาบาลภาคสนาม ตามแนวทางคู่มือบทที่ 17 และเกณฑ์ฟอร์ม 4A</span></div></div>` +
         `</div>`;
@@ -48187,23 +48201,25 @@
       wrap.appendChild(ep6StudioHost);
     }
 
-    // 3B. Non-Exam Track: Foundation Review Section — RAGE 201 & RAGE 301
+    // 3B. Non-Exam Track: Foundation Review Section — RAGE 201 & RAGE 301 (with 5-Episode Interactive VDO Studio)
+    let rage301StudioHost = null;
     if (isBeyondTrack && (isBeyondAll || isRageReviewTab)) {
-      const rageScope = curSec === "rage201" ? "rage201" : curSec === "rage301" ? "rage301" : "both";
+      const rageScope = curSec === "rage201" ? "rage201" : curSec === "rage301" || isRage301Episode ? "rage301" : "both";
       const revSection = make("section", null, "ep-section-block");
       revSection.innerHTML = `
         <div class="ep-review-banner">
           <div>
             <span class="ep-review-banner-badge">📘 ${escapeHtml(tr("ไม่ออกสอบทฤษฎี RACM 303 · ความรู้พื้นฐานสำหรับการทำ Health Survey", "Not Tested in RACM 303 Exam · Essential Foundation for Health Survey"))}</span>
             <h3 class="ep-sec-title">${escapeHtml(tr("ทบทวนความรู้พื้นฐาน RAGE 201 & RAGE 301 ก่อนลงมือสำรวจสุขภาพชุมชน (Health Survey)", "RAGE 201 & RAGE 301 Foundation Review for Community Health Survey"))}</h3>
-            <p class="ep-sec-sub">${escapeHtml(tr("สรุปกรอบแนวคิดการวิจัยทางระบาดวิทยา สถิติเชิงพรรณนา ชีวสถิติทางการแพทย์ และการแปลผลนัยสำคัญทางสถิติควบคู่กับนัยสำคัญทางคลินิก เพื่อใช้ออกแบบและวิเคราะห์ผล Health Survey ภาคสนามอย่างแม่นยำ", "Core review of descriptive epidemiology/statistics (RAGE 201) and medical statistics, statistical vs. clinical significance (RAGE 301) for fieldwork Health Surveys.") )}</p>
+            <p class="ep-sec-sub">${escapeHtml(tr("สรุปกรอบแนวคิดการวิจัยทางระบาดวิทยา สถิติเชิงพรรณนา ชีวสถิติทางการแพทย์ และการแปลผลนัยสำคัญทางสถิติควบคู่กับนัยสำคัญทางคลินิก พร้อมชุดวิดีโอบรรยายทบทวน RAGE 301 แบบ Interactive VDO Lecture Studio ครบทั้ง 5 ตอน (66:40 นาที · 47 สไลด์)", "Core review of descriptive epidemiology/statistics (RAGE 201) and medical statistics (RAGE 301) with full 5-Episode Interactive VDO Lecture Studio (66:40 · 47 slides) for fieldwork Health Surveys.") )}</p>
           </div>
           <div class="ep-review-subtabs" role="group" aria-label="เลือกวิชาทบทวนพื้นฐาน">
             <button type="button" class="ep-review-subpill ${rageScope === "both" ? "is-active" : ""}" data-rage-sub="rage-review">${escapeHtml(tr("ทั้งหมด (RAGE 201 + 301)", "Both (RAGE 201 + 301)"))}</button>
             <button type="button" class="ep-review-subpill ${rageScope === "rage201" ? "is-active" : ""}" data-rage-sub="rage201">📘 RAGE 201</button>
-            <button type="button" class="ep-review-subpill ${rageScope === "rage301" ? "is-active" : ""}" data-rage-sub="rage301">📗 RAGE 301</button>
+            <button type="button" class="ep-review-subpill ${rageScope === "rage301" ? "is-active" : ""}" data-rage-sub="rage301">📗 RAGE 301 · 🎬 5 คลิป</button>
           </div>
         </div>
+        <div id="epRage301StudioTopSlot"></div>
         <div class="ep-review-grid ${rageScope !== "both" ? "is-single" : ""}">
           ${
             rageScope === "both" || rageScope === "rage201"
@@ -48249,11 +48265,24 @@
             <article class="ep-review-course-card">
               <div class="ep-review-course-head">
                 <span class="ep-review-code-chip is-rage301">📗 RAGE 301 · Biostatistics Review</span>
-                <span class="ep-review-nonexam-pill">${escapeHtml(tr("ไม่ออกสอบ RACM 303 · พื้นฐานแปลผลสถิติ & Survey", "Non-Exam · Statistical Interpretation Foundation"))}</span>
+                <span class="ep-review-nonexam-pill">${escapeHtml(tr("🎬 พร้อมรับชม VDO Studio 5 ตอน (66:40 นาที · 47 สไลด์)", "🎬 5-Episode VDO Studio Ready (66:40 · 47 Slides)"))}</span>
               </div>
               <div>
                 <h4 class="ep-review-course-title">${escapeHtml(tr("ทบทวนเนื้อหา RAGE 301: Medical statistic, statistical and clinical significance", "RAGE 301 Review: Medical Statistics, Statistical & Clinical Significance"))}</h4>
-                <p class="ep-review-course-sub">${escapeHtml(tr("หลักชีวสถิติเพื่อการอนุมานจากกลุ่มตัวอย่างสู่ประชากรชุมชน และการแยกแยะ ‘นัยสำคัญทางสถิติ’ ออกจาก ‘นัยสำคัญทางคลินิกและสาธารณสุข’", "Biostatistical inference from survey samples to populations, distinguishing statistical significance from clinical and public health significance."))}</p>
+                <p class="ep-review-course-sub">${escapeHtml(tr("หลักชีวสถิติเพื่อการอนุมานจากกลุ่มตัวอย่างสู่ประชากรชุมชน และการแยกแยะ ‘นัยสำคัญทางสถิติ’ ออกจาก ‘นัยสำคัญทางคลินิกและสาธารณสุข’ — บรรยายโดย อ. นพ.จักรกฤษณ์ เอื้อสุนทรวัฒนา", "Biostatistical inference from survey samples to populations, distinguishing statistical significance from clinical and public health significance — by Dr. Jakris Eu-ahsunthornwattana."))}</p>
+              </div>
+              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(16,185,129,0.28);background:rgba(16,185,129,0.07);display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:13.4px;color:var(--ink,#0f172a);">🎬 ${escapeHtml(tr("คลิกเลือกเปิดรับชมวิดีโอทบทวน RAGE 301 ครบทั้ง 5 ตอน (Interactive VDO Studio):", "Launch Any of the 5 RAGE 301 Review Episodes (Interactive VDO Studio):"))}</strong>
+                  <a class="btn sm" href="downloads/RAGE301_Biostatistics_Complete_Slides.pdf" download="RAGE301_Biostatistics_Complete_Slides.pdf" style="font-size:12px;padding:4px 10px;">📚 ${escapeHtml(tr("ดาวน์โหลดสไลด์รวม 5 ตอน (.PDF)", "All 5 Parts Slides (.PDF)"))}</a>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <button type="button" class="btn sm teal" data-rage301-ep="R301-1">▶ ตอนที่ 1: Statistics, Parameters &amp; Variables (16:16)</button>
+                  <button type="button" class="btn sm teal" data-rage301-ep="R301-2">▶ ตอนที่ 2: Descriptive Statistics (14:28)</button>
+                  <button type="button" class="btn sm teal" data-rage301-ep="R301-3">▶ ตอนที่ 3: Inferential, 95% CI &amp; Hypothesis (15:10)</button>
+                  <button type="button" class="btn sm teal" data-rage301-ep="R301-4">▶ ตอนที่ 4: Errors, Power &amp; Sample Size (09:17)</button>
+                  <button type="button" class="btn sm teal" data-rage301-ep="R301-5">▶ ตอนที่ 5: Some Statistical Tests (11:29)</button>
+                </div>
               </div>
               <div class="ep-review-topic-list">
                 <div class="ep-review-topic-item">
@@ -48283,9 +48312,39 @@
               : ""
           }
         </div>
+        <div id="epRage301StudioBottomSlot"></div>
       `;
+      if (rageScope === "both" || rageScope === "rage301") {
+        const slotEl = revSection.querySelector(
+          rageScope === "rage301" ? "#epRage301StudioTopSlot" : "#epRage301StudioBottomSlot"
+        );
+        if (slotEl) {
+          rage301StudioHost = make("div", null, "ep6-studio-mount-slot");
+          rage301StudioHost.id = "rage301StudioMount";
+          rage301StudioHost.style.marginTop = rageScope === "rage301" ? "4px" : "18px";
+          rage301StudioHost.style.marginBottom = rageScope === "rage301" ? "18px" : "4px";
+          slotEl.appendChild(rage301StudioHost);
+        }
+      }
       revSection.querySelectorAll("[data-rage-sub]").forEach((b) => {
         b.addEventListener("click", () => setEpidemiologySection(b.getAttribute("data-rage-sub") || "rage-review"));
+      });
+      revSection.querySelectorAll("[data-rage301-ep]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const epCode = b.getAttribute("data-rage301-ep") || "R301-1";
+          if (
+            rage301StudioHost &&
+            rage301StudioHost.isConnected &&
+            window.RACM303_EP_STUDIO &&
+            typeof window.RACM303_EP_STUDIO.setBundleEpisode === "function"
+          ) {
+            window.RACM303_EP_STUDIO.setBundleEpisode("RAGE301", epCode, true);
+            rage301StudioHost.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            const epNum = epCode.split("-")[1] || "1";
+            setEpidemiologySection(`rage301-${epNum}`);
+          }
+        });
       });
       revSection.querySelectorAll("[data-ep-jump]").forEach((b) => {
         b.addEventListener("click", () => setEpidemiologySection(b.getAttribute("data-ep-jump") || "racm303-epi"));
@@ -48648,6 +48707,19 @@
               switcherLabel: "🎯 เลือกคาบบรรยาย RACM 303 EPI ที่ออกสอบ (EP1–EP9 · ครบทั้ง 9 คาบ)"
             }
       );
+    }
+    if (
+      rage301StudioHost &&
+      window.RACM303_RAGE301_VDO_STUDIO &&
+      window.RACM303_EP_STUDIO &&
+      typeof window.RACM303_EP_STUDIO.render === "function"
+    ) {
+      const wantedRageEp = isRage301Episode ? `R301-${curSec.split("-")[1]}` : undefined;
+      window.RACM303_EP_STUDIO.render(rage301StudioHost, {
+        standaloneData: window.RACM303_RAGE301_VDO_STUDIO,
+        moduleCode: "RAGE301",
+        episodeCode: wantedRageEp
+      });
     }
   }
 
