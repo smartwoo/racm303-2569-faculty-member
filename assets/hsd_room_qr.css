@@ -3536,7 +3536,6 @@ html[data-theme="dark"] .hsd-live-cell-gchip {
 }
 
 /* ==========================================================================
-<<<<<<< HEAD
    4. HS6 Full-Bleed Native Framework Visuals (Animated Arrows + Auto-Fit Text)
    ========================================================================== */
 @keyframes hs6ArrowDashFlow {
@@ -4458,8 +4457,10 @@ html[data-theme="dark"] .hs6-fw-foot-strip {
   .hs6-fw-float-bar {
     display: none !important;
   }
-=======
-   HS6 Unified Shared QR + Blank Live Lobby + 9 Color-Coded Group Counters
+}
+
+/* ==========================================================================
+   5. HS6 Unified Shared QR + Blank Live Lobby + 9 Color-Coded Group Counters
    ========================================================================== */
 
 .ppt-ok-hs6-all-pill-row {
@@ -4964,6 +4965,5 @@ html[data-theme="dark"] .hsd-km-stu-chip.is-hs6-group-colored {
 html[data-theme="dark"] .hsd-drr-pin.is-hs6-colored {
   background: color-mix(in srgb, var(--grp-color, #60a5fa) 24%, #0f172a);
   color: #f8fafc;
->>>>>>> c30b5d8 (feat(hs6): unify single QR code across all 9 fieldwork groups with Blank Live Lobby & colored group check-in counters)
 }
 
