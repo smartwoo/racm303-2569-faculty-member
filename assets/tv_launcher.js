@@ -2906,10 +2906,12 @@
     if (groupKey === "survey-design") {
       const curHsdSec = st.surveyDesignSection || "all";
       const hsdPills = [
-        { id: "all", label: t("📚 รวมครบทุกขั้นตอน", "📚 End-to-End Blueprint") },
-        { id: "decision-tree", label: t("🧭 1. Decision Tree & คำนวณ Sample Size", "🧭 1. Decision Tree & Sample Size") },
-        { id: "sampling", label: t("🎯 2. Sampling 5+1 วิธี (FPC / DEFF)", "🎯 2. Sampling 5+1 Methods") },
-        { id: "blueprint", label: t("📋 3. ตัวแปร · Dummy Tables & ฟอร์ม 4A", "📋 3. Dummy Tables & Form 4A") }
+        { id: "all", label: t("📚 รวมครบ 5 ขั้นตอน", "📚 5-Stage Pathway") },
+        { id: "problem-question", label: t("💡 1–2. ปัญหา & คำถามวิจัย", "💡 1–2. Problem & PICO") },
+        { id: "decision-tree", label: t("🧭 3–4A. Decision Tree & Sample Size (15 กิ่ง)", "🧭 3–4A. Decision Tree & Sample Size") },
+        { id: "sampling", label: t("🎯 4B. การสุ่ม 8 วิธี & การวัด", "🎯 4B. 8 Sampling Methods & Bias") },
+        { id: "analysis", label: t("📊 5. ผังเลือกสถิติ (Stata/SPSS) & ตัวกวน", "📊 5. Statistical Tree & Confounding") },
+        { id: "blueprint", label: t("📋 กับดัก 18 ข้อ · แบบฝึกหัด & ฟอร์ม 4A", "📋 18 Pitfalls, Exercises & Form 4A") }
       ];
       bar.hidden = false;
       bar.classList.add("has-centered-pills");
@@ -3896,17 +3898,17 @@
       "survey-design": {
         id: "survey-design",
         code: "03B_การออกแบบ_Study_Design_for_Health_Survey",
-        title: "Decision Tree เลือก Study Design 10 เส้นทาง · เครื่องคำนวณ Sample Size สด · การสุ่มตัวอย่าง 5 วิธี · Dummy Tables & SPSS สู่ฟอร์ม 4A",
-        meta: "Decision Tree · Sample Size · Sampling 5 วิธี · ฟอร์ม 4A",
-        tags: ["🧭 Decision Tree 10 เส้นทาง", "🧮 คำนวณ Sample Size สด", "🎯 Sampling 5 วิธี & DEFF", "📋 Dummy Tables & ฟอร์ม 4A"],
+        title: "เส้นทางการวิจัย 5 ขั้น · Decision Tree 15 เส้นทาง (สูตร 1–13 + Pilot + คุณภาพ) · การสุ่ม 8 วิธี · แผนผังสถิติ Stata/SPSS & ตัวกวน · กับดัก 18 ข้อ & ฟอร์ม 4A",
+        meta: "5 ขั้นตอน · 15 กิ่งสูตร · สุ่ม 8 วิธี · สถิติ Stata/SPSS",
+        tags: ["🧭 เส้นทางวิจัย 5 ขั้น", "🧮 Decision Tree 15 กิ่ง", "🎯 การสุ่ม 8 วิธี & DE", "📊 ผังสถิติ Stata/SPSS", "📋 กับดัก 18 ข้อ & ฟอร์ม 4A"],
         files: [
           {
             id: "hsd:all",
             folderPath: ["survey-design"],
-            name: "00_RACM303_Study_Design_for_Health_Survey_(End-to-End_Blueprint).app",
-            title: "ภาพรวมครบทุกขั้นตอนการออกแบบ Study Design for Health Survey สำหรับ 9 โรงพยาบาลภาคสนาม",
-            sub: "ตั้งคำถามวิจัย → Decision Tree → คำนวณ Sample Size → Sampling 5 วิธี → ตัวแปร Dummy Tables & แผน SPSS สู่ฟอร์ม 4A",
-            meta: "6 ขั้นตอนครบวงจร",
+            name: "00_RACM303_Five_Stage_Research_Pathway_&_Survey_Design_Studio.app",
+            title: "ภาพรวมเส้นทางการวิจัย 5 ขั้น และการตรวจความสอดคล้องย้อนกลับ (Alignment Check)",
+            sub: "ระบุปัญหา (เกณฑ์ 7 ข้อ) → คำถาม PICO/FINER/DAG → Decision Tree 15 กิ่ง → สุ่ม 8 วิธี & การวัด → ผังสถิติ Stata/SPSS & ตัวกวน",
+            meta: "ครบทั้ง 5 ขั้นตอน + 3 แผนผัง",
             badge: "🧭 เปิด Studio เต็มรูปแบบ",
             icoCls: "is-quiz",
             icoTxt: "🧭",
@@ -3916,12 +3918,27 @@
             })
           },
           {
+            id: "hsd:prob",
+            folderPath: ["survey-design"],
+            name: "01_Stage_1-2_Problem_Identification_(7_Criteria)_&_PICO_FINER_DAG.app",
+            title: "ขั้นที่ 1–2: ระบุปัญหาวิจัย (เกณฑ์ประเมิน 7 ข้อ) · ตั้งคำถาม PICO/PECO · FINER · สมมติฐาน H₀ & แผนภาพเหตุผล (DAG)",
+            sub: "แยกหัวข้อออกจากปัญหา · กรวยช่องว่างความรู้ 3 ช่วง · เครื่องมือให้คะแนนหัวข้อวิจัย 1–3 คะแนน",
+            meta: "ขั้นที่ 1–2",
+            badge: "💡 เปิดขั้นที่ 1–2",
+            icoCls: "is-gdoc",
+            icoTxt: "💡",
+            onOpen: openFileAction(() => {
+              if (api && api.openSurveyDesign) api.openSurveyDesign("problem-question");
+              else navigateTvTab("survey-design");
+            })
+          },
+          {
             id: "hsd:tree",
             folderPath: ["survey-design"],
-            name: "01_Synthesis_Decision_Tree_&_Live_Sample_Size_Calculator_(10_Pathways).app",
-            title: "Interactive Decision Tree 10 เส้นทาง: เลือก Study Design ➔ สูตรคำนวณ Sample Size ที่ถูกต้อง + เครื่องคำนวณสด",
-            sub: "คำนวณ n₀ + ปรับ FPC (N) + คูณ DEFF + เผื่อ Non-response พร้อมคัดลอกย่อหน้าวิธีคำนวณลงสไลด์ฟอร์ม 4A",
-            meta: "10 เส้นทาง · 5 Gates",
+            name: "02_Stage_3-4A_Decision_Tree_&_Live_Sample_Size_Calculator_(15_Pathways).app",
+            title: "ขั้นที่ 3–4A: 6 คำถามเลือก Study Design · ตัวชี้วัด PR/RR/IRR/HR/OR · เครื่องคำนวณสดครบ 15 กิ่ง (สูตร 1–13 + Pilot + เชิงคุณภาพ)",
+            sub: "ครอบคลุม RCT ไม่ด้อยกว่า, Cluster RCT, Time-to-Event, Diagnostic (Buderer), Prediction (Riley), Pilot กฎ 12 คน และ Saturation",
+            meta: "15 เส้นทาง · 6 คำถาม",
             badge: "🧮 เปิดเครื่องคำนวณ n",
             icoCls: "is-pptx",
             icoTxt: "🧮",
@@ -3933,11 +3950,11 @@
           {
             id: "hsd:sampling",
             folderPath: ["survey-design"],
-            name: "02_Population_Hierarchy_&_Probability_Sampling_5_Methods_(FPC_&_DEFF).app",
-            title: "การนิยามประชากร 4 ระดับ (Target / Study / Inclusion-Exclusion) และการสุ่มตัวอย่าง 5+1 วิธี",
-            sub: "เปรียบเทียบ SRS, Systematic, Stratified, Cluster, Multi-stage และ Non-probability พร้อมค่า DEFF แนะนำ",
-            meta: "5+1 วิธีสุ่มตัวอย่าง",
-            badge: "🎯 เปิดผังการสุ่ม",
+            name: "03_Stage_4B_8_Sampling_Techniques_&_Measurement_COSMIN_Bias.app",
+            title: "ขั้นที่ 4B: เกณฑ์คัดเข้า–คัดออก · วิธีสุ่มตัวอย่างครบ 8 วิธี (รวม Snowball/RDS & กฎ PSU) · คุณภาพเครื่องมือ (COSMIN/ICC) & อคติ 3 ชนิด",
+            sub: "เปรียบเทียบ Probability 5 วิธี & Non-probability 3 วิธี พร้อมความต่าง Random sampling vs Randomisation",
+            meta: "สุ่ม 8 วิธี · การวัด & อคติ",
+            badge: "🎯 เปิดผังการสุ่ม & การวัด",
             icoCls: "is-gdoc",
             icoTxt: "🎯",
             onOpen: openFileAction(() => {
@@ -3946,13 +3963,28 @@
             })
           },
           {
+            id: "hsd:analysis",
+            folderPath: ["survey-design"],
+            name: "04_Stage_5_Statistical_Decision_Tree_(Stata_&_SPSS)_Confounding_&_EQUATOR.app",
+            title: "ขั้นที่ 5: แผนผังเลือกสถิติ (Stata & SPSS) · 7 กรณีศึกษาชุดข้อมูลจริง · ตัวแปรกวน OC–MI · ถดถอย & แนวทางรายงานสากล (EQUATOR)",
+            sub: "ตรวจการกระจาย · p-value vs 95% CI · Modified Poisson สำหรับ PR · GEE/Mixed · CONSORT 2025 / STROBE / STARD / TRIPOD+AI / COREQ",
+            meta: "Stata & SPSS · 7 ชุดข้อมูล",
+            badge: "📊 เปิดผังเลือกสถิติ",
+            icoCls: "is-pptx",
+            icoTxt: "📊",
+            onOpen: openFileAction(() => {
+              if (api && api.openSurveyDesign) api.openSurveyDesign("analysis");
+              else navigateTvTab("survey-design");
+            })
+          },
+          {
             id: "hsd:blueprint",
             folderPath: ["survey-design"],
-            name: "03_Operational_Definitions_Dummy_Tables_&_SPSS_to_Form_4A_Checklist.app",
-            title: "นิยามปฏิบัติการ · ความตรง/ความเที่ยง (IOC & Cronbach's α) · แม่แบบ Dummy Tables 3 ตาราง & ผัง SPSS สู่ฟอร์ม 4A",
-            sub: "จับคู่ตัวแปรกับเมนูคำสั่ง SPSS และเช็กลิสต์ตรวจสอบความพร้อม 8 ข้อก่อนลงชุมชน",
-            meta: "Dummy Tables · SPSS · ฟอร์ม 4A",
-            badge: "📋 เปิดแม่แบบ & เช็กลิสต์",
+            name: "05_Common_Pitfalls_(18)_Interactive_Exercises_Templates_&_Form_4A.app",
+            title: "แม่แบบ Dummy Tables · ข้อผิดพลาดที่พบบ่อย 18 ข้อ · แบบฝึกหัดครบ 5 ขั้น · ประโยคต้นแบบโครงร่าง & เช็กลิสต์ฟอร์ม 4A",
+            sub: "ฝึกเดินครบ 5 ขั้นพร้อมเฉลยรายข้อ คัดลอกย่อหน้าต้นแบบขนาดตัวอย่าง/การวิเคราะห์ และคลังเอกสารอ้างอิง DOI",
+            meta: "กับดัก 18 ข้อ · แบบฝึกหัด 1–2",
+            badge: "📋 เปิดแบบฝึกหัด & แม่แบบ",
             icoCls: "is-manual",
             icoTxt: "📋",
             onOpen: openFileAction(() => {
