@@ -491,12 +491,14 @@
   function renderSynthesisTree(container, opts) {
     if (!container) return;
     var onJumpEp = opts && typeof opts.onJumpEp === "function" ? opts.onJumpEp : null;
+    var initPathId = (opts && opts.initialPathId && PATHWAYS[opts.initialPathId]) ? opts.initialPathId : "desc_prop";
+    var initBase = PATHWAYS[initPathId] || PATHWAYS.desc_prop;
 
     var state = {
       viewTab: "wizard", // 'wizard' | 'map' | 'matrix'
-      activePreset: "survey_ht",
-      pathId: "desc_prop",
-      vals: Object.assign({}, PATHWAYS.desc_prop.defaults)
+      activePreset: opts && opts.initialPatch ? "" : "survey_ht",
+      pathId: initBase.id,
+      vals: Object.assign({}, initBase.defaults, (opts && opts.initialPatch) || {})
     };
 
     function selectPathway(nextPathId, customPatch, presetId) {
@@ -543,7 +545,7 @@
       return (
         '<div class="ep-dss-map-card">' +
           '<div class="ep-dss-map-head">' +
-            '<h4>🌳 ผังภาพรวม Decision Tree: จากคำถามวิจัย &amp; Study Design ➔ สูตรคำนวณ Sample Size ทั้ง 9 เส้นทาง</h4>' +
+            '<h4>🌳 ผังภาพรวม Decision Tree: จากคำถามวิจัย &amp; Study Design ➔ สูตรคำนวณ Sample Size ครบทั้ง 10 เส้นทาง</h4>' +
             '<span>คลิกเลือกกล่องเส้นทางใดก็ได้เพื่อเปิดเครื่องคำนวณและดูคำอธิบายเชิงลึกด้านล่าง</span>' +
           '</div>' +
           '<div class="ep-dss-branches-grid">' +
@@ -828,7 +830,7 @@
           '<div class="ep-dss-modebar">' +
             '<div class="ep-dss-tabs" role="tablist">' +
               '<button type="button" class="ep-dss-tab ' + (state.viewTab === "wizard" ? "is-active" : "") + '" data-dss-tab="wizard">🧭 Interactive Decision Tree + คำนวณ n สด</button>' +
-              '<button type="button" class="ep-dss-tab ' + (state.viewTab === "map" ? "is-active" : "") + '" data-dss-tab="map">🌳 ผังภาพรวมทั้ง 9 เส้นทาง (Full Tree)</button>' +
+              '<button type="button" class="ep-dss-tab ' + (state.viewTab === "map" ? "is-active" : "") + '" data-dss-tab="map">🌳 ผังภาพรวมครบทั้ง 10 เส้นทาง (Full Tree)</button>' +
               '<button type="button" class="ep-dss-tab ' + (state.viewTab === "matrix" ? "is-active" : "") + '" data-dss-tab="matrix">📋 ตารางเปรียบเทียบ &amp; กฎทองฟอร์ม 4A</button>' +
             '</div>' +
             '<div class="ep-dss-presets">' +
@@ -942,7 +944,7 @@
 
           (state.viewTab === "matrix"
             ? '<div class="ep-dss-map-card">' +
-                '<div class="ep-dss-map-head"><h4>📋 ตารางสังเคราะห์เปรียบเทียบ Study Design → ตัววัด → สถิติ → องค์ประกอบ Sample Size ครบทั้ง 9 เส้นทาง</h4></div>' +
+                '<div class="ep-dss-map-head"><h4>📋 ตารางสังเคราะห์เปรียบเทียบ Study Design → ตัววัด → สถิติ → องค์ประกอบ Sample Size ครบทั้ง 10 เส้นทาง</h4></div>' +
                 '<div class="ep-dss-matrix-wrap">' +
                   '<table class="ep-dss-table">' +
                     '<thead>' +
@@ -1069,8 +1071,498 @@
     draw();
   }
 
+  /* ==========================================================================
+     Full Standalone Hub: การออกแบบ Study Design for Health Survey (#panel-survey-design)
+     ========================================================================== */
+  var SAMPLING_METHODS = [
+    {
+      id: "srs",
+      tag: "PROBABILITY 01",
+      name: "Simple Random Sampling (SRS)",
+      thName: "การสุ่มอย่างง่าย",
+      deff: 1.0,
+      fpcOk: true,
+      formula: "ทุกหน่วยในกรอบรายชื่อ N มีโอกาสถูกเลือกเท่ากัน = n / N (DEFF = 1.00)",
+      howToField:
+        "ขอทะเบียนรายชื่อประชากรเป้าหมายที่ครบถ้วนและเป็นปัจจุบัน (เช่น ทะเบียนผู้ป่วย HT จาก HOSxP / JHCIS รพ.สต. จำนวน N คน) ให้หมายเลขกำกับ 1 ถึง N แล้วสุ่มเลขด้วยโปรแกรมคอมพิวเตอร์ (Random Number Generator) จนครบ n คน",
+      whenBest:
+        "เหมาะเมื่อมี Sampling Frame (บัญชีรายชื่อรายบุคคล) ครบถ้วน ประชากรไม่กระจายห่างกันเกินไป และสามารถตามเก็บรายคนที่สุ่มได้จริง",
+      sampleSizeImpact:
+        "ไม่ต้องคูณ Design Effect (DEFF = 1.0) และหากทราบ N แน่นอนในชุมชนขนาดเล็ก (n₀/N > 0.05) สามารถใช้สูตร Finite Population Correction (FPC) ปรับลดขนาดตัวอย่างได้ถูกต้องตามทฤษฎี",
+      biasWarning:
+        "หากคนที่สุ่มได้ไม่อยู่บ้านในช่วงเวลากลางวัน ห้ามเปลี่ยนไปเก็บคนข้างบ้านตามใจชอบทันที! ควรนัดหมายซ้ำหรือกำหนดแผนสำรองจากการสุ่มล่วงหน้า เพื่อป้องกัน Selection Bias (Non-response bias)"
+    },
+    {
+      id: "systematic",
+      tag: "PROBABILITY 02",
+      name: "Systematic Random Sampling",
+      thName: "การสุ่มอย่างเป็นระบบ (เว้นช่วง k)",
+      deff: 1.0,
+      fpcOk: true,
+      formula: "คำนวณช่วงการสุ่ม k = N / n · สุ่มจุดเริ่มต้น r ระหว่าง 1 ถึง k แล้วเลือก r, r+k, r+2k, ...",
+      howToField:
+        "เช่น หมู่บ้านมี 600 หลังคาเรือน (N = 600) ต้องการเก็บ n = 150 หลังคาเรือน → ช่วง k = 600/150 = 4 · สุ่มเลข 1–4 ได้เลข 2 จึงเก็บหลังคาเรือนลำดับที่ 2, 6, 10, 14, ... ไปจนครบทั้งหมู่บ้าน",
+      whenBest:
+        "สะดวกมากในการเดินสำรวจตามเลขที่บ้าน แผนที่เดินดิน หรือลำดับเวชระเบียนในคลินิก โดยกระจายตัวอย่างครอบคลุมพื้นที่ได้สม่ำเสมอ",
+      sampleSizeImpact:
+        "ให้ความแม่นยำใกล้เคียง SRS (ใช้ DEFF = 1.0 และใช้ FPC ได้เมื่อทราบ N ของกรอบรายชื่อ)",
+      biasWarning:
+        "ระวัง Periodic / Cyclical Pattern! เช่น หากรายชื่อเรียงเป็นคู่สามี-ภรรยาสลับกันทุก 2 ลำดับ แล้วช่วง k เป็นเลขคู่ จะได้เฉพาะเพศเดียวทั้งหมด"
+    },
+    {
+      id: "stratified",
+      tag: "PROBABILITY 03",
+      name: "Stratified Random Sampling",
+      thName: "การสุ่มแบบแบ่งชั้นภูมิ",
+      deff: 1.0,
+      fpcOk: true,
+      formula: "แบ่งประชากรเป็น H ชั้นภูมิ (ภายในชั้นคล้ายกัน · ระหว่างชั้นต่างกัน) → สุ่มตามสัดส่วน n_h = (N_h / N) × n",
+      howToField:
+        "เช่น ความชุกโรคไตเรื้อรังต่างกันมากตามกลุ่มอายุ (40–59 ปี vs ≥60 ปี) หรือเขตเทศบาล vs นอกเขตเทศบาล จึงแบ่งประชากรออกเป็น Stratum ก่อน แล้วทำ SRS หรือ Systematic ภายในแต่ละ Stratum ตามสัดส่วนประชากรจริง",
+      whenBest:
+        "เมื่อต้องการรับประกันว่าทุกกลุ่มย่อยสำคัญ (เช่น เพศ วัย หมู่บ้านใกล้-ไกล รพ.) มีตัวแทนในสัดส่วนที่ถูกต้องไม่ตกหล่น",
+      sampleSizeImpact:
+        "ช่วยลดความแปรปรวนของตัวประมาณค่า (ความแม่นยำสูงขึ้น DEFF ≤ 1.0 ในทางปฏิบัติใช้ DEFF = 1.0 เพื่อความปลอดภัย)",
+      biasWarning:
+        "ต้องทราบจำนวนประชากรย่อย N_h ของแต่ละชั้นภูมิอย่างชัดเจนก่อนเริ่มสุ่ม"
+    },
+    {
+      id: "cluster",
+      tag: "PROBABILITY 04",
+      name: "Cluster Sampling",
+      thName: "การสุ่มแบบกลุ่มก้อน (หมู่บ้าน/คุ้ม/โรงเรียน)",
+      deff: 1.5,
+      fpcOk: true,
+      formula: "สุ่มเลือก ‘กลุ่มก้อน (Cluster)’ มา m แห่งจากทั้งหมด M แห่ง · คูณ DEFF = 1 + (b − 1) × ICC (มักใช้ 1.5–2.0)",
+      howToField:
+        "เช่น อำเภอมี 48 หมู่บ้าน ไม่สามารถเดินทางไปครบทุกหมู่บ้านใน 4 วัน จึงสุ่มหมู่บ้านมา 8 หมู่บ้าน แล้วเก็บข้อมูลประชากรเป้าหมายในหมู่บ้านที่สุ่มได้ (ไม่มีรายชื่อรายบุคคลทั้งอำเภอก็ทำได้)",
+      whenBest:
+        "เหมาะมากเมื่อพื้นที่กว้าง ไม่มีบัญชีรายชื่อรายบุคคลครบทั้งอำเภอ และมีข้อจำกัดด้านเวลา/การเดินทางในการลงภาคสนาม",
+      sampleSizeImpact:
+        "สำคัญมาก! คนในหมู่บ้านเดียวกันมักมีวิถีชีวิตคล้ายกัน (Intracluster Correlation, ICC > 0) ข้อมูลอิสระจึงน้อยกว่า SRS → ต้องคูณ Design Effect (DEFF ≈ 1.5–2.0) เข้ากับขนาดตัวอย่างเสมอ!",
+      biasWarning:
+        "ห้ามสุ่ม Cluster น้อยแห่งเกินไป (เช่น เลือกมาแค่ 1–2 หมู่บ้านแล้วเหมาเป็นตัวแทนทั้งอำเภอ) ควรสุ่มจำนวน Cluster ให้มากพอและกระจายตัวแทนพื้นที่"
+    },
+    {
+      id: "multistage",
+      tag: "PROBABILITY 05",
+      name: "Multi-stage Sampling",
+      thName: "การสุ่มแบบหลายขั้นตอน (นิยมสูงสุดในชุมชน)",
+      deff: 1.5,
+      fpcOk: true,
+      formula: "ขั้นที่ 1 สุ่มตำบล/หมู่บ้าน (Cluster/Stratified) ➔ ขั้นที่ 2 สุ่มครัวเรือน (Systematic) ➔ ขั้นที่ 3 สุ่มตัวแทนในบ้าน 1 คน",
+      howToField:
+        "ตัวอย่างมาตรฐานฟอร์ม 4A: ขั้นที่ 1 แบ่งตำบลตามระยะทางจาก รพ. (Stratified) แล้วสุ่มหมู่บ้าน (Cluster) → ขั้นที่ 2 เดินสุ่มครัวเรือนแบบเว้นช่วงทุก k หลัง (Systematic) → ขั้นที่ 3 หากในบ้านมีผู้เข้าเกณฑ์หลายคน ใช้ตาราง Kish Grid หรือจับสลากเลือก 1 คน",
+      whenBest:
+        "เป็นวิธีมาตรฐานของการสำรวจสุขภาพชุมชนระดับอำเภอ/จังหวัด เพราะสมดุลทั้งความเป็นตัวแทนทางสถิติและความเป็นไปได้จริงหน้างาน",
+      sampleSizeImpact:
+        "เนื่องจากขั้นต้นมีการสุ่มระดับกลุ่มก้อน (หมู่บ้าน) จึงควรคูณค่า Design Effect (DEFF ≈ 1.3–1.8, นิยมตั้งต้น 1.5) ในการคำนวณขนาดตัวอย่าง",
+      biasWarning:
+        "ในขั้นที่ 3 ระวังการเลือกแต่ ‘คนที่ว่างมารับหน้าบ้าน’ (เช่น ผู้สูงอายุหรือแม่บ้าน) โดยไม่สุ่มจากสมาชิกที่เข้าเกณฑ์ทั้งหมดในครัวเรือน"
+    },
+    {
+      id: "nonprob",
+      tag: "NON-PROBABILITY",
+      name: "Convenience / Purposive / Quota",
+      thName: "การเลือกตัวอย่างแบบไม่อาศัยความน่าจะเป็น",
+      deff: 1.0,
+      fpcOk: false,
+      formula: "ทราบความน่าจะเป็นของการถูกเลือกไม่ได้ → อ้างอิง 95% CI กลับสู่ประชากรทั้งชุมชนไม่ได้โดยตรง",
+      howToField:
+        "เช่น ตั้งโต๊ะเก็บแบบสอบถามเฉพาะผู้ที่เดินมาตรวจ OPD โรงพยาบาลชุมชน, ตลาดนัดเช้า หรือศาลาประชาคมเฉพาะคนที่สมัครใจเดินมา",
+      whenBest:
+        "ใช้เฉพาะกรณี Pilot study (ทดลองเครื่องมือ 30 คน), การสำรวจเร่งด่วนเบื้องต้นที่มีข้อจำกัดรุนแรง หรือกลุ่มประชากรเข้าถึงยาก (Snowball)",
+      sampleSizeImpact:
+        "แม้จะคำนวณจำนวนตัวอย่างจากสูตรเดียวกันเพื่อให้มีขนาดตัวอย่างเพียงพอต่อการรันสถิติ แต่การเพิ่ม n ไม่สามารถลบล้าง Selection Bias ได้!",
+      biasWarning:
+        "ต้องอภิปรายข้อจำกัดในสไลด์ฟอร์ม 4A อย่างตรงไปตรงมา! เช่น การเก็บในคลินิก OPD จะเกิด Berkson's / Healthcare-seeking Bias (ความชุกโรคสูงกว่าชุมชนจริง) หรือการเก็บกลางวันวันธรรมดาจะขาดกลุ่มวัยทำงาน (Healthy Worker Effect)"
+    }
+  ];
+
+  var CHECKLIST_ITEMS = [
+    {
+      id: "chk_rq",
+      text: "1. ตั้งคำถามวิจัยและวัตถุประสงค์ชัดเจน แยกออกว่ามีเฉพาะ Descriptive (ความชุก/ค่าเฉลี่ย) หรือมี Analytical (หาปัจจัยเสี่ยง) ร่วมด้วย"
+    },
+    {
+      id: "chk_n_max",
+      text: "2. คำนวณ Sample Size ตรงตาม Study Design & ชนิดตัวแปร (หากมี 2 วัตถุประสงค์ ได้คำนวณทั้งคู่และเลือกค่า n ที่มากกว่าแล้ว)"
+    },
+    {
+      id: "chk_adj",
+      text: "3. ระบุที่มาของค่าตั้งต้น (P, σ, OR จากวรรณกรรม/ข้อมูล รพ.สต.) พร้อมปรับ FPC / DEFF ตามวิธีสุ่ม และเผื่อ Non-response ด้วยสูตร n / (1 − q)"
+    },
+    {
+      id: "chk_pop",
+      text: "4. นิยาม Target Population, Study Population, Inclusion และ Exclusion Criteria ถูกต้อง (Exclusion ไม่ใช่คำตรงข้ามของ Inclusion)"
+    },
+    {
+      id: "chk_opdef",
+      text: "5. กำหนด Operational Definition ของตัวแปรหลักครบถ้วน และเก็บตัวแปรตัวเลขแบบ Continuous ก่อนค่อยจัดกลุ่ม Cut-off ตอนวิเคราะห์"
+    },
+    {
+      id: "chk_tool",
+      text: "6. ตรวจสอบคุณภาพเครื่องมือวัด: ความตรงเชิงเนื้อหา (Content Validity / IOC) และความเที่ยง (Cronbach's α หรือ KR-20) หากสร้างข้อคำถามวัดทัศนคติ/ความรู้"
+    },
+    {
+      id: "chk_dummy",
+      text: "7. ร่าง Dummy Tables ครบ 3 ตาราง (Table 1 ข้อมูลทั่วไป · Table 2 ความชุก + 95% CI · Table 3 วิเคราะห์ความสัมพันธ์ PR/OR + p-value) ก่อนลงเก็บข้อมูล"
+    },
+    {
+      id: "chk_bias",
+      text: "8. เตรียมอภิปรายข้อจำกัดของงานสำรวจ (Selection Bias, Recall/Social Desirability Bias, Confounding และ Reverse Causality ใน Cross-sectional) สำหรับฟอร์ม 4A"
+    }
+  ];
+
+  function normalizeHubSec(s) {
+    var v = String(s || "all").trim().toLowerCase();
+    if (v === "tree" || v === "samplesize" || v === "sample-size") return "decision-tree";
+    if (["all", "decision-tree", "sampling", "blueprint"].indexOf(v) >= 0) return v;
+    return "all";
+  }
+
+  function renderSurveyDesignHub(container, opts) {
+    if (!container) return;
+    var onJumpEp = opts && typeof opts.onJumpEp === "function" ? opts.onJumpEp : null;
+    var onSectionChange = opts && typeof opts.onSectionChange === "function" ? opts.onSectionChange : null;
+    var onOpenSpssDeck = opts && typeof opts.onOpenSpssDeck === "function" ? opts.onOpenSpssDeck : null;
+    var onOpenManual = opts && typeof opts.onOpenManual === "function" ? opts.onOpenManual : null;
+
+    var hubState = {
+      sec: normalizeHubSec(opts && opts.activeSection),
+      sampId: "multistage",
+      treePatch: null,
+      treePathId: "desc_prop",
+      checks: {}
+    };
+
+    try {
+      var savedChk = JSON.parse(localStorage.getItem("racm303_hsd_checklist_v1") || "{}");
+      if (savedChk && typeof savedChk === "object") hubState.checks = savedChk;
+    } catch (_) {}
+
+    function saveChecks() {
+      try {
+        localStorage.setItem("racm303_hsd_checklist_v1", JSON.stringify(hubState.checks));
+      } catch (_) {}
+    }
+
+    function setHubSec(nextSec) {
+      hubState.sec = normalizeHubSec(nextSec);
+      if (onSectionChange) onSectionChange(hubState.sec);
+      drawHub();
+    }
+
+    function renderSamplingCardHtml() {
+      var curS = SAMPLING_METHODS.find(function (m) { return m.id === hubState.sampId; }) || SAMPLING_METHODS[4];
+      return (
+        '<section class="ep-hsd-card" id="hsdSecSampling">' +
+          '<div class="ep-hsd-card-head">' +
+            '<div>' +
+              '<span class="ep-hsd-card-kicker">STEP 03 · POPULATION HIERARCHY &amp; SAMPLING ARCHITECTURE (EP7 &amp; R301-1)</span>' +
+              '<h3 class="ep-hsd-card-title">การนิยามประชากร 4 ระดับ · เกณฑ์คัดเข้า–คัดออก และการเลือกวิธีสุ่มตัวอย่าง 5+1 วิธี</h3>' +
+              '<p class="ep-hsd-card-sub">วิธีสุ่มตัวอย่างไม่ได้มีผลแค่ “ความลำบากหน้างาน” แต่เป็นตัวกำหนดโดยตรงว่างานสำรวจของเราอ้างอิงกลับสู่ชุมชนได้หรือไม่ (External Validity) และต้องปรับค่า <strong>FPC</strong> หรือคูณ <strong>Design Effect (DEFF)</strong> ในสูตรขนาดตัวอย่างเท่าไร</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="ep-hsd-four-col">' +
+            '<div class="ep-hsd-info-box is-blue">' +
+              '<h5>1. Target Population</h5>' +
+              '<p><strong>ประชากรเป้าหมายในอุดมคติ</strong> ที่ต้องการสรุปอ้างอิงผลไปถึง เช่น ผู้ป่วยโรคความดันโลหิตสูงทั้งหมดในอำเภอฝึกภาคสนาม</p>' +
+            '</div>' +
+            '<div class="ep-hsd-info-box is-blue">' +
+              '<h5>2. Study Population</h5>' +
+              '<p><strong>ประชากรศึกษาที่เข้าถึงได้จริง</strong> ระบุขอบเขตสถานที่และช่วงเวลาชัดเจน เช่น ผู้ป่วย HT ที่ขึ้นทะเบียนในเขตรับผิดชอบ รพ.สต. บ้าน... ณ ธ.ค. 2569</p>' +
+            '</div>' +
+            '<div class="ep-hsd-info-box is-teal">' +
+              '<h5>3. Sampling Frame</h5>' +
+              '<p><strong>กรอบบัญชีรายชื่อ/หน่วยสุ่ม</strong> เช่น แฟ้มเวชระเบียน HOSxP/JHCIS หรือบัญชีหลังคาเรือนของ อสม. (ต้องตรวจสอบข้อมูลซ้ำ/ย้ายออก/เสียชีวิต)</p>' +
+            '</div>' +
+            '<div class="ep-hsd-info-box is-teal">' +
+              '<h5>4. Inclusion vs Exclusion</h5>' +
+              '<p><strong>กฎสำคัญ:</strong> Exclusion <em>ไม่ใช่คำตรงข้าม</em> ของ Inclusion! แต่เป็นเงื่อนไขในคนที่ผ่าน Inclusion แล้วแต่เก็บข้อมูลไม่ได้/รบกวนการวัด (เช่น สื่อสารไม่ได้ ป่วยวิกฤต)</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<div>' +
+            '<div style="font-family:var(--font-display);font-size:14.2px;font-weight:700;margin-bottom:8px;color:var(--ink,#0f172a);">🎯 คลิกเปรียบเทียบวิธีการสุ่มตัวอย่าง (Probability Sampling 5 วิธี vs Non-probability) และผลต่อ Sample Size:</div>' +
+            '<div class="ep-hsd-samp-tabs" role="tablist">' +
+              SAMPLING_METHODS.map(function (m) {
+                return (
+                  '<button type="button" class="ep-hsd-samp-tab ' + (m.id === curS.id ? "is-active" : "") + '" data-hsd-samp="' + esc(m.id) + '">' +
+                    '<small>' + esc(m.tag) + '</small>' +
+                    '<strong>' + esc(m.thName) + '</strong>' +
+                    '<span style="font-size:11.3px;color:var(--muted,#64748b);">' + esc(m.name) + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>' +
+          '</div>' +
+
+          '<div class="ep-hsd-samp-detail">' +
+            '<div style="display:flex;flex-direction:column;gap:9px;">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span class="ep-dss-pill is-teal">' + esc(curS.tag) + ' · ' + esc(curS.name) + '</span>' +
+                '<span class="ep-dss-pill is-blue">ค่าแนะนำ DEFF = ' + curS.deff.toFixed(1) + '</span>' +
+              '</div>' +
+              '<div class="ep-dss-formula-banner" style="font-size:12.4px;">' + esc(curS.formula) + '</div>' +
+              '<div style="font-size:13.2px;line-height:1.56;color:var(--ink,#0f172a);">' +
+                '<div><strong>🛠️ วิธีปฏิบัติจริงในพื้นที่ภาคสนาม:</strong> ' + esc(curS.howToField) + '</div>' +
+                '<div style="margin-top:6px;"><strong>✅ เหมาะสมที่สุดเมื่อ:</strong> ' + esc(curS.whenBest) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;flex-direction:column;gap:10px;justify-content:space-between;">' +
+              '<div class="ep-hsd-info-box is-teal">' +
+                '<h5>📐 ผลต่อการคำนวณ Sample Size (Gate 5)</h5>' +
+                '<p>' + esc(curS.sampleSizeImpact) + '</p>' +
+              '</div>' +
+              '<div class="ep-dss-pitfall-box">' +
+                '<strong>⚠️ จุดเสี่ยง Selection Bias ที่ต้องระวัง:</strong> ' + esc(curS.biasWarning) +
+              '</div>' +
+              '<button type="button" class="btn sm primary" data-apply-samp-deff="' + curS.deff + '" data-apply-samp-fpc="' + (curS.fpcOk ? "1" : "0") + '">⚡ ส่งค่า DEFF = ' + curS.deff.toFixed(1) + ' เข้าเครื่องคำนวณ Sample Size ด้านบน</button>' +
+            '</div>' +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    function renderBlueprintCardHtml() {
+      var doneCnt = CHECKLIST_ITEMS.filter(function (c) { return Boolean(hubState.checks[c.id]); }).length;
+      return (
+        '<section class="ep-hsd-card" id="hsdSecBlueprint">' +
+          '<div class="ep-hsd-card-head">' +
+            '<div>' +
+              '<span class="ep-hsd-card-kicker">STEP 04 · VARIABLES · QUESTIONNAIRE QUALITY · DUMMY TABLES &amp; SPSS TO FORM 4A</span>' +
+              '<h3 class="ep-hsd-card-title">การออกแบบตัวแปร · คุณภาพเครื่องมือวัด · แม่แบบ Dummy Tables และผังวิเคราะห์ SPSS สู่ฟอร์ม 4A</h3>' +
+              '<p class="ep-hsd-card-sub">หลักคิดสำคัญของการทำ Health Survey มืออาชีพ คือ <strong>“ร่างตารางผลลัพธ์เปล่า (Dummy Tables) และแผนสถิติ SPSS ให้เสร็จตั้งแต่วันเขียนโครงร่าง”</strong> เพื่อไม่ให้เก็บตัวแปรตกหล่นหรือเก็บผิดมาตรวัด</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="ep-hsd-three-col">' +
+            '<div class="ep-hsd-info-box is-teal">' +
+              '<h5>📏 1. กฎการตั้งนิยามปฏิบัติการ &amp; มาตรวัด (R301-1)</h5>' +
+              '<ul>' +
+                '<li><strong>เก็บละเอียดไว้ก่อนเสมอ:</strong> ตัวแปรที่มีค่าต่อเนื่อง เช่น อายุ (ปี), SBP (mmHg), รอบเอว (ซม.), คะแนนความรู้ ให้บันทึกเป็น <strong>ตัวเลขจริง (Continuous)</strong> ในแบบสอบถาม</li>' +
+                '<li>ค่อยนำมาตัดเกณฑ์แบ่งกลุ่ม (Cut-off เช่น SBP ≥ 140 mmHg) ด้วยคำสั่ง <code>Transform → Recode into Different Variables</code> ใน SPSS ภายหลัง ทำให้วิเคราะห์ได้ทั้ง Mean ± SD และ n (%)</li>' +
+              '</ul>' +
+            '</div>' +
+            '<div class="ep-hsd-info-box is-blue">' +
+              '<h5>🛡️ 2. ความตรง &amp; ความเที่ยงของแบบสอบถาม (ลด Information Bias)</h5>' +
+              '<ul>' +
+                '<li><strong>Validity (ความตรง):</strong> ใช้เครื่องมือมาตรฐานที่มีการแปลไทยแล้ว หรือตรวจ Content Validity โดยผู้เชี่ยวชาญ (ค่า <strong>IOC ≥ 0.50</strong> รายข้อ)</li>' +
+                '<li><strong>Reliability (ความเที่ยง):</strong> ทดลองใช้ (Try-out) เช็กความเข้าใจภาษาชาวบ้าน คำนวณ <strong>Cronbach’s α ≥ 0.70</strong> (สำหรับ Likert scale) หรือ <strong>KR-20</strong> (ข้อคำถามถูก/ผิด)</li>' +
+              '</ul>' +
+            '</div>' +
+            '<div class="ep-hsd-info-box is-amber">' +
+              '<h5>⚖️ 3. การจัดการตัวกวน (Confounding) ในงานสำรวจ</h5>' +
+              '<ul>' +
+                '<li>แม้เป็น Cross-sectional Survey ก็เกิด Confounding ได้เสมอ (เช่น อายุและเพศกวนความสัมพันธ์ระหว่างพฤติกรรมกับโรคเรื้อรัง)</li>' +
+                '<li><strong>วิธีรับมือ:</strong> เก็บตัวแปรที่คาดว่าเป็น Confounder ไว้ตั้งแต่ต้น เพื่อวิเคราะห์แยกชั้น (Stratified analysis) หรือรัน Multiple Logistic Regression</li>' +
+              '</ul>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="ep-hsd-two-col">' +
+            '<div class="ep-hsd-info-box">' +
+              '<h5>📊 แม่แบบ Dummy Table 1 &amp; 2 (Descriptive: ข้อมูลทั่วไป &amp; ความชุกพร้อม 95% CI)</h5>' +
+              '<table class="ep-hsd-dummy-tbl">' +
+                '<thead><tr><th>ตัวแปรที่ศึกษา (Variables)</th><th>รูปแบบการรายงานผล</th><th>คำสั่ง SPSS ที่ใช้</th></tr></thead>' +
+                '<tbody>' +
+                  '<tr><td>ข้อมูลกลุ่ม (เพศ, อาชีพ, โรคร่วม)</td><td>จำนวน <strong>n (%)</strong></td><td><code>Descriptive → Frequencies</code></td></tr>' +
+                  '<tr><td>ตัวแปรต่อเนื่องแจกแจงปกติ (เช่น อายุ, SBP)</td><td><strong>Mean ± SD</strong> (Min–Max)</td><td><code>Descriptive → Explore</code></td></tr>' +
+                  '<tr><td>ตัวแปรต่อเนื่องข้อมูลเบ้ (เช่น รายได้, ระยะเวลาป่วย)</td><td><strong>Median (IQR: Q1–Q3)</strong></td><td><code>Descriptive → Explore</code></td></tr>' +
+                  '<tr><td><strong>ผลลัพธ์หลัก (ความชุกโรค/ปัญหาสุขภาพ)</strong></td><td><strong>Prevalence % (95% CI)</strong></td><td><code>Frequencies / Explore / Exact CI</code></td></tr>' +
+                '</tbody>' +
+              '</table>' +
+            '</div>' +
+            '<div class="ep-hsd-info-box">' +
+              '<h5>📈 แม่แบบ Dummy Table 3 (Analytical: ปัจจัยที่มีความสัมพันธ์กับผลลัพธ์สุขภาพ)</h5>' +
+              '<table class="ep-hsd-dummy-tbl">' +
+                '<thead><tr><th>คู่ตัวแปรต้น (X) × ตัวแปรตาม (Y)</th><th>ขนาดความสัมพันธ์ (Effect)</th><th>สถิติทดสอบ &amp; เมนู SPSS (R301-5)</th></tr></thead>' +
+                '<tbody>' +
+                  '<tr><td>กลุ่มเสี่ยง vs ไม่เสี่ยง × ป่วย/ไม่ป่วย (2×2)</td><td><strong>PR หรือ POR (95% CI)</strong></td><td><code>Crosstabs → Chi-square + Risk</code> (ถ้า Expected &lt; 5 เกิน 20% อ่านค่า <strong>Fisher’s exact</strong>)</td></tr>' +
+                  '<tr><td>2 กลุ่มอิสระ × ตัวแปรตามต่อเนื่อง (ปกติ)</td><td><strong>Mean Diff (95% CI)</strong></td><td><code>Compare Means → Independent-Samples T Test</code> (เช็ก Levene’s test ก่อนอ่านบรรทัด p-value)</td></tr>' +
+                  '<tr><td>2 กลุ่มอิสระ × ตัวแปรตามต่อเนื่อง (เบ้)</td><td><strong>Median (IQR) เทียบ 2 กลุ่ม</strong></td><td><code>Nonparametric Tests → Mann-Whitney U</code></td></tr>' +
+                  '<tr><td>ต่อเนื่อง × ต่อเนื่อง (เช่น โซเดียม × SBP)</td><td><strong>Pearson r / Spearman r_s</strong></td><td><code>Correlate → Bivariate</code></td></tr>' +
+                '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+
+          '<div style="display:flex;flex-direction:column;gap:10px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+              '<div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink,#0f172a);">✅ เช็กลิสต์ตรวจสอบความพร้อมของการออกแบบ Health Survey ก่อนลงชุมชน &amp; นำเสนอฟอร์ม 4A (' + doneCnt + '/' + CHECKLIST_ITEMS.length + ' ข้อ)</div>' +
+              '<button type="button" class="btn sm" id="hsdResetChecklistBtn">↺ ล้างเช็กลิสต์</button>' +
+            '</div>' +
+            '<div class="ep-hsd-check-grid">' +
+              CHECKLIST_ITEMS.map(function (item) {
+                var chk = Boolean(hubState.checks[item.id]);
+                return (
+                  '<label class="ep-hsd-check-item ' + (chk ? "is-done" : "") + '">' +
+                    '<input type="checkbox" data-hsd-chk="' + esc(item.id) + '" ' + (chk ? "checked" : "") + '>' +
+                    '<span>' + esc(item.text) + '</span>' +
+                  '</label>'
+                );
+              }).join("") +
+            '</div>' +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    function drawHub() {
+      var s = hubState.sec;
+      var showTree = s === "all" || s === "decision-tree";
+      var showSampling = s === "all" || s === "sampling";
+      var showBlueprint = s === "all" || s === "blueprint";
+
+      container.innerHTML =
+        '<div class="ep-hsd-hub">' +
+          '<div class="ep-hsd-nav-shell">' +
+            '<div class="ep-hsd-seg-bar" role="tablist" aria-label="หมวดย่อยการออกแบบ Study Design for Health Survey">' +
+              '<button type="button" class="ep-hsd-seg-btn ' + (s === "all" ? "is-active" : "") + '" data-hsd-sec="all">📚 รวมครบทุกขั้นตอน (End-to-End Blueprint)</button>' +
+              '<button type="button" class="ep-hsd-seg-btn ' + (s === "decision-tree" ? "is-active" : "") + '" data-hsd-sec="decision-tree">🧭 1. Decision Tree: Study Design → คำนวณ Sample Size</button>' +
+              '<button type="button" class="ep-hsd-seg-btn ' + (s === "sampling" ? "is-active" : "") + '" data-hsd-sec="sampling">🎯 2. Population &amp; Sampling 5+1 วิธี (FPC / DEFF)</button>' +
+              '<button type="button" class="ep-hsd-seg-btn ' + (s === "blueprint" ? "is-active" : "") + '" data-hsd-sec="blueprint">📋 3. ตัวแปร · Dummy Tables &amp; SPSS สู่ฟอร์ม 4A</button>' +
+            '</div>' +
+
+            '<div class="ep-hsd-pipeline-grid">' +
+              '<div class="ep-hsd-pipe-card"><span class="ep-hsd-pipe-num">STEP 01 · QUESTION</span><strong>ตั้งคำถาม &amp; วัตถุประสงค์</strong><span>แยก Descriptive (ความชุก) กับ Analytical (ปัจจัยเสี่ยง)</span></div>' +
+              '<div class="ep-hsd-pipe-card"><span class="ep-hsd-pipe-num">STEP 02 · DESIGN</span><strong>เลือก Study Design</strong><span>Cross-sectional · Cohort · Case-Control · RCT</span></div>' +
+              '<div class="ep-hsd-pipe-card"><span class="ep-hsd-pipe-num">STEP 03 · SAMPLE SIZE</span><strong>คำนวณ n₀ + ปรับแก้</strong><span>สูตรตรงตัวแปร → FPC → DEFF → เผื่อไม่ตอบ</span></div>' +
+              '<div class="ep-hsd-pipe-card"><span class="ep-hsd-pipe-num">STEP 04 · SAMPLING</span><strong>สุ่มตัวอย่างเข้าถึงชุมชน</strong><span>SRS · Systematic · Stratified · Cluster · Multi-stage</span></div>' +
+              '<div class="ep-hsd-pipe-card"><span class="ep-hsd-pipe-num">STEP 05 · MEASUREMENT</span><strong>นิยามตัวแปร &amp; เครื่องมือ</strong><span>Operational Definition · IOC · Cronbach’s α</span></div>' +
+              '<div class="ep-hsd-pipe-card"><span class="ep-hsd-pipe-num">STEP 06 · ANALYSIS &amp; 4A</span><strong>Dummy Tables &amp; SPSS</strong><span>95% CI · Chi-square / t-test · อภิปราย Bias</span></div>' +
+            '</div>' +
+
+            '<div class="ep-hsd-quicklinks">' +
+              '<span class="ep-hsd-quicklinks-lbl">🔗 เชื่อมโยงบทเรียนและวิดีโอที่เกี่ยวข้อง:</span>' +
+              '<button type="button" class="btn sm teal" data-hsd-ep="ep7">🎬 คาบ EP7: Health Survey</button>' +
+              '<button type="button" class="btn sm teal" data-hsd-ep="ep4">🎬 คาบ EP4: Study Designs</button>' +
+              '<button type="button" class="btn sm teal" data-hsd-ep="ep8">🎬 คาบ EP8: Experimental / RCT</button>' +
+              '<button type="button" class="btn sm teal" data-hsd-ep="rage301">🎬 ทบทวน RAGE 301 (ครบ 5 คลิป)</button>' +
+              '<button type="button" class="btn sm" id="hsdOpenSpssBtn">💻 สไลด์ &amp; ปฏิบัติการ SPSS</button>' +
+              '<button type="button" class="btn sm" data-hsd-ep="form-4a">📋 เกณฑ์นำเสนอภาคสนาม (ฟอร์ม 4A)</button>' +
+              (onOpenManual ? '<button type="button" class="btn sm" id="hsdOpenManualBtn">📘 คู่มือรายวิชา 2569</button>' : '') +
+            '</div>' +
+          '</div>' +
+
+          (showTree
+            ? '<section class="ep-hsd-card" id="hsdSecDualObj">' +
+                '<div class="ep-hsd-card-head">' +
+                  '<div>' +
+                    '<span class="ep-hsd-card-kicker">STEP 01–02 · RESEARCH QUESTION TO STUDY DESIGN &amp; DUAL-OBJECTIVE RULE</span>' +
+                    '<h3 class="ep-hsd-card-title">ทำไมการสำรวจสุขภาพชุมชน (Health Survey) จึงมักต้องคำนวณ Sample Size ทั้ง 2 วัตถุประสงค์ควบคู่กัน?</h3>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="ep-hsd-two-col">' +
+                  '<div class="ep-hsd-info-box is-blue">' +
+                    '<h5>🎯 วัตถุประสงค์ที่ 1: เพื่อศึกษาขนาดปัญหา/ความชุกในชุมชน (Descriptive Objective)</h5>' +
+                    '<p>เช่น <em>“เพื่อศึกษาความชุกของการควบคุมความดันโลหิตไม่ได้ในผู้ป่วยความดันโลหิตสูง ตำบล...”</em> → เป็น <strong>Estimation 1 กลุ่ม</strong> ใช้สูตรความชุก <code>PATH 1A</code> (หรือค่าเฉลี่ย <code>PATH 1B</code>) ที่กำหนดความคลาดเคลื่อนที่ยอมรับได้ <strong>±d</strong> โดยไม่มีค่า Power</p>' +
+                  '</div>' +
+                  '<div class="ep-hsd-info-box is-teal">' +
+                    '<h5>⚖️ วัตถุประสงค์ที่ 2: เพื่อศึกษาปัจจัยที่มีความสัมพันธ์กับปัญหาสุขภาพ (Analytical Objective)</h5>' +
+                    '<p>เช่น <em>“เพื่อศึกษาความสัมพันธ์ระหว่างพฤติกรรมบริโภคโซเดียมสูงกับการควบคุมความดันโลหิตไม่ได้”</em> → เป็น <strong>Hypothesis Testing เปรียบเทียบ 2 กลุ่ม</strong> ต้องใช้สูตร <code>PATH 2A</code> (หรือ <code>2D</code>) ที่มีทั้ง <strong>α, Power (1 − β) และค่า p₁ vs p₂</strong> แล้วเปรียบเทียบกับข้อ 1 โดย<strong>เลือกค่า n ที่มากกว่าเป็นจำนวนเก็บจริง!</strong></p>' +
+                  '</div>' +
+                '</div>' +
+              '</section>' +
+              '<div id="hsdDecisionTreeMount"></div>'
+            : '') +
+
+          (showSampling ? renderSamplingCardHtml() : '') +
+          (showBlueprint ? renderBlueprintCardHtml() : '') +
+        '</div>';
+
+      var treeHost = container.querySelector("#hsdDecisionTreeMount");
+      if (treeHost) {
+        renderSynthesisTree(treeHost, {
+          onJumpEp: onJumpEp,
+          initialPathId: hubState.treePathId,
+          initialPatch: hubState.treePatch
+        });
+      }
+
+      container.querySelectorAll("[data-hsd-sec]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setHubSec(btn.getAttribute("data-hsd-sec"));
+        });
+      });
+
+      container.querySelectorAll("[data-hsd-samp]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          hubState.sampId = btn.getAttribute("data-hsd-samp") || "multistage";
+          drawHub();
+        });
+      });
+
+      container.querySelectorAll("[data-apply-samp-deff]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var nextDeff = Number(btn.getAttribute("data-apply-samp-deff")) || 1.0;
+          var nextFpc = btn.getAttribute("data-apply-samp-fpc") === "1";
+          hubState.treePathId = "desc_prop";
+          hubState.treePatch = { deff: nextDeff, useFpc: nextFpc };
+          if (hubState.sec === "sampling") {
+            hubState.sec = "all";
+            if (onSectionChange) onSectionChange("all");
+          }
+          drawHub();
+          var targetEl = container.querySelector("#hsdDecisionTreeMount");
+          if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      container.querySelectorAll("[data-hsd-chk]").forEach(function (chk) {
+        chk.addEventListener("change", function () {
+          var cid = chk.getAttribute("data-hsd-chk");
+          if (cid) {
+            hubState.checks[cid] = Boolean(chk.checked);
+            saveChecks();
+            drawHub();
+          }
+        });
+      });
+
+      var resetChkBtn = container.querySelector("#hsdResetChecklistBtn");
+      if (resetChkBtn) {
+        resetChkBtn.addEventListener("click", function () {
+          hubState.checks = {};
+          saveChecks();
+          drawHub();
+        });
+      }
+
+      container.querySelectorAll("[data-hsd-ep]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var epSec = btn.getAttribute("data-hsd-ep");
+          if (onJumpEp && epSec) onJumpEp(epSec);
+        });
+      });
+
+      var spssBtn = container.querySelector("#hsdOpenSpssBtn");
+      if (spssBtn) {
+        spssBtn.addEventListener("click", function () {
+          if (onOpenSpssDeck) onOpenSpssDeck();
+          else if (onJumpEp) onJumpEp("spss");
+        });
+      }
+
+      var manBtn = container.querySelector("#hsdOpenManualBtn");
+      if (manBtn && onOpenManual) {
+        manBtn.addEventListener("click", function () {
+          onOpenManual();
+        });
+      }
+    }
+
+    drawHub();
+  }
+
   window.RACM303_EP_DESIGN_SAMPLESIZE = {
     render: renderSynthesisTree,
-    pathways: PATHWAYS
+    renderHub: renderSurveyDesignHub,
+    normalizeHubSec: normalizeHubSec,
+    pathways: PATHWAYS,
+    samplingMethods: SAMPLING_METHODS
   };
 })();
+

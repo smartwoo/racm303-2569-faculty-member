@@ -211,6 +211,7 @@
     manual: "manual",
     "faculty-docs": "health-systems",
     epidemiology: "epidemiology",
+    "survey-design": "survey-design",
     submissions: "admin",
     leave: "admin",
     audit: "admin"
@@ -224,7 +225,7 @@
 
   let portalViewMode = "tv";
   let driveBrowserActive = false;
-  let drivePath = []; // [] | ["schedule"] | ["health-systems"] | ["health-systems","HS1"] | ["epidemiology"] | ["fieldwork"] | ["manuals"] | ["admin"]
+  let drivePath = []; // [] | ["schedule"] | ["health-systems"] | ["health-systems","HS1"] | ["epidemiology"] | ["survey-design"] | ["fieldwork"] | ["manuals"] | ["admin"]
   let driveLayout = localStorage.getItem("racm303_course_drive_layout") === "list" ? "list" : "grid";
   let driveSearchQuery = "";
 
@@ -278,6 +279,7 @@
           <button type="button" class="tv-nav-pill" data-tv-nav="groups" data-tv-focus data-tv-row="0">กลุ่ม &amp; พื้นที่</button>
           <button type="button" class="tv-nav-pill" data-tv-nav="health-systems" data-tv-focus data-tv-row="0">ระบบสุขภาพ</button>
           <button type="button" class="tv-nav-pill" data-tv-nav="epidemiology" data-tv-focus data-tv-row="0">ระบาดวิทยา</button>
+          <button type="button" class="tv-nav-pill" data-tv-nav="survey-design" data-tv-focus data-tv-row="0">การออกแบบ Study Design for Health Survey</button>
           <button type="button" class="tv-nav-pill" data-tv-nav="manual" data-tv-focus data-tv-row="0">คู่มือรายวิชา</button>
           <button type="button" class="tv-nav-pill" data-tv-nav="admin" data-tv-focus data-tv-row="0">
             <span>${ROLE === "faculty" ? "ตรวจงาน & ใบลา" : "ส่งงาน & ใบลา"}</span>
@@ -342,7 +344,7 @@
     dock.querySelectorAll("[data-tv-nav]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const navKey = btn.dataset.tvNav;
-        if (navKey === "home" || navKey === "schedule" || navKey === "epidemiology" || navKey === "manual") {
+        if (navKey === "home" || navKey === "schedule" || navKey === "epidemiology" || navKey === "survey-design" || navKey === "manual") {
           navigateTvTab(navKey);
         } else if (navKey === "health-systems") {
           const api = getApi();
@@ -486,6 +488,7 @@
       groups: t("กลุ่ม & พื้นที่", "Groups & Sites"),
       "health-systems": t("ระบบสุขภาพ", "Health Systems"),
       epidemiology: t("ระบาดวิทยา", "Epidemiology"),
+      "survey-design": t("การออกแบบ Study Design for Health Survey", "Study Design for Health Survey"),
       manual: t("คู่มือรายวิชา", "Manual"),
       admin: ROLE === "faculty" ? t("ตรวจงาน & ใบลา", "Admin & Leave") : t("ส่งงาน & ใบลา", "Submit & Leave")
     };
@@ -1361,6 +1364,20 @@
               sub: t("ตรวจ SRN อนุมัติใบลานักศึกษา และตรวจซิงค์ตาราง", "Grade SRN, sign leave forms & audit schedule"),
               badge: "E-learning",
               action: () => navigateFromTile("app-admin", () => navigateTvTab("submissions"))
+            },
+            {
+              id: "app-survey-design",
+              wide: true,
+              tone: "tone-teal",
+              icon: ICONS.chart,
+              title: t("🧭 การออกแบบ Study Design for Health Survey (Decision Tree & คำนวณ Sample Size สด)", "🧭 Study Design for Health Survey (Decision Tree & Live Sample Size Studio)"),
+              sub: t("สังเคราะห์เส้นทางเลือก Study Design 10 เส้นทาง → คำนวณ Sample Size สด (FPC · DEFF · Non-response) → การสุ่มตัวอย่าง 5 วิธี → ตัวแปร Dummy Tables & แผน SPSS สู่ฟอร์ม 4A", "10-Path Study Design Decision Tree → Live Sample Size Calculator (FPC · DEFF · Non-response) → 5 Probability Sampling Methods → Dummy Tables & SPSS to Form 4A"),
+              badge: t("NEW SECTION · Decision Tree + Sample Size + ฟอร์ม 4A", "NEW SECTION · Decision Tree + Sample Size + Form 4A"),
+              action: () => navigateFromTile("app-survey-design", () => {
+                const a = getApi();
+                if (a && a.openSurveyDesign) a.openSurveyDesign("all");
+                else navigateTvTab("survey-design");
+              })
             }
           ]
         : [
@@ -1425,8 +1442,65 @@
               sub: t("ส่ง SRN 1–2 เช็กหน้า PDF และเขียนใบลาออนไลน์", "Submit SRN, check PDF pages & e-sign leave"),
               badge: t("4 ชิ้นงาน", "4 Tasks"),
               action: () => navigateFromTile("app-submit", () => navigateTvTab("submissions"))
+            },
+            {
+              id: "app-survey-design",
+              wide: true,
+              tone: "tone-teal",
+              icon: ICONS.chart,
+              title: t("🧭 การออกแบบ Study Design for Health Survey (Decision Tree & คำนวณ Sample Size สด)", "🧭 Study Design for Health Survey (Decision Tree & Live Sample Size Studio)"),
+              sub: t("สังเคราะห์เส้นทางเลือก Study Design 10 เส้นทาง → คำนวณ Sample Size สด (FPC · DEFF · Non-response) → การสุ่มตัวอย่าง 5 วิธี → ตัวแปร Dummy Tables & แผน SPSS สู่ฟอร์ม 4A", "10-Path Study Design Decision Tree → Live Sample Size Calculator (FPC · DEFF · Non-response) → 5 Probability Sampling Methods → Dummy Tables & SPSS to Form 4A"),
+              badge: t("NEW SECTION · Decision Tree + Sample Size + ฟอร์ม 4A", "NEW SECTION · Decision Tree + Sample Size + Form 4A"),
+              action: () => navigateFromTile("app-survey-design", () => {
+                const a = getApi();
+                if (a && a.openSurveyDesign) a.openSurveyDesign("all");
+                else navigateTvTab("survey-design");
+              })
             }
           ];
+
+    const surveyShelfItems = [
+      {
+        id: "HSD-1",
+        code: "STEP 01–02",
+        num: "01",
+        tone: "epi-4",
+        sec: "decision-tree",
+        tag: t("🌳 Decision Tree 10 เส้นทาง", "🌳 10-Path Decision Tree"),
+        title: t("เลือก Study Design ➔ สูตรคำนวณ Sample Size ที่ถูกต้อง", "Study Design Selection → Correct Sample Size Formula"),
+        date: t("แยก Estimation (d) vs Hypothesis Testing (Power 1−β) + คำนวณ n สด", "Estimation vs Hypothesis Testing + Live Calculator")
+      },
+      {
+        id: "HSD-2",
+        code: "GATE 05",
+        num: "02",
+        tone: "epi-7",
+        sec: "decision-tree",
+        tag: t("🧮 FPC · DEFF · Non-response", "🧮 FPC · DEFF · Non-response"),
+        title: t("ปรับแก้ขนาดตัวอย่างภาคสนาม & คัดลอกย่อหน้าลงสไลด์ฟอร์ม 4A", "Fieldwork Sample Size Adjustments & Copyable Methods Text"),
+        date: t("คำนวณ n₀ → FPC(N) → คูณ DEFF → หารด้วย (1 − Non-response)", "n₀ → FPC(N) → ×DEFF → ÷(1 − Non-response)")
+      },
+      {
+        id: "HSD-3",
+        code: "STEP 03",
+        num: "03",
+        tone: "epi-5",
+        sec: "sampling",
+        tag: t("🎯 Sampling 5+1 วิธี", "🎯 5+1 Sampling Designs"),
+        title: t("ประชากร 4 ระดับ · Inclusion/Exclusion & การสุ่มตัวอย่างชุมชน", "4-Tier Population & Community Probability Sampling"),
+        date: t("SRS · Systematic · Stratified · Cluster · Multi-stage & ข้อระวัง Bias", "SRS · Systematic · Stratified · Cluster · Multi-stage")
+      },
+      {
+        id: "HSD-4",
+        code: "STEP 04",
+        num: "04",
+        tone: "epi-9",
+        sec: "blueprint",
+        tag: t("📋 Dummy Tables & SPSS", "📋 Dummy Tables & SPSS"),
+        title: t("นิยามปฏิบัติการ · IOC / Cronbach's α · แม่แบบ 3 ตารางสู่ฟอร์ม 4A", "Operational Definitions · Tool Quality · 3 Dummy Tables & Form 4A"),
+        date: t("จับคู่ตัวแปรกับเมนูคำสั่ง SPSS + เช็กลิสต์เตรียมนำเสนอ 8 ข้อ", "Variable-to-SPSS Command Map + 8-Item Readiness Checklist")
+      }
+    ];
 
     const modules = HSD.modules || [];
     const beyondSessions = (api && api.getSystemsForumSessions ? api.getSystemsForumSessions() : []) || [];
@@ -1623,7 +1697,7 @@
             ${appTiles
               .map(
                 (tile) => `
-              <button type="button" class="tv-app-tile" id="${tile.id}" data-tv-focus data-tv-row="2">
+              <button type="button" class="tv-app-tile${tile.wide ? " is-featured-wide" : ""}" id="${tile.id}" data-tv-focus data-tv-row="2">
                 <span class="tv-app-icon ${tile.tone}">${tile.icon}</span>
                 <span class="tv-app-copy">
                   <span class="tv-app-title">${esc(tile.title)}</span>
@@ -1728,6 +1802,39 @@
               .map(
                 (item) => `
               <button type="button" class="tv-episode-card ${esc(item.tone)}" id="tvEpiCard-${esc(item.id)}" data-epi-sec="${esc(item.sec)}" data-ep-num="${esc(item.num)}" data-tv-focus data-tv-row="5">
+                <span class="tv-ep-top">
+                  <span class="tv-ep-code">${esc(item.code)}</span>
+                  <span class="tv-ep-weight">${esc(item.tag)}</span>
+                </span>
+                <span class="tv-ep-bottom">
+                  <span class="tv-ep-title">${esc(item.title)}</span>
+                  <span class="tv-ep-date">${esc(item.date)}</span>
+                </span>
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <!-- SHELF 2D: STUDY DESIGN FOR HEALTH SURVEY (DECISION TREE · LIVE SAMPLE SIZE · SAMPLING · FORM 4A) -->
+        <div class="tv-shelf" aria-label="การออกแบบ Study Design for Health Survey">
+          <div class="tv-shelf-head">
+            <div>
+              <h2 class="tv-shelf-title">${esc(t("🧭 การออกแบบ Study Design for Health Survey (Decision Tree 10 เส้นทาง · คำนวณ Sample Size · Sampling 5 วิธี · ฟอร์ม 4A)", "🧭 Study Design for Health Survey (10-Path Decision Tree · Live Sample Size · 5 Sampling Methods · Form 4A)"))}</h2>
+              <span class="tv-shelf-sub">${esc(t("หมวดใหม่สำหรับวางแผนสำรวจสุขภาพชุมชน 9 โรงพยาบาลภาคสนาม — เลือก Study Design ให้ตรงคำถามวิจัย คำนวณ Sample Size สดพร้อม FPC/DEFF/Non-response และออกแบบ Dummy Tables สู่ฟอร์ม 4A", "Dedicated studio for fieldwork health surveys across 9 hospitals: choose the right Study Design, compute live Sample Size with FPC/DEFF/Non-response, and prepare Dummy Tables & SPSS for Form 4A"))}</span>
+            </div>
+            <div class="tv-shelf-controls">
+              <button type="button" class="tv-pill-action-btn is-primary" id="tvOpenAllSurveyDesignBtn">${esc(t("เปิด Studio เต็มรูปแบบ →", "Open Full Studio →"))}</button>
+              <button type="button" class="tv-paddle-btn" data-scroll-target="tvSurveyDesignTrack" data-scroll-dir="-1" aria-label="เลื่อนซ้าย">‹</button>
+              <button type="button" class="tv-paddle-btn" data-scroll-target="tvSurveyDesignTrack" data-scroll-dir="1" aria-label="เลื่อนขวา">›</button>
+            </div>
+          </div>
+          <div class="tv-shelf-track is-episodes" id="tvSurveyDesignTrack">
+            ${surveyShelfItems
+              .map(
+                (item) => `
+              <button type="button" class="tv-episode-card ${esc(item.tone)}" id="tvSurveyCard-${esc(item.id)}" data-survey-sec="${esc(item.sec)}" data-ep-num="${esc(item.num)}" data-tv-focus data-tv-row="5">
                 <span class="tv-ep-top">
                   <span class="tv-ep-code">${esc(item.code)}</span>
                   <span class="tv-ep-weight">${esc(item.tag)}</span>
@@ -1920,6 +2027,26 @@
         const targetSec = card.dataset.epiSec || "all";
         if (api && api.openEpidemiology) api.openEpidemiology(targetSec);
         else navigateTvTab("epidemiology");
+      });
+    });
+
+    const openAllSurveyBtn = $("tvOpenAllSurveyDesignBtn");
+    if (openAllSurveyBtn) {
+      openAllSurveyBtn.addEventListener("click", () => {
+        lastHomeTileFocusSelector = "#tvOpenAllSurveyDesignBtn";
+        hideCourseDriveBrowser();
+        if (api && api.openSurveyDesign) api.openSurveyDesign("all");
+        else navigateTvTab("survey-design");
+      });
+    }
+
+    panel.querySelectorAll("[data-survey-sec]").forEach((card) => {
+      card.addEventListener("click", () => {
+        lastHomeTileFocusSelector = `#${card.id}`;
+        hideCourseDriveBrowser();
+        const targetSec = card.dataset.surveySec || "all";
+        if (api && api.openSurveyDesign) api.openSurveyDesign(targetSec);
+        else navigateTvTab("survey-design");
       });
     });
 
@@ -2775,6 +2902,42 @@
       return;
     }
 
+    // Study Design for Health Survey 4-Stage Subpage Switcher (#panel-survey-design)
+    if (groupKey === "survey-design") {
+      const curHsdSec = st.surveyDesignSection || "all";
+      const hsdPills = [
+        { id: "all", label: t("📚 รวมครบทุกขั้นตอน", "📚 End-to-End Blueprint") },
+        { id: "decision-tree", label: t("🧭 1. Decision Tree & คำนวณ Sample Size", "🧭 1. Decision Tree & Sample Size") },
+        { id: "sampling", label: t("🎯 2. Sampling 5+1 วิธี (FPC / DEFF)", "🎯 2. Sampling 5+1 Methods") },
+        { id: "blueprint", label: t("📋 3. ตัวแปร · Dummy Tables & ฟอร์ม 4A", "📋 3. Dummy Tables & Form 4A") }
+      ];
+      bar.hidden = false;
+      bar.classList.add("has-centered-pills");
+      bar.innerHTML = `
+        <div class="tv-sibling-pills" role="tablist" aria-label="${esc(t("สลับหมวดย่อยการออกแบบ Study Design for Health Survey", "Switch Health Survey Design sub-sections"))}">
+          ${hsdPills
+            .map(
+              (p) =>
+                `<button type="button" class="tv-sibling-pill ${p.id === curHsdSec ? "is-active" : ""}" data-tv-hsd-sec="${esc(p.id)}" data-tv-focus>${esc(p.label)}</button>`
+            )
+            .join("")}
+        </div>
+      `;
+      bar.querySelectorAll("[data-tv-hsd-sec]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetSec = btn.dataset.tvHsdSec || "all";
+          if (typeof recordNavStateTransition === "function") {
+            recordNavStateTransition();
+          }
+          if (api && typeof api.setSurveyDesignSection === "function") {
+            api.setSurveyDesignSection(targetSec);
+          }
+          syncSubpageBar();
+        });
+      });
+      return;
+    }
+
     let siblings = [];
     if (groupKey === "groups") {
       siblings = [
@@ -3045,6 +3208,7 @@
       schedule: "schedule",
       "health-systems": "health-systems",
       epidemiology: "epidemiology",
+      "survey-design": "survey-design",
       fieldwork: "groups",
       manuals: "manual",
       admin: "admin"
@@ -3729,6 +3893,75 @@
           }
         ]
       },
+      "survey-design": {
+        id: "survey-design",
+        code: "03B_การออกแบบ_Study_Design_for_Health_Survey",
+        title: "Decision Tree เลือก Study Design 10 เส้นทาง · เครื่องคำนวณ Sample Size สด · การสุ่มตัวอย่าง 5 วิธี · Dummy Tables & SPSS สู่ฟอร์ม 4A",
+        meta: "Decision Tree · Sample Size · Sampling 5 วิธี · ฟอร์ม 4A",
+        tags: ["🧭 Decision Tree 10 เส้นทาง", "🧮 คำนวณ Sample Size สด", "🎯 Sampling 5 วิธี & DEFF", "📋 Dummy Tables & ฟอร์ม 4A"],
+        files: [
+          {
+            id: "hsd:all",
+            folderPath: ["survey-design"],
+            name: "00_RACM303_Study_Design_for_Health_Survey_(End-to-End_Blueprint).app",
+            title: "ภาพรวมครบทุกขั้นตอนการออกแบบ Study Design for Health Survey สำหรับ 9 โรงพยาบาลภาคสนาม",
+            sub: "ตั้งคำถามวิจัย → Decision Tree → คำนวณ Sample Size → Sampling 5 วิธี → ตัวแปร Dummy Tables & แผน SPSS สู่ฟอร์ม 4A",
+            meta: "6 ขั้นตอนครบวงจร",
+            badge: "🧭 เปิด Studio เต็มรูปแบบ",
+            icoCls: "is-quiz",
+            icoTxt: "🧭",
+            onOpen: openFileAction(() => {
+              if (api && api.openSurveyDesign) api.openSurveyDesign("all");
+              else navigateTvTab("survey-design");
+            })
+          },
+          {
+            id: "hsd:tree",
+            folderPath: ["survey-design"],
+            name: "01_Synthesis_Decision_Tree_&_Live_Sample_Size_Calculator_(10_Pathways).app",
+            title: "Interactive Decision Tree 10 เส้นทาง: เลือก Study Design ➔ สูตรคำนวณ Sample Size ที่ถูกต้อง + เครื่องคำนวณสด",
+            sub: "คำนวณ n₀ + ปรับ FPC (N) + คูณ DEFF + เผื่อ Non-response พร้อมคัดลอกย่อหน้าวิธีคำนวณลงสไลด์ฟอร์ม 4A",
+            meta: "10 เส้นทาง · 5 Gates",
+            badge: "🧮 เปิดเครื่องคำนวณ n",
+            icoCls: "is-pptx",
+            icoTxt: "🧮",
+            onOpen: openFileAction(() => {
+              if (api && api.openSurveyDesign) api.openSurveyDesign("decision-tree");
+              else navigateTvTab("survey-design");
+            })
+          },
+          {
+            id: "hsd:sampling",
+            folderPath: ["survey-design"],
+            name: "02_Population_Hierarchy_&_Probability_Sampling_5_Methods_(FPC_&_DEFF).app",
+            title: "การนิยามประชากร 4 ระดับ (Target / Study / Inclusion-Exclusion) และการสุ่มตัวอย่าง 5+1 วิธี",
+            sub: "เปรียบเทียบ SRS, Systematic, Stratified, Cluster, Multi-stage และ Non-probability พร้อมค่า DEFF แนะนำ",
+            meta: "5+1 วิธีสุ่มตัวอย่าง",
+            badge: "🎯 เปิดผังการสุ่ม",
+            icoCls: "is-gdoc",
+            icoTxt: "🎯",
+            onOpen: openFileAction(() => {
+              if (api && api.openSurveyDesign) api.openSurveyDesign("sampling");
+              else navigateTvTab("survey-design");
+            })
+          },
+          {
+            id: "hsd:blueprint",
+            folderPath: ["survey-design"],
+            name: "03_Operational_Definitions_Dummy_Tables_&_SPSS_to_Form_4A_Checklist.app",
+            title: "นิยามปฏิบัติการ · ความตรง/ความเที่ยง (IOC & Cronbach's α) · แม่แบบ Dummy Tables 3 ตาราง & ผัง SPSS สู่ฟอร์ม 4A",
+            sub: "จับคู่ตัวแปรกับเมนูคำสั่ง SPSS และเช็กลิสต์ตรวจสอบความพร้อม 8 ข้อก่อนลงชุมชน",
+            meta: "Dummy Tables · SPSS · ฟอร์ม 4A",
+            badge: "📋 เปิดแม่แบบ & เช็กลิสต์",
+            icoCls: "is-manual",
+            icoTxt: "📋",
+            onOpen: openFileAction(() => {
+              if (api && api.openSurveyDesign) api.openSurveyDesign("blueprint");
+              else navigateTvTab("survey-design");
+            })
+          }
+        ]
+      },
       fieldwork: {
         id: "fieldwork",
         code: "04_กลุ่มเรียนและพื้นที่ภาคสนาม (9 แห่ง)",
@@ -3940,7 +4173,7 @@
       }
     };
 
-    return { folders, order: ["schedule", "health-systems", "epidemiology", "fieldwork", "manuals", "admin"] };
+    return { folders, order: ["schedule", "health-systems", "epidemiology", "survey-design", "fieldwork", "manuals", "admin"] };
   }
 
   function renderFullCourseDriveExplorer() {
@@ -3963,7 +4196,7 @@
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0">
         <div class="portal-drive-mode-copy">
           <strong>📁 ${esc(t("มุมมอง Google Drive (File Explorer) — รายวิชา RACM 303 ปีการศึกษา 2569", "Google Drive File Explorer View — RACM 303 (2569)"))}</strong>
-          <span>${esc(t("เปิดดูทุกโฟลเดอร์ของทั้งรายวิชาแบบ File Explorer จริง (ตารางเรียน · ระบบสุขภาพ HS1–HS6 · ระบาดวิทยา · ภาคสนาม · คู่มือ · ส่งงาน) และสลับกลับโหมดเรียนได้ตลอดเวลา", "Browse every course folder like a real Google Drive File Explorer, or switch back to Study View anytime."))}</span>
+          <span>${esc(t("เปิดดูทุกโฟลเดอร์ของทั้งรายวิชาแบบ File Explorer จริง (ตารางเรียน · ระบบสุขภาพ HS1–HS6 · ระบาดวิทยา · การออกแบบ Health Survey · ภาคสนาม · คู่มือ · ส่งงาน) และสลับกลับโหมดเรียนได้ตลอดเวลา", "Browse every course folder like a real Google Drive File Explorer, or switch back to Study View anytime."))}</span>
         </div>
       </div>
       <button type="button" class="portal-drive-switch-tv-btn" id="portalDriveBackToTvBtn">📚 <span>${esc(t("สลับเป็นโหมดเรียน", "Switch to Study View"))}</span></button>
@@ -3979,13 +4212,14 @@
     const topBar = document.createElement("div");
     topBar.className = "gdrive-topbar";
     topBar.innerHTML = `
+      <div style="display:contents"></div>
       <div class="gdrive-brand">
         ${COURSE_DRIVE_TRIANGLE_SVG}
         <span class="gdrive-brand-title">${esc(t("Google Drive · RACM 303 (2569)", "Google Drive · RACM 303 (2569)"))}</span>
       </div>
       <div class="gdrive-search-pill">
         <svg class="gdrive-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="search" class="gdrive-search-input" id="courseDriveSearchInput" placeholder="${esc(t("ค้นหาไฟล์และโฟลเดอร์ทั้งรายวิชา RACM 303 — HS1–HS6, EP1–EP9, .pptx, ฉบับย่อ, ภาคสนาม, ใบลา…", "Search all RACM 303 folders & files…"))}" value="${esc(driveSearchQuery)}">
+        <input type="search" class="gdrive-search-input" id="courseDriveSearchInput" placeholder="${esc(t("ค้นหาไฟล์และโฟลเดอร์ทั้งรายวิชา RACM 303 — HS1–HS6, EP1–EP9, Sample Size, Health Survey, ภาคสนาม…", "Search all RACM 303 folders & files…"))}" value="${esc(driveSearchQuery)}">
         <button type="button" class="gdrive-search-clear" id="courseDriveSearchClear" ${driveSearchQuery ? "" : "hidden"}>✕</button>
       </div>
       <div class="gdrive-top-actions">
@@ -4030,7 +4264,7 @@
 
     const treeLbl = document.createElement("div");
     treeLbl.className = "gdrive-sidebar-section-label";
-    treeLbl.textContent = "โฟลเดอร์หลัก (6 หมวด)";
+    treeLbl.textContent = `โฟลเดอร์หลัก (${order.length} หมวด)`;
     navList.appendChild(treeLbl);
 
     order.forEach((fKey) => {
@@ -4054,7 +4288,7 @@
     storageBox.innerHTML =
       `<div class="gdrive-storage-head">☁️ <span>Google Drive · RACM 303</span></div>` +
       `<div class="gdrive-storage-track"><div class="gdrive-storage-fill" style="width:100%"></div></div>` +
-      `<div class="gdrive-storage-caption">จัดเก็บไฟล์ครบทั้ง <strong>6 หมวดรายวิชา</strong> (รวมโฟลเดอร์ <strong>HS1–HS6</strong>) สลับกลับ <strong>📚 โหมดเรียน</strong> ได้ทุกเมื่อ</div>`;
+      `<div class="gdrive-storage-caption">จัดเก็บไฟล์ครบทั้ง <strong>${order.length} หมวดรายวิชา</strong> (รวมโฟลเดอร์ <strong>HS1–HS6</strong>) สลับกลับ <strong>📚 โหมดเรียน</strong> ได้ทุกเมื่อ</div>`;
     sidebar.appendChild(storageBox);
 
     // Right Canvas
@@ -4313,7 +4547,7 @@
         renderFilesSection(matchedFiles, `ผลการค้นหาใน Google Drive ทั้งรายวิชา (${matchedFiles.length} ไฟล์)`);
       }
     } else if (!rootKey) {
-      // ROOT VIEW: All 6 top-level RACM 303 Course Folders
+      // ROOT VIEW: All top-level RACM 303 Course Folders
       const rootFolderObjs = order.map((fKey) => {
         const f = folders[fKey];
         const totalCnt = f.subfolders
@@ -4324,12 +4558,12 @@
           title: f.title,
           meta: f.meta,
           tags: f.tags,
-          pill: fKey === "health-systems" ? "HS1–HS6" : fKey === "epidemiology" ? "EP1–EP9" : "",
+          pill: fKey === "health-systems" ? "HS1–HS6" : fKey === "epidemiology" ? "EP1–EP9" : fKey === "survey-design" ? "Decision Tree + Sample Size" : "",
           countLabel: totalCnt,
           path: [fKey]
         };
       });
-      renderFolderCards(rootFolderObjs, "โฟลเดอร์ทั้งหมดในไดรฟ์รายวิชา RACM 303 ปีการศึกษา 2569 (6 โฟลเดอร์หลัก)");
+      renderFolderCards(rootFolderObjs, `โฟลเดอร์ทั้งหมดในไดรฟ์รายวิชา RACM 303 ปีการศึกษา 2569 (${order.length} โฟลเดอร์หลัก)`);
     } else if (rootKey === "health-systems" && !subKey) {
       // HEALTH SYSTEMS ROOT: HS1–HS6 Subfolders First!
       const backBar = document.createElement("div");
@@ -5182,6 +5416,7 @@
       sfSelectedId: st.sfSelectedId || "",
       sfSubMode: st.sfSubMode || "",
       epSection: st.epSection || "all",
+      surveyDesignSection: st.surveyDesignSection || "all",
       manualChapterId: st.manualChapterId || "ALL",
       practiceSub: st.practiceSub || "qa",
       practiceMod: (pracModEl && pracModEl.value) || "",
@@ -5223,6 +5458,9 @@
     }
     if (a.activeTab === "epidemiology") {
       return a.epSection === b.epSection;
+    }
+    if (a.activeTab === "survey-design") {
+      return a.surveyDesignSection === b.surveyDesignSection;
     }
     if (a.activeTab === "manual") {
       return a.manualChapterId === b.manualChapterId;
@@ -5319,6 +5557,7 @@
           st.sfSelectedId = snap.sfSelectedId || "";
           st.sfSubMode = snap.sfSubMode || "";
           st.epSection = snap.epSection || "all";
+          st.surveyDesignSection = snap.surveyDesignSection || "all";
           st.manualChapterId = snap.manualChapterId || "ALL";
           st.practiceSub = snap.practiceSub || "qa";
           st.facultySub = snap.facultySub || "guides";
@@ -5892,6 +6131,12 @@
         syncSubpageBar();
         return;
       }
+    } else if (curTab === "survey-design" && st.surveyDesignSection && st.surveyDesignSection !== "all") {
+      if (api && api.setSurveyDesignSection) {
+        api.setSurveyDesignSection("all");
+        syncSubpageBar();
+        return;
+      }
     } else if (curTab === "manual" && st.manualChapterId && st.manualChapterId !== "ALL") {
       st.manualChapterId = "ALL";
       if (api && api.switchTab) api.switchTab("manual", true);
@@ -6026,6 +6271,11 @@
     });
 
     window.addEventListener("racm:epstatechange", () => {
+      recordNavStateTransition();
+      syncSubpageBar();
+    });
+
+    window.addEventListener("racm:surveydesignstatechange", () => {
       recordNavStateTransition();
       syncSubpageBar();
     });
