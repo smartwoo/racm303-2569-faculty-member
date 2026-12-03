@@ -12,19 +12,19 @@
 
   var FIGURES = {
     pathway: {
-      src: "assets/images/survey_design/research_pathway_five_stages.png",
+      src: "assets/images/survey_design/research_pathway_five_stages.png?v=20261203hd1",
       title: "ภาพที่ 1 เส้นทางการวิจัยห้าขั้นและการตรวจย้อนกลับ (Five-Stage Research Pathway & Alignment Check)",
       caption:
         "วิธีอ่าน: แต่ละขั้นมีคำถามหลักหนึ่งข้อ เครื่องมือช่วยคิดสามอย่าง และผลผลิตหนึ่งชิ้นที่ส่งต่อให้ขั้นถัดไป เส้นประด้านล่างเตือนให้ตรวจย้อนจากผลการวิเคราะห์กลับไปถึงปัญหาตั้งต้นทุกครั้ง (Alignment Check)"
     },
     designTree: {
-      src: "assets/images/survey_design/study_design_sample_size_tree.png",
+      src: "assets/images/survey_design/study_design_sample_size_tree.png?v=20261203hd1",
       title: "ภาพที่ 2 แผนผังตัดสินใจจากวัตถุประสงค์หลักสู่รูปแบบการศึกษาและสิ่งที่ต้องใส่ในสูตรขนาดตัวอย่าง",
       caption:
         "วิธีอ่าน: เริ่มจากกล่องบนสุด (คำถามที่ 1 วัตถุประสงค์หลัก) ตอบคำถามทีละข้อ (คำถามที่ 1–4 เลือกรูปแบบการศึกษา · คำถามที่ 5–6 เลือกสูตรและปรับขนาดตัวอย่าง) กิ่งกลางดัดแปลงจาก Grimes & Schulz (2002)"
     },
     analysisTree: {
-      src: "assets/images/survey_design/analysis_decision_tree.png",
+      src: "assets/images/survey_design/analysis_decision_tree.png?v=20261203hd1",
       title: "ภาพที่ 3 แผนผังเลือกสถิติตามชนิดตัวแปรผลลัพธ์ (Y) ลักษณะกลุ่ม และการกระจายข้อมูล พร้อมคำสั่ง Stata",
       caption:
         "วิธีอ่าน: เริ่มจากชนิดของตัวแปรผลลัพธ์หลัก (Y) ถามว่าเปรียบเทียบกี่กลุ่ม อิสระหรือจับคู่ และแจกแจงปกติหรือไม่ กล่องปลายทางแสดงชื่อสถิติและคำสั่ง Stata (ดัดแปลงจาก Kaewkungwal, 2023a, 2023g)"
@@ -1899,13 +1899,90 @@
      STRUCTURED KNOWLEDGE DATASETS (STAGES 1, 2, 4B, 5, PITFALLS, EXERCISES)
      ========================================================================== */
   var SEVEN_CRITERIA = [
-    { id: "relevance", name: "1. ความสำคัญ (Relevance)", q: "ปัญหาใหญ่และกว้างเพียงใด ใครได้รับผล รุนแรงแค่ไหน", fail: "ไม่ควรทำ ถ้าไม่ใช่ปัญหาสุขภาพที่สำคัญ", veto: true },
-    { id: "duplication", name: "2. ไม่ซ้ำงานเดิม (Avoidance of duplication)", q: "เคยมีผู้ศึกษาในพื้นที่นี้หรือพื้นที่ที่คล้ายกันแล้วหรือยัง", fail: "ไม่ควรทำ ถ้ามีข้อมูลเพียงพอแล้ว", veto: true },
-    { id: "urgency", name: "3. ความเร่งด่วน (Urgency)", q: "ผู้ตัดสินใจต้องการคำตอบเร็วเพียงใด", fail: "เลื่อนไปทำภายหลังได้", veto: false },
-    { id: "political", name: "4. การยอมรับทางการเมืองและสังคม (Political acceptability)", q: "ผู้บริหารและชุมชนยอมรับหัวข้อนี้หรือไม่", fail: "ต้องปรับหัวข้อหรือชวนผู้เกี่ยวข้องมาร่วมตั้งแต่ต้น", veto: false },
-    { id: "feasibility", name: "5. ความเป็นไปได้ (Feasibility)", q: "มีคน เวลา งบประมาณ และผู้ให้คำปรึกษาพอหรือไม่", fail: "ต้องลดขอบเขตการศึกษา", veto: false },
-    { id: "applicability", name: "6. การนำผลไปใช้ (Applicability)", q: "ผลจะถูกนำไปใช้ประกอบการตัดสินใจจริงหรือไม่", fail: "ทบทวนว่าใครจะเป็นผู้ใช้ผล", veto: false },
-    { id: "ethics", name: "7. การยอมรับทางจริยธรรม (Ethical acceptability)", q: "มีความเสี่ยงต่อผู้เข้าร่วมหรือไม่ ขอความยินยอมได้หรือไม่", fail: "ห้ามทำเด็ดขาด! แม้จะผ่านเกณฑ์อื่นทั้งหมด", veto: true }
+    {
+      id: "relevance",
+      name: "1. ความสำคัญ (Relevance)",
+      q: "ปัญหาใหญ่และกว้างเพียงใด ใครได้รับผล รุนแรงแค่ไหน",
+      fail: "ไม่ควรทำ ถ้าไม่ใช่ปัญหาสุขภาพที่สำคัญ",
+      veto: true,
+      rubric: {
+        1: "ไม่เป็นปัญหาสำคัญ / กระทบน้อยและไม่รุนแรง",
+        2: "สำคัญปานกลาง / กระทบบางกลุ่ม",
+        3: "สำคัญยิ่ง / ปัญหาใหญ่ พบบ่อย หรือรุนแรงมาก"
+      }
+    },
+    {
+      id: "duplication",
+      name: "2. ไม่ซ้ำงานเดิม (Avoidance of duplication)",
+      q: "เคยมีผู้ศึกษาในพื้นที่นี้หรือพื้นที่ที่คล้ายกันแล้วหรือยัง",
+      fail: "ไม่ควรทำ ถ้ามีข้อมูลเพียงพอแล้ว",
+      veto: true,
+      rubric: {
+        1: "ซ้ำซ้อน / มีข้อมูลตอบครบในบริบทนี้แล้ว",
+        2: "มีข้อมูลบางส่วน แต่ยังขาดประเด็นหลัก",
+        3: "ยังไม่มีข้อมูลน่าเชื่อถือเพื่อแก้ปัญหานี้ในพื้นที่"
+      }
+    },
+    {
+      id: "urgency",
+      name: "3. ความเร่งด่วน (Urgency of data needed)",
+      q: "ผู้ตัดสินใจต้องการคำตอบเร็วเพียงใด",
+      fail: "เลื่อนไปทำภายหลังได้",
+      veto: false,
+      rubric: {
+        1: "ไม่เร่งด่วน ชะลอทำภายหลังได้",
+        2: "ใช้ข้อมูลได้ทันที แต่ยังพอรอได้บ้าง",
+        3: "เร่งด่วนมาก ต้องใช้ข้อมูลตัดสินใจทันที"
+      }
+    },
+    {
+      id: "political",
+      name: "4. การยอมรับทางการเมืองและสังคม (Political acceptability)",
+      q: "ผู้บริหารและชุมชนยอมรับหัวข้อนี้หรือไม่",
+      fail: "ต้องปรับหัวข้อหรือชวนผู้เกี่ยวข้องมาร่วมตั้งแต่ต้น",
+      veto: false,
+      rubric: {
+        1: "ไม่เป็นที่ยอมรับ / ขัดแย้งสูงในพื้นที่",
+        2: "ยอมรับปานกลาง (ต้องชี้แจงและดึงมีส่วนร่วม)",
+        3: "ผู้บริหารและชุมชนยอมรับและสนับสนุนเต็มที่"
+      }
+    },
+    {
+      id: "feasibility",
+      name: "5. ความเป็นไปได้ (Feasibility)",
+      q: "มีคน เวลา งบประมาณ และผู้ให้คำปรึกษาพอหรือไม่",
+      fail: "ต้องลดขอบเขตการศึกษา",
+      veto: false,
+      rubric: {
+        1: "ทำไม่ได้จริง เกินกำลังคน/เวลา/งบที่มี",
+        2: "พอทำได้หากลดขอบเขตหรือหาทรัพยากรเสริม",
+        3: "ทำได้จริงอย่างราบรื่นภายใต้ทรัพยากรที่มี"
+      }
+    },
+    {
+      id: "applicability",
+      name: "6. การนำผลไปใช้ (Applicability)",
+      q: "ผลจะถูกนำไปใช้ประกอบการตัดสินใจจริงหรือไม่",
+      fail: "ทบทวนว่าใครจะเป็นผู้ใช้ผล",
+      veto: false,
+      rubric: {
+        1: "โอกาสนำผลและข้อเสนอแนะไปใช้จริงน้อยมาก",
+        2: "มีโอกาสนำไปใช้ได้บางส่วนตามเงื่อนไข",
+        3: "มีโอกาสสูงมากที่จะนำผลไปปฏิบัติจริง"
+      }
+    },
+    {
+      id: "ethics",
+      name: "7. การยอมรับทางจริยธรรม (Ethical acceptability)",
+      q: "มีความเสี่ยงต่อผู้เข้าร่วมหรือไม่ ขอความยินยอมได้หรือไม่",
+      fail: "ห้ามทำเด็ดขาด! แม้จะผ่านเกณฑ์อื่นทั้งหมด",
+      veto: true,
+      rubric: {
+        1: "มีปัญหาจริยธรรมรุนแรง / ขอความยินยอมไม่ได้ (ห้ามทำ!)",
+        2: "มีประเด็นอ่อนไหวเล็กน้อย แต่จัดการปกป้องได้ครบ",
+        3: "ไม่มีความเสี่ยงจริยธรรม ขอความยินยอมได้ชัดเจน"
+      }
+    }
   ];
 
   var SAMPLING_METHODS = [
@@ -2362,25 +2439,36 @@
               (ethicsFail
                 ? "⛔ ไม่ผ่านจริยธรรม (1 คะแนน): ห้ามทำเด็ดขาด แม้เกณฑ์อื่นเต็ม!"
                 : relFail
-                ? "⚠️ ไม่สำคัญหรือซ้ำงานเดิม: ทบทวนหัวข้อใหม่ (คะแนนรวม " + totalScore + "/21)"
-                : "✅ คะแนนรวมหัวข้อนี้: " + totalScore + " / 21 คะแนน") +
+                ? "⚠️ ไม่สำคัญหรือซ้ำงานเดิม (1 คะแนน): ควรทบทวนหัวข้อใหม่ (คะแนนรวม " + totalScore + "/21)"
+                : "✅ คะแนนรวมหัวข้อนี้: " + totalScore + " / 21 คะแนน (ยิ่งสูงยิ่งน่าทำ)") +
             '</span>' +
+          '</div>' +
+          '<div class="ep-hsd-scale-legend">' +
+            '<strong>เกณฑ์การให้คะแนน 1–3 ในแต่ละข้อ (Rating Scale):</strong>' +
+            '<span class="ep-dss-pill is-rose">1 คะแนน = ต่ำ / ไม่เข้าเกณฑ์ (ไม่ควรทำหรือมีอุปสรรคใหญ่)</span>' +
+            '<span class="ep-dss-pill is-amber">2 คะแนน = ปานกลาง / พอทำได้แต่ต้องปรับขอบเขตหรือเงื่อนไข</span>' +
+            '<span class="ep-dss-pill is-teal">3 คะแนน = สูง / เหมาะสมชัดเจนและพร้อมดำเนินการ</span>' +
           '</div>' +
           '<div class="ep-dss-matrix-wrap">' +
             '<table class="ep-hsd-dummy-tbl">' +
-              '<thead><tr><th>เกณฑ์ทั้ง 7 ข้อ</th><th>คำถามที่ต้องตอบ</th><th>ถ้าไม่ผ่านเกณฑ์</th><th>ลองให้คะแนน (1–3)</th></tr></thead>' +
+              '<thead><tr><th>เกณฑ์ทั้ง 7 ข้อ</th><th>คำถามที่ต้องตอบ &amp; ผลถ้าไม่ผ่าน</th><th>ลองให้คะแนนและดูความหมายแต่ละระดับ (1 · 2 · 3 คะแนน)</th></tr></thead>' +
               '<tbody>' +
                 SEVEN_CRITERIA.map(function (c) {
                   var cur = Number(scores[c.id] || 2);
                   return (
                     '<tr>' +
-                      '<td><strong>' + esc(c.name) + '</strong></td>' +
-                      '<td>' + esc(c.q) + '</td>' +
-                      '<td>' + esc(c.fail) + '</td>' +
+                      '<td style="min-width:190px;"><strong>' + esc(c.name) + '</strong></td>' +
+                      '<td style="min-width:220px;"><div>' + esc(c.q) + '</div><div style="margin-top:3px;font-size:11.8px;color:#b45309;"><strong>ถ้าได้ 1:</strong> ' + esc(c.fail) + '</div></td>' +
                       '<td><div class="ep-hsd-score-group">' +
                         [1, 2, 3].map(function (val) {
-                          var dangerCls = c.id === "ethics" && val === 1 ? " is-danger" : "";
-                          return '<button type="button" class="ep-hsd-score-btn' + dangerCls + (cur === val ? " is-on" : "") + '" data-crit-id="' + esc(c.id) + '" data-crit-val="' + val + '">' + val + '</button>';
+                          var toneCls = val === 1 ? (c.veto ? " is-danger" : " is-warn") : val === 2 ? " is-warn" : "";
+                          var descTxt = (c.rubric && c.rubric[val]) || "";
+                          return (
+                            '<button type="button" class="ep-hsd-score-btn' + toneCls + (cur === val ? " is-on" : "") + '" data-crit-id="' + esc(c.id) + '" data-crit-val="' + val + '">' +
+                              '<span class="ep-hsd-score-num">' + val + '</span>' +
+                              '<span class="ep-hsd-score-txt">' + esc(descTxt) + '</span>' +
+                            '</button>'
+                          );
                         }).join("") +
                       '</div></td>' +
                     '</tr>'
