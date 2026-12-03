@@ -40012,6 +40012,14 @@
       },
       {
         cat: "บทเรียน & คาบสอนหลัก",
+        icon: "🧭",
+        title: "Synthesis Decision Tree: การเลือก Study Design ➔ สูตรคำนวณ Sample Size (พร้อมเครื่องคำนวณสด)",
+        sub: "ผังตัดสินใจ 5 ขั้นตอน บูรณาการ RAGE 201 + RAGE 301 + EP4 + EP7 + EP8 + การปรับ FPC / DEFF / Non-response สำหรับฟอร์ม 4A",
+        hay: "decision tree synthesis study design sample size ขนาดตัวอย่าง สูตรคำนวณขนาดตัวอย่าง prevalence cross-sectional cohort case-control rct paired correlation fpc design effect deff non-response dropout ฟอร์ม 4a",
+        run: () => openEpidemiology("design-samplesize")
+      },
+      {
+        cat: "บทเรียน & คาบสอนหลัก",
         icon: "💻",
         title: "Statistical Software (SPSS) · ปฏิบัติการวิเคราะห์ข้อมูล Health Survey",
         sub: "อ. 8 ธ.ค. 2569 (13.30–15.00 น.) ห้อง 2C2-03 & Zoom · การสร้างฐานข้อมูล ล้างข้อมูล และวิเคราะห์สถิติสำหรับฟอร์ม 4A",
@@ -48030,6 +48038,7 @@
       "rage301-3",
       "rage301-4",
       "rage301-5",
+      "design-samplesize",
       "spss",
       "form-4a"
     ];
@@ -48085,10 +48094,11 @@
     const isEpLectureCode = ["ep1", "ep2", "ep3", "ep4", "ep5", "ep6", "ep7", "ep8", "ep9"].includes(curSec);
     const isRage301Episode = ["rage301-1", "rage301-2", "rage301-3", "rage301-4", "rage301-5"].includes(curSec);
     const isRageReviewTab = ["rage-review", "rage201", "rage301"].includes(curSec) || isRage301Episode;
+    const isDssTab = curSec === "design-samplesize";
     const isSpssTab = curSec === "spss";
     const isForm4aTab = curSec === "form-4a";
     const isBeyondAll = curSec === "beyond-all";
-    const isBeyondTrack = isBeyondAll || isRageReviewTab || isSpssTab || isForm4aTab;
+    const isBeyondTrack = isBeyondAll || isRageReviewTab || isDssTab || isSpssTab || isForm4aTab;
 
     const isSessionsTab = curSec === "sessions";
     const isExamSpecTab = curSec === "exam-spec" || curSec === "exam-field";
@@ -48125,8 +48135,9 @@
 
     const segItems = isBeyondTrack
       ? [
-          { id: "beyond-all", active: isBeyondAll, label: tr("รวมทั้ง 3 หมวด", "All 3 Modules") },
+          { id: "beyond-all", active: isBeyondAll, label: tr("รวมทั้งหมด", "All Practical Modules") },
           { id: "rage-review", active: isRageReviewTab, label: tr("1. ทบทวน RAGE 201 & 301", "1. RAGE 201 & 301 Review") },
+          { id: "design-samplesize", active: isDssTab, label: tr("🧭 Synthesis: Study Design → Sample Size", "🧭 Study Design → Sample Size Tree") },
           { id: "spss", active: isSpssTab, label: tr("2. SPSS Workshop (อ. 8 ธ.ค.)", "2. SPSS Workshop") },
           { id: "form-4a", active: isForm4aTab, label: tr("3. Health Survey & ฟอร์ม 4A", "3. Health Survey & Form 4A") }
         ]
@@ -48141,6 +48152,7 @@
           { id: "ep7", active: curSec === "ep7", label: "EP7" },
           { id: "ep8", active: curSec === "ep8", label: "EP8" },
           { id: "ep9", active: curSec === "ep9", label: "EP9" },
+          { id: "design-samplesize", active: false, label: tr("🧭 Study Design → Sample Size", "🧭 Design → Sample Size") },
           { id: "sessions", active: isSessionsTab, label: tr("ตารางสอน & Zoom", "Schedule & Zoom") },
           { id: "exam-spec", active: isExamSpecTab, label: tr("สัดส่วนข้อสอบ 100%", "Exam Blueprint 100%") }
         ];
@@ -48252,6 +48264,7 @@
                 </div>
               </div>
               <div class="ep-review-foot">
+                <button type="button" class="btn sm primary" data-ep-jump="design-samplesize">🧭 ${escapeHtml(tr("ผัง Decision Tree: Study Design → Sample Size →", "Decision Tree: Study Design → Sample Size →"))}</button>
                 <button type="button" class="btn sm teal" data-ep-jump="ep7">🎬 ${escapeHtml(tr("ไปต่อคาบ EP7: Health Survey (สอบ 7.5%) →", "Open EP7: Health Survey (Exam 7.5%) →"))}</button>
                 <button type="button" class="btn sm" data-ep-jump="spss">💻 ${escapeHtml(tr("ดูวิธีทำ Descriptive ใน SPSS →", "Descriptive Stats in SPSS →"))}</button>
               </div>
@@ -48303,6 +48316,7 @@
                 </div>
               </div>
               <div class="ep-review-foot">
+                <button type="button" class="btn sm primary" data-ep-jump="design-samplesize">🧭 ${escapeHtml(tr("ผัง Decision Tree: Study Design → Sample Size →", "Decision Tree: Study Design → Sample Size →"))}</button>
                 <button type="button" class="btn sm teal" data-ep-jump="ep3">🎬 ${escapeHtml(tr("เชื่อมคาบ EP3: Errors & Bias →", "Open EP3: Errors & Bias →"))}</button>
                 <button type="button" class="btn sm teal" data-ep-jump="ep9">🎬 ${escapeHtml(tr("เชื่อมคาบ EP9: EBM →", "Open EP9: EBM →"))}</button>
                 <button type="button" class="btn sm" data-ep-jump="spss">💻 ${escapeHtml(tr("วิเคราะห์สถิติด้วย SPSS →", "Run Tests in SPSS →"))}</button>
@@ -48350,6 +48364,14 @@
         b.addEventListener("click", () => setEpidemiologySection(b.getAttribute("data-ep-jump") || "racm303-epi"));
       });
       wrap.appendChild(revSection);
+    }
+
+    // 3B-2. Synthesis Studio: Study Design -> Sample Size Decision Tree & Calculator
+    let dssSynthesisHost = null;
+    if (isBeyondTrack && (isDssTab || isBeyondAll || isRageReviewTab)) {
+      dssSynthesisHost = make("section", null, "ep-section-block");
+      dssSynthesisHost.id = "epDesignSampleSizeMount";
+      wrap.appendChild(dssSynthesisHost);
     }
 
     // 3C. Non-Exam Track: Dedicated Statistical Software (SPSS) Section
@@ -48719,6 +48741,15 @@
         standaloneData: window.RACM303_RAGE301_VDO_STUDIO,
         moduleCode: "RAGE301",
         episodeCode: wantedRageEp
+      });
+    }
+    if (
+      dssSynthesisHost &&
+      window.RACM303_EP_DESIGN_SAMPLESIZE &&
+      typeof window.RACM303_EP_DESIGN_SAMPLESIZE.render === "function"
+    ) {
+      window.RACM303_EP_DESIGN_SAMPLESIZE.render(dssSynthesisHost, {
+        onJumpEp: setEpidemiologySection
       });
     }
   }

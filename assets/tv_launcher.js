@@ -1534,9 +1534,19 @@
         date: t("วิดีโอทบทวน RAGE 301 ครบ 5 ตอน (66:40 นาที · อ. นพ.จักรกฤษณ์) & พื้นฐาน Health Survey", "5-Part RAGE 301 Video Studio (66:40 · Dr. Jakris) & Survey Prep")
       },
       {
+        id: "DSS",
+        code: "DESIGN → n",
+        num: "11",
+        tone: "epi-7",
+        sec: "design-samplesize",
+        tag: t("🧭 Synthesis Tree + เครื่องคำนวณ n", "🧭 Synthesis Tree + n Calculator"),
+        title: t("ผังตัดสินใจเลือก Study Design ➔ สูตรคำนวณ Sample Size ที่ถูกต้อง (ครบ 9 เส้นทาง + FPC/DEFF/Dropout)", "Decision Tree: Choosing Study Design → Sample Size Formula & Calculator"),
+        date: t("บูรณาการ RAGE 201/301 · EP4 · EP7 · EP8 สำหรับวางแผน Health Survey & ฟอร์ม 4A", "Integrates RAGE 201/301, EP4, EP7 & EP8 for Health Survey & Form 4A")
+      },
+      {
         id: "SPSS",
         code: "SPSS",
-        num: "11",
+        num: "12",
         tone: "epi-10",
         sec: "spss",
         tag: hasSpssSlide ? t("✓ มี Slide · ปฏิบัติการสถิติ", "✓ Slides · Stats Lab") : t("ปฏิบัติการสถิติ · Hybrid + Zoom", "Stats Lab · Hybrid + Zoom"),
@@ -1546,7 +1556,7 @@
       {
         id: "FORM4A",
         code: "FORM 4A",
-        num: "12",
+        num: "13",
         tone: "epi-11",
         sec: "exam-field",
         tag: t("สัดส่วนสอบ & ภาคสนาม", "Exam Spec & Form 4A"),
@@ -2715,6 +2725,7 @@
         "rage301-3",
         "rage301-4",
         "rage301-5",
+        "design-samplesize",
         "spss",
         "zoom-spss",
         "form-4a"
