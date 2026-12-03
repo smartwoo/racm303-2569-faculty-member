@@ -3630,19 +3630,21 @@ html[data-theme="dark"] .hsd-live-cell-gchip {
 }
 
 .hs6-fw-float-bar {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  z-index: 12;
+  position: relative;
+  order: -1;
+  align-self: flex-end;
+  flex: 0 0 auto;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 2px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(148, 163, 184, 0.38);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 html[data-theme="dark"] .hs6-fw-float-bar {
@@ -3870,9 +3872,9 @@ html[data-theme="dark"] .hs6-fw-kicker-pill.is-teal {
 .hs6-fw-h1 {
   margin: 0.14em 0 0.08em;
   font-family: var(--font-display, sans-serif);
-  font-size: 1.38em;
+  font-size: 1.35em;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.34;
   color: #0b2e6b;
   letter-spacing: -0.01em;
 }
@@ -3902,7 +3904,7 @@ html[data-theme="dark"] .hs6-fw-h1.is-rose {
   font-size: 0.84em;
   font-weight: 600;
   color: #475569;
-  line-height: 1.34;
+  line-height: 1.42;
 }
 
 html[data-theme="dark"] .hs6-fw-sub {
@@ -3916,7 +3918,7 @@ html[data-theme="dark"] .hs6-fw-sub {
   flex-direction: column;
   justify-content: center;
   gap: 0.34em;
-  padding: 0.68em 0.88em;
+  padding: 0.64em 0.86em;
   border-radius: 14px;
   background: #f8fafc;
   border: 1.5px solid #e2e8f0;
@@ -3964,9 +3966,9 @@ html[data-theme="dark"] .hs6-fw-subcard {
 .hs6-fw-h2 {
   margin: 0;
   font-family: var(--font-display, sans-serif);
-  font-size: 1.08em;
+  font-size: 1.06em;
   font-weight: 800;
-  line-height: 1.26;
+  line-height: 1.36;
   color: #0f172a;
 }
 
@@ -3985,12 +3987,12 @@ html[data-theme="dark"] .hs6-fw-subcard .hs6-fw-h2 {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.3em;
+  gap: 0.32em;
 }
 
 .hs6-fw-list li {
   font-size: 0.94em;
-  line-height: 1.38;
+  line-height: 1.44;
   color: #1e293b;
 }
 
@@ -4068,7 +4070,7 @@ html[data-theme="dark"] .hs6-fw-num-item.is-alert-amber {
 
 .hs6-fw-num-text {
   font-size: 0.94em;
-  line-height: 1.34;
+  line-height: 1.42;
   color: #0f172a;
 }
 
@@ -4180,7 +4182,7 @@ html[data-theme="dark"] .hs6-fw-formula-box {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   font-size: 0.92em;
-  line-height: 1.28;
+  line-height: 1.36;
   color: #1e293b;
 }
 
@@ -4257,11 +4259,11 @@ html[data-theme="dark"] .hs6-fw-table-wrap {
 
 .hs6-fw-table th,
 .hs6-fw-table td {
-  padding: 0.42em 0.68em;
+  padding: 0.4em 0.65em;
   border-bottom: 1px solid #e2e8f0;
   border-right: 1px solid #e2e8f0;
   vertical-align: middle;
-  line-height: 1.28;
+  line-height: 1.34;
 }
 
 .hs6-fw-table th:last-child,
@@ -4412,7 +4414,7 @@ html[data-theme="dark"] .hs6-fw-foot-strip {
   max-width: 100%;
   max-height: 100%;
   display: block;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .hs6-svg-flow-dash {
@@ -4966,4 +4968,218 @@ html[data-theme="dark"] .hsd-drr-pin.is-hs6-colored {
   background: color-mix(in srgb, var(--grp-color, #60a5fa) 24%, #0f172a);
   color: #f8fafc;
 }
+
+/* ---------- Unified Single-Link HS6 Card & In-Slide 3-Digit Keypad Widget ---------- */
+.hsd-srp-grid.is-single-unified-hs6 {
+  grid-template-columns: 1fr !important;
+}
+
+.hsd-srp-card.is-hs6-unified-single-card {
+  grid-column: 1 / -1;
+  border: 2px solid #93c5fd;
+  background: linear-gradient(135deg, #f8fbff 0%, #ffffff 55%, #f0fdf4 100%);
+  padding: 16px 20px;
+  gap: 12px;
+}
+
+html[data-theme="dark"] .hsd-srp-card.is-hs6-unified-single-card {
+  background: linear-gradient(135deg, #0f172a 0%, #111b2e 100%);
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+.hsd-srp-card.is-hs6-unified-single-card .hsd-srp-qr-btn {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.hsd-srp-unified-url-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+html[data-theme="dark"] .hsd-srp-unified-url-pill {
+  background: rgba(37, 99, 235, 0.2);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #93c5fd;
+}
+
+.ppt-hs6-inslide-pin-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  box-sizing: border-box;
+}
+
+.ppt-hs6-inslide-pin-card.is-checked-in {
+  background: color-mix(in srgb, var(--grp-color, #16a34a) 9%, #ffffff);
+  border-color: color-mix(in srgb, var(--grp-color, #16a34a) 55%, #cbd5e1);
+  border-left: 5px solid var(--grp-color, #16a34a);
+}
+
+html[data-theme="dark"] .ppt-hs6-inslide-pin-card {
+  background: rgba(15, 23, 42, 0.82);
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+html[data-theme="dark"] .ppt-hs6-inslide-pin-card.is-checked-in {
+  background: color-mix(in srgb, var(--grp-color, #38bdf8) 18%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #38bdf8) 55%, #334155);
+  border-left: 5px solid var(--grp-color, #38bdf8);
+}
+
+.ppt-hs6-pin-title {
+  font-family: var(--font-display, sans-serif);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.32;
+}
+
+html[data-theme="dark"] .ppt-hs6-pin-title {
+  color: #f8fafc;
+}
+
+.ppt-hs6-pin-sub {
+  font-size: 11.6px;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.36;
+}
+
+html[data-theme="dark"] .ppt-hs6-pin-sub {
+  color: #cbd5e1;
+}
+
+.ppt-hs6-pin-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ppt-hs6-pin-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 2px solid #3b82f6;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-display, monospace);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-align: center;
+  outline: none;
+}
+
+.ppt-hs6-pin-input::placeholder {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .ppt-hs6-pin-input {
+  background: #0b1220;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.ppt-hs6-pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.ppt-hs6-kbtn {
+  appearance: none;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-display, sans-serif);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.ppt-hs6-kbtn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.ppt-hs6-kbtn:active {
+  transform: scale(0.96);
+}
+
+.ppt-hs6-kbtn.is-clear {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #be123c;
+  font-size: 11.5px;
+}
+
+html[data-theme="dark"] .ppt-hs6-kbtn {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #f8fafc;
+}
+
+.ppt-hs6-pin-match-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 10%, #ffffff);
+  border: 1.5px solid color-mix(in srgb, var(--grp-color, #2563eb) 50%, #cbd5e1);
+  border-left: 4px solid var(--grp-color, #2563eb);
+}
+
+html[data-theme="dark"] .ppt-hs6-pin-match-box {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 20%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 50%, #334155);
+}
+
+.ppt-hs6-confirm-btn {
+  appearance: none;
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--grp-color, #16a34a);
+  color: #ffffff;
+  font-family: var(--font-display, sans-serif);
+  font-size: 12.6px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+
+.ppt-hs6-confirm-btn:hover {
+  filter: brightness(1.06);
+}
+
 

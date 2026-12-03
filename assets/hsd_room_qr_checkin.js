@@ -26,7 +26,7 @@
   const HS6_SHARED_INSTRUCTOR = "ผศ. นพ.สัมฤทธิ์ / นพ.พีรสิชฌ์ และคณาจารย์ทีมระบบสุขภาพ";
   const HS6_SHARED_INSTRUCTOR_TOOLTIP =
     "ผศ. นพ.สัมฤทธิ์ ศรีธำรงสวัสดิ์, นพ.พีรสิชฌ์ สิทธิรัตน์, อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์, อ. นพ.ภูษิต ประคองสาย, รศ. พญ.เริงฤดี ปธานวนิช, อ. นพ.ฉัตรชัย อิ่มอารมย์, อ. พญ.วริษา สุนทรวินิต, ผศ. นพ.วิชช์ เกษมทรัพย์, นพ.ภรัณยู โอสถธนากร";
-  const HS6_SHARED_STUDENT_QR_URL = `${PROD_STUDENT_BASE}?page=hs-discussion&module=HS6&checkin=1#hs-discussion-HS6`;
+  const HS6_SHARED_STUDENT_QR_URL = `${PROD_STUDENT_BASE}?page=hs-discussion&module=HS6#hs-discussion-HS6`;
   const HS6_SHARED_SHORT_URL = "racm303-2569-student/#hs-discussion-HS6";
 
   const HS6_FIELD_SITE_ROOMS = [
@@ -675,9 +675,11 @@
     const studentRoomHref = hasDedicatedHtml
       ? htmlFile
       : isFieldSiteMode
-      ? `?page=hs-discussion&module=${modCode}&checkin=1#hs-discussion-${modCode}`
+      ? `?page=hs-discussion&module=${modCode}#hs-discussion-${modCode}`
       : `?page=hs-discussion&module=${modCode}&room=${roomId}#hs-discussion-${modCode}-R${roomId}`;
-    const pptxFileName = `RACM303_2569_${modCode}_Room${roomId}_${cleanRoomSlug}.pptx`;
+    const pptxFileName = isFieldSiteMode
+      ? `RACM303_2569_${modCode}_All_9_Groups_2C2-03.pptx`
+      : `RACM303_2569_${modCode}_Room${roomId}_${cleanRoomSlug}.pptx`;
     const staticPptxHref = isHs1 ? `exports/pptx/${pptxFileName}` : "";
     const centralModulePdfFileName = `RACM303_2569_${modCode}_Blank_Worksheet_16x9.pdf`;
     const centralModulePdfHref = `exports/pdf/${centralModulePdfFileName}`;
@@ -867,6 +869,9 @@
 
   function buildStudentCheckinHrefWithSid(modCodeOpt, roomIdOpt, stuObj, teamIdOpt) {
     const meta = getRoomMeta(modCodeOpt, roomIdOpt);
+    if (meta.isFieldSiteMode) {
+      return `?page=hs-discussion&module=${meta.modCode}#hs-discussion-${meta.modCode}`;
+    }
     const hasStu = Boolean(stuObj && stuObj.id);
     const sidParam = hasStu ? `sid=${encodeURIComponent(String(stuObj.id))}&autocheckin=1` : "";
     const teamParam =
@@ -1367,12 +1372,12 @@
       }
 
       const pinHeadText = isSharedFieldQr
-        ? `📍 ${escHtml(meta.modCode)} · QR เดียวกันทั้ง 9 กลุ่มพื้นที่ภาคสนาม`
+        ? `📍 ${escHtml(meta.modCode)} · ลิงก์เดียว & QR Code อันเดียวทั้ง 9 กลุ่มพื้นที่ (ไม่ต้องแยก Breakout Room)`
         : `📍 ${escHtml(meta.pinCode)} · ห้องอภิปรายที่ ${meta.roomId}`;
       const roomInfoText = isSharedFieldQr
         ? `รวม 9 กลุ่มพื้นที่ภาคสนาม (1.กุฉินารายณ์ – 9.อุ้มผาง) · ห้อง ${escHtml(meta.physicalRoom)} · อ.ผู้สอน: ${escHtml(meta.instructor)}`
         : `ห้อง ${escHtml(meta.roomCode)} · อ.ประจำห้อง: ${escHtml(meta.instructor)}`;
-      const copyBtnLabel = isSharedFieldQr ? `📋 คัดลอกลิงก์ Check-in รวม 9 กลุ่ม (${meta.modCode})` : `📋 คัดลอกลิงก์ห้อง ${meta.roomCode}`;
+      const copyBtnLabel = isSharedFieldQr ? `📋 คัดลอกลิงก์เดียวสไลด์ ${meta.modCode}` : `📋 คัดลอกลิงก์ห้อง ${meta.roomCode}`;
 
       bd.innerHTML = `
         <div class="hsd-qr-zoom-dialog">
@@ -1393,12 +1398,12 @@
             <div class="ppt-ok-qr-steps" style="text-align:left">
               <div class="ppt-ok-qr-step"><span class="ppt-ok-qr-step-num">1</span><span>${
                 isSharedFieldQr
-                  ? `ใช้กล้องมือถือหรือ LINE สแกน <strong>QR Code เดียวกันทั้ง 9 กลุ่มพื้นที่</strong> ด้านซ้าย`
+                  ? `ใช้กล้องมือถือหรือ LINE สแกน <strong>QR Code อันเดียวกัน</strong> (ลิงก์เดียวทั้ง 9 กลุ่ม ไม่ต้องแยก Breakout Room)`
                   : `ใช้กล้องมือถือหรือ LINE สแกน <strong>QR Code ประจำห้อง ${escHtml(meta.roomCode)}</strong> ด้านซ้าย`
               }</span></div>
               <div class="ppt-ok-qr-step"><span class="ppt-ok-qr-step-num">2</span><span>${
                 isSharedFieldQr
-                  ? `เริ่มจาก <strong>Blank Live Lobby</strong> — พอกดรหัส 3 ตัวท้ายเสร็จ ระบบจะแยกสีตามกลุ่มพื้นที่ (1–9) และขึ้นยอด Check-in ของกลุ่มนั้นทันที`
+                  ? `เริ่มจาก <strong>Blank Live Lobby</strong> — ไปกดเลข <strong>รหัส 3 ตัวท้ายใน Slide</strong> เพื่อจัดเข้ากลุ่มพื้นที่ตัวเองตามสีและนับยอดกลุ่มทันที`
                   : `กรอกรหัส 3 ตัวท้ายครั้งแรกครั้งเดียว — <strong>เปิดแท็บค้างไว้ = 🟢 ออนไลน์อัตโนมัติ</strong> · ปิดแท็บ/ออกจากหน้า = ⚪ ออฟไลน์ทันที`
               }</span></div>
             </div>
@@ -1406,7 +1411,7 @@
             <div class="hsd-qr-zoom-live-box" id="hsdQrZoomLiveBox">${liveBoxInnerHtml}</div>
             <div class="hsd-qr-zoom-actions">
               <button type="button" class="btn sm primary" id="hsdQrZoomCopyBtn">${escHtml(copyBtnLabel)}</button>
-              <a class="btn sm teal" href="${escHtml(meta.studentQrUrl)}" target="_blank" rel="noopener">↗ เปิดหน้า Check-in นศพ. (${escHtml(isSharedFieldQr ? `${meta.modCode} · รวม 9 กลุ่ม` : (meta.htmlFile || meta.pinCode))})</a>
+              <a class="btn sm teal" href="${escHtml(meta.studentQrUrl)}" target="_blank" rel="noopener">↗ เปิดสไลด์ นศพ. (${escHtml(isSharedFieldQr ? `${meta.modCode} · ลิงก์เดียวรวม 9 กลุ่ม` : (meta.htmlFile || meta.pinCode))})</a>
               ${isFaculty && meta.hasDedicatedHtml ? `<button type="button" class="btn sm" id="hsdQrZoomCopyFacBtn">🔴 คัดลอกลิงก์ PPT อาจารย์ (${escHtml(meta.htmlFile)})</button>` : ""}
               ${isFaculty ? `<button type="button" class="btn sm" id="hsdQrZoomCsvBtn">📥 ส่งออกรายชื่อ Check-in (.csv)</button>` : ""}
               <button type="button" class="btn sm" id="hsdQrZoomCloseBtn">✕ ปิดหน้าต่าง (Esc)</button>
@@ -1771,7 +1776,7 @@
       const cPdf = getCentralPdfMeta(modCode);
       const isFieldMode = isFieldSiteBreakoutModule(modCode);
       const roomIds = getModuleRoomIds(modCode);
-      const isRoomLocked = Boolean(lockedStudent && !manualUnlockedAll);
+      const isRoomLocked = Boolean(!isFieldMode && lockedStudent && !manualUnlockedAll);
       const lockedRoomId = isRoomLocked ? getStudentAssignedRoom(lockedStudent, modCode) : 0;
       const fallbackMyStu = cfg.myStudent && cfg.myStudent.id ? cfg.myStudent : null;
       const myDiscRoom =
@@ -1782,23 +1787,42 @@
           ? Number(cfg.myStudentDisc) || 0
           : 0);
 
+      const openUnifiedHs6Slide = () => {
+        const uMeta = getRoomMeta(modCode, 1);
+        if (isFaculty) {
+          if (typeof cfg.onOpenRoomPpt === "function") {
+            cfg.onOpenRoomPpt(0, modCode, null);
+            return;
+          }
+          window.location.href = uMeta.facultyRoomHref;
+          return;
+        }
+        if (root && root.RACM_PORTAL_API && typeof root.RACM_PORTAL_API.openHsDiscussion === "function") {
+          root.RACM_PORTAL_API.openHsDiscussion(modCode);
+          return;
+        }
+        if (typeof cfg.onOpenRoomPpt === "function") {
+          cfg.onOpenRoomPpt(0, modCode, null);
+          return;
+        }
+        window.location.href = uMeta.studentRoomHref;
+      };
+
       headLeft.innerHTML = `
         <h4 class="hsd-srp-title">${
           isFaculty
             ? isFieldMode
-              ? `📊 เลือกกลุ่มพื้นที่ภาคสนาม, ใบงานเปล่า 16:9 (.PDF) &amp; Blank Live Lobby — Case Discussion: ${escHtml(modCode)} (ครบ 9 กลุ่ม)`
+              ? `📊 ห้องเรียนรวมสไลด์เดียว (ลิงก์เดียว &amp; QR เดียว) — Case Discussion: ${escHtml(modCode)} (รวม 9 กลุ่มพื้นที่ · ห้อง 2C2-03)`
               : `📊 เลือกห้องเรียน PPT, ใบงานเปล่า 16:9 (.PDF) &amp; Live Lobby — Case Discussion: ${escHtml(modCode)} (ครบ 6 ห้อง)`
             : isFieldMode
-            ? `🚪 Check-in เข้ากลุ่มพื้นที่ภาคสนาม (QR เดียวกันทั้ง 9 กลุ่ม) — Case Discussion: ${escHtml(modCode)}`
+            ? `📱 ห้องเรียนรวม ${escHtml(modCode)} (ลิงก์เดียว &amp; QR Code อันเดียว · ไม่ต้องแยก Breakout Room)`
             : `🚪 เข้าห้องย่อย Breakout Room — Case Discussion: ${escHtml(modCode)} (Room 1–6)`
         }</h4>
         <p class="hsd-srp-sub">${
-          isFaculty
-            ? isFieldMode
-              ? `ทั้ง 9 กลุ่มพื้นที่ภาคสนาม (1.กุฉินารายณ์ – 9.อุ้มผาง) ใช้ QR Code เดียวกัน ณ ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก · เริ่มจาก Blank Live Lobby และแยกนับยอดแต่ละกลุ่มตามสีอัตโนมัติ`
-              : `แต่ละห้องมีสไลด์ 16:9 แยกห้อง (Room 1–6), สถานะออนไลน์เรียลไทม์แบบ Google Docs, QR Code ประจำห้อง และไฟล์ .PDF ใบงานเปล่า 16:9 ชุดเดียวใช้ร่วมกันทั้งคาบ`
-            : isFieldMode
-            ? `ทั้ง 9 กลุ่มพื้นที่ใช้ QR Code เดียวกัน (ห้อง 2C2-03) · เริ่มจาก Blank Live Lobby แล้วกดรหัส 3 ตัวท้ายเพื่อขึ้นยอด Check-in ของกลุ่มคุณตามสีทันที`
+          isFieldMode
+            ? `ทั้ง 9 กลุ่มพื้นที่ภาคสนามใช้ลิงก์เดียวกันและ QR Code อันเดียว (ห้อง 2C2-03) · เริ่มจาก Blank Live Lobby แล้วไปกดเลขรหัส 3 ตัวท้ายใน Slide เพื่อจัดกลุ่มตามพื้นที่ตัวเองอัตโนมัติ`
+            : isFaculty
+            ? `แต่ละห้องมีสไลด์ 16:9 แยกห้อง (Room 1–6), สถานะออนไลน์เรียลไทม์แบบ Google Docs, QR Code ประจำห้อง และไฟล์ .PDF ใบงานเปล่า 16:9 ชุดเดียวใช้ร่วมกันทั้งคาบ`
             : `เปิดหน้าสไลด์ค้างไว้ = 🟢 ออนไลน์อัตโนมัติ · ปิดแท็บหรือออกจากหน้าสไลด์ = ⚪ ออฟไลน์ทันที (จำรหัสในเบราว์เซอร์ ไม่ต้องกรอกใหม่ทุกคาบ)`
         }</p>
       `;
@@ -1806,7 +1830,7 @@
       const akBtnUnlocked = Boolean(isFaculty || cPdf.answerKeyUnlocked);
       headRight.innerHTML =
         (isFieldMode
-          ? `<button type="button" class="hsd-srp-central-pdf-btn is-shared-qr" data-open-shared-hs6-qr="1" title="แสดง QR Code เดียวกันสำหรับทั้ง 9 กลุ่มพื้นที่ภาคสนาม (${escHtml(modCode)})">📱 QR รวมทั้ง 9 กลุ่ม (${escHtml(modCode)})</button>`
+          ? `<button type="button" class="hsd-srp-central-pdf-btn is-shared-qr" data-open-shared-hs6-qr="1" title="แสดง QR Code อันเดียวสำหรับทั้ง 9 กลุ่มพื้นที่ภาคสนาม (${escHtml(modCode)})">📱 QR อันเดียวรวม 9 กลุ่ม (${escHtml(modCode)})</button>`
           : "") +
         `<a class="hsd-srp-central-pdf-btn is-mod" href="${escHtml(cPdf.modulePdfHref)}" download="${escHtml(cPdf.modulePdfFileName)}" title="ดาวน์โหลดไฟล์ PDF ใบงานเปล่าประจำคาบ ${escHtml(modCode)} (16:9 Optimal Font)">⬇ PDF ใบงานเปล่า ${escHtml(modCode)} (16:9)</a>` +
         (akBtnUnlocked
@@ -1825,38 +1849,33 @@
         });
       }
 
+      // For HS6 unified single-link mode, students enter their 3-digit ID inside Slide 1 directly (no Breakout Room lock gate!)
+      lockBar.hidden = isFieldMode;
+
       lockLabel.innerHTML = isFaculty
-        ? `🔑 <span>ค้นหานักศึกษาด้วยรหัส <strong>3 ตัวท้าย</strong> เพื่อตรวจ${isFieldMode ? "กลุ่มพื้นที่ภาคสนาม" : "ห้องย่อยตามตาราง"} <strong>${escHtml(modCode)}</strong></span>`
+        ? `🔑 <span>ค้นหานักศึกษาด้วยรหัส <strong>3 ตัวท้าย</strong> เพื่อตรวจห้องย่อยตามตาราง <strong>${escHtml(modCode)}</strong></span>`
         : lockedStudent
         ? `🔑 <span>จำโปรไฟล์ของคุณแล้ว — กดปุ่มเข้าห้องด้านขวาเพื่อ <strong>🟢 ออนไลน์ทันที</strong> (หรือพิมพ์รหัสใหม่หากต้องการสลับผู้ใช้)</span>`
         : `🔑 <span>กรอกรหัสนักศึกษา <strong>3 ตัวท้าย</strong> ครั้งเดียว → เข้าสู่ Breakout Room (${escHtml(modCode)}) และออนไลน์อัตโนมัติ</span>`;
       clearPinBtn.hidden = !pinQuery && !lockedStudent;
 
-      // Render Lock Result Zone
+      // Render Lock Result Zone (HS1–HS5)
       lockResultCol.replaceChildren();
       const trimmed = String(pinQuery || "").trim();
 
-      if (lockedStudent) {
+      if (!isFieldMode && lockedStudent) {
         const sNo = String(lockedStudent.id).slice(-3);
         const stuRoom = getStudentAssignedRoom(lockedStudent, modCode);
         const lMeta = getRoomMeta(modCode, stuRoom);
         const stuStats = getLiveRoomJoinedStats(stuRoom, modCode);
         const myLivePres = stuStats.bySid.get(String(lockedStudent.id));
-        const liveTxt = isFieldMode
-          ? ` · Check-in กลุ่ม ${lMeta.siteLabel}: ${stuStats.joinedCount}/${stuStats.expectedCount} คน`
-          : myLivePres
-          ? " · 🟢 ออนไลน์ในห้องอยู่ตอนนี้"
-          : "";
+        const liveTxt = myLivePres ? " · 🟢 ออนไลน์ในห้องอยู่ตอนนี้" : "";
         lockBar.classList.add("is-locked-ready");
 
         const pillAssignedText = manualUnlockedAll
-          ? `🔓 แสดงครบ ${roomIds.length} ${isFieldMode ? "กลุ่มพื้นที่" : "ห้อง"}`
-          : isFieldMode
-          ? `Breakout Room ${escHtml(lMeta.siteLabel)} (${escHtml(lMeta.shortPhysicalRoom)})`
+          ? `🔓 แสดงครบ ${roomIds.length} ห้อง`
           : `Breakout Room ห้อง ${stuRoom} (${escHtml(lMeta.roomCode)})`;
-        const detailLineHtml = isFieldMode
-          ? `<span class="hsd-ans-group-pill" style="--grp-color:${escHtml(lMeta.siteColor)};margin-right:6px"><span class="hsd-ans-group-dot"></span>${escHtml(lMeta.siteLabel)} (${stuStats.joinedCount}/${stuStats.expectedCount} คน)</span><strong>ห้อง ${escHtml(lMeta.physicalRoom)}</strong> · อ.ผู้สอน: ${escHtml(lMeta.instructor)}`
-          : `📍 กลุ่มอภิปรายที่ ${stuRoom} · <strong>ห้อง ${escHtml(lMeta.roomCode)}</strong> · อ.ประจำห้อง: ${escHtml(lMeta.instructor)}`;
+        const detailLineHtml = `📍 กลุ่มอภิปรายที่ ${stuRoom} · <strong>ห้อง ${escHtml(lMeta.roomCode)}</strong> · อ.ประจำห้อง: ${escHtml(lMeta.instructor)}`;
 
         const infoDiv = document.createElement("div");
         infoDiv.className = "hsd-srp-lock-matched-info";
@@ -1874,11 +1893,7 @@
         goCheckinBtn.type = "button";
         goCheckinBtn.className = "hsd-srp-go-checkin-btn";
         goCheckinBtn.textContent = isFaculty
-          ? isFieldMode
-            ? `▶ เปิด PPT ${lMeta.siteLabel} (${lMeta.shortPhysicalRoom}) →`
-            : `▶ เปิด PPT ห้อง ${stuRoom} (${lMeta.roomCode}) →`
-          : isFieldMode
-          ? `▶ Check-in เข้ากลุ่ม ${lMeta.siteLabel} (${stuStats.joinedCount}/${stuStats.expectedCount} คน) →`
+          ? `▶ เปิด PPT ห้อง ${stuRoom} (${lMeta.roomCode}) →`
           : `▶ เข้าห้องของฉัน: Breakout Room ห้อง ${stuRoom} (${lMeta.roomCode}) →`;
         goCheckinBtn.addEventListener("click", () => commitStudentProfileAndNavigate(stuRoom, lockedStudent));
 
@@ -1891,7 +1906,7 @@
         openNewWinA.target = "_blank";
         openNewWinA.rel = "noopener";
         openNewWinA.textContent = `↗ เปิดหน้าต่างใหม่`;
-        openNewWinA.title = `เปิด Breakout Room ${isFieldMode ? lMeta.siteLabel : `ห้อง ${stuRoom}`} (${lMeta.roomCode}) ในแท็บ/หน้าต่างใหม่`;
+        openNewWinA.title = `เปิด Breakout Room ห้อง ${stuRoom} (${lMeta.roomCode}) ในแท็บ/หน้าต่างใหม่`;
         openNewWinA.addEventListener("click", () => {
           saveStepPinPrefillStudent(lockedStudent);
           if (!isFaculty) {
@@ -1909,11 +1924,7 @@
           const toggleAllBtn = document.createElement("button");
           toggleAllBtn.type = "button";
           toggleAllBtn.className = "hsd-srp-unlock-view-btn";
-          toggleAllBtn.textContent = manualUnlockedAll
-            ? `🔒 ล็อกเฉพาะ${isFieldMode ? lMeta.siteLabel : `ห้อง ${stuRoom}`}`
-            : isFieldMode
-            ? "ดูครบ 9 กลุ่มพื้นที่"
-            : "ดูครบ 6 ห้อง";
+          toggleAllBtn.textContent = manualUnlockedAll ? `🔒 ล็อกเฉพาะห้อง ${stuRoom}` : "ดูครบ 6 ห้อง";
           toggleAllBtn.addEventListener("click", () => {
             manualUnlockedAll = !manualUnlockedAll;
             syncSectionUI();
@@ -1921,7 +1932,7 @@
           ctaWrap.appendChild(toggleAllBtn);
         }
         lockResultCol.append(infoDiv, ctaWrap);
-      } else {
+      } else if (!isFieldMode) {
         lockBar.classList.remove("is-locked-ready");
         if (needIdPromptMsg && !trimmed) {
           const err = document.createElement("div");
@@ -1951,9 +1962,7 @@
             res.all.slice(0, 6).forEach((cand) => {
               const candRoom = getStudentAssignedRoom(cand, modCode);
               const cMeta = getRoomMeta(modCode, candRoom);
-              const candRoomDesc = isFieldMode
-                ? `${cMeta.siteLabel} (${cMeta.shortPhysicalRoom})`
-                : `ห้อง ${candRoom} (${cMeta.roomCode})`;
+              const candRoomDesc = `ห้อง ${candRoom} (${cMeta.roomCode})`;
               const b = document.createElement("button");
               b.type = "button";
               b.className = "hsd-srp-disambig-btn";
@@ -1972,7 +1981,7 @@
               nw.href = isFaculty ? cMeta.facultyRoomHref : buildStudentCheckinHrefWithSid(modCode, candRoom, cand);
               nw.target = "_blank";
               nw.rel = "noopener";
-              nw.textContent = `↗ หน้าต่างใหม่ (${isFieldMode ? cMeta.siteLabel : `ห้อง ${candRoom}`})`;
+              nw.textContent = `↗ หน้าต่างใหม่ (ห้อง ${candRoom})`;
               nw.addEventListener("click", () => {
                 saveStepPinPrefillStudent(cand);
                 if (!isFaculty) {
@@ -1997,42 +2006,146 @@
         }
       }
 
-      // Render 9 Fieldwork Site Quick-Pill Strip for HS6 (matches Fieldwork Formation Tabs)
+      // Render 9 Color-Coded Fieldwork Group Counter Strip for HS6 (clicking any opens the single unified HS6 slide!)
       siteStrip.replaceChildren();
       if (isFieldMode) {
         siteStrip.hidden = false;
         siteStrip.setAttribute("role", "group");
-        siteStrip.setAttribute("aria-label", "เลือกกลุ่มพื้นที่ภาคสนาม 1–9 สำหรับคาบ HS6");
+        siteStrip.setAttribute("aria-label", "ยอด Check-in รายกลุ่มพื้นที่ภาคสนาม 1–9 ในสไลด์รวมคาบ HS6");
         roomIds.forEach((rId) => {
           const sMeta = getRoomMeta(modCode, rId);
           const sStats = getLiveRoomJoinedStats(rId, modCode);
-          const isLockedTarget = isRoomLocked && lockedRoomId === rId;
-          const isLockedOut = isRoomLocked && lockedRoomId !== rId;
-          const isPillActive = isLockedTarget || (!isRoomLocked && (activeRoom === rId || myDiscRoom === rId || (!activeRoom && !myDiscRoom && rId === 1)));
+          const isMine = myDiscRoom === rId;
           const pillBtn = document.createElement("button");
           pillBtn.type = "button";
-          pillBtn.className = `hsd-srp-site-pill${isPillActive ? " is-active" : ""}${isLockedOut ? " is-locked-other" : ""}${sStats.joinedCount > 0 ? " has-joined" : ""}`;
+          pillBtn.className = `hsd-srp-site-pill${isMine ? " is-active" : ""}${sStats.joinedCount > 0 ? " has-joined" : ""}`;
           pillBtn.style.setProperty("--grp-color", sMeta.siteColor);
-          pillBtn.disabled = isLockedOut;
-          pillBtn.title = `${sMeta.siteLabel} · ห้อง ${sMeta.physicalRoom} (Check-in แล้ว ${sStats.joinedCount}/${sStats.expectedCount} คน)`;
+          pillBtn.title = `${sMeta.siteLabel} · Check-in แล้ว ${sStats.joinedCount}/${sStats.expectedCount} คน (คลิกเพื่อเปิดสไลด์รวม HS6)`;
           pillBtn.innerHTML =
             `<span class="hsd-srp-site-dot" style="background:${escHtml(sMeta.siteColor)}"></span>` +
             `<span>${escHtml(sMeta.siteLabel)}</span>` +
             `<span class="hsd-srp-site-cnt${sStats.joinedCount > 0 ? " is-nonzero" : ""}">${sStats.joinedCount}/${sStats.expectedCount}</span>`;
-          pillBtn.addEventListener("click", () => {
-            if (isLockedOut) return;
-            commitStudentProfileAndNavigate(rId, isLockedTarget ? lockedStudent : null);
-          });
+          pillBtn.addEventListener("click", () => openUnifiedHs6Slide());
           siteStrip.appendChild(pillBtn);
         });
       } else {
         siteStrip.hidden = true;
       }
 
-      // Render Breakout Room Cards (6 rooms for HS1–HS5, 9 fieldwork site groups for HS6) with Real-Time Online Counters
+      // Render Cards: ONE Single Unified Classroom Card for HS6 (no Breakout Rooms!), or 6 Breakout Room Cards for HS1–HS5
       grid.replaceChildren();
-      grid.classList.toggle("is-nine-rooms", isFieldMode);
-      const lockedRoomMeta = isRoomLocked ? getRoomMeta(modCode, lockedRoomId) : null;
+      grid.classList.remove("is-nine-rooms");
+      grid.classList.toggle("is-single-unified-hs6", isFieldMode);
+
+      if (isFieldMode) {
+        const uMeta = getRoomMeta(modCode, 1);
+        const allStats = getAllFieldSiteGroupsLiveStats(modCode);
+        const targetShareUrl = isFaculty ? uMeta.facultyRoomFullUrl : uMeta.studentQrUrl;
+
+        const uCard = document.createElement("div");
+        uCard.className = "hsd-srp-card is-hs6-unified-single-card is-active-room";
+
+        const top = document.createElement("div");
+        top.className = "hsd-srp-top";
+
+        const qrBtn = document.createElement("button");
+        qrBtn.type = "button";
+        qrBtn.className = "hsd-srp-qr-btn";
+        qrBtn.title = `คลิกเพื่อขยาย QR Code อันเดียวของคาบ ${modCode} (${uMeta.displayShortUrl})`;
+        qrBtn.innerHTML = buildQrSvg(uMeta.studentQrUrl, "", `QR อันเดียวรวม 9 กลุ่ม ${modCode}`);
+        qrBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          openRoomQrZoomModal(modCode, 1);
+        });
+
+        const liveBadgeHtml =
+          allStats.totalJoined > 0
+            ? `<span class="hsd-srp-html-pill is-live-checkin-pill">🟢 Check-in รวม ${allStats.totalJoined}/${allStats.totalExpected} คน</span>`
+            : `<span class="hsd-srp-html-pill">✨ Blank Live Lobby (0/${allStats.totalExpected})</span>`;
+
+        const metaDiv = document.createElement("div");
+        metaDiv.className = "hsd-srp-meta";
+        metaDiv.innerHTML = `
+          <div class="hsd-srp-badges">
+            <span class="hsd-srp-pin">${escHtml(modCode)} · ลิงก์เดียวรวม 9 กลุ่ม</span>
+            <span class="hsd-srp-html-pill is-locked-mine-pill">✓ ไม่ต้องแยก Breakout Room</span>
+            ${liveBadgeHtml}
+          </div>
+          <div class="hsd-srp-room-name">Case Discussion: ${escHtml(modCode)} — สไลด์รวมทั้ง 9 กลุ่มพื้นที่ภาคสนาม · ห้อง ${escHtml(uMeta.physicalRoom)}</div>
+          <div class="hsd-srp-inst" title="${escHtml(uMeta.instructorTooltip || uMeta.instructor)}">อ.ผู้สอน: ${escHtml(uMeta.instructor)} · <strong>เปิดสไลด์แล้วไปกดเลขรหัส 3 ตัวท้ายใน Slide 1 เพื่อจัดกลุ่มตามพื้นที่ตัวเอง</strong></div>
+          <div class="hsd-srp-unified-url-pill" title="${escHtml(uMeta.studentQrUrl)}">🔗 ลิงก์เดียว นศพ.: ${escHtml(uMeta.studentQrUrl)}</div>
+        `;
+
+        top.append(qrBtn, metaDiv);
+        uCard.appendChild(top);
+
+        const acts = document.createElement("div");
+        acts.className = "hsd-srp-actions";
+
+        const openUnifiedBtn = document.createElement("button");
+        openUnifiedBtn.type = "button";
+        openUnifiedBtn.className = "hsd-srp-act-btn is-primary is-checkin-pulse";
+        openUnifiedBtn.textContent = isFaculty
+          ? `▶ เปิดสไลด์ ${modCode} (ลิงก์เดียวรวมทั้ง 9 กลุ่มพื้นที่) →`
+          : `▶ เปิดสไลด์ ${modCode} (ลิงก์เดียว · ไปกดรหัส 3 ตัวท้ายในสไลด์) →`;
+        openUnifiedBtn.addEventListener("click", () => openUnifiedHs6Slide());
+
+        const newTabA = document.createElement("a");
+        newTabA.className = "hsd-srp-act-btn is-new-win-btn";
+        newTabA.href = isFaculty ? uMeta.facultyRoomHref : uMeta.studentRoomHref;
+        newTabA.target = "_blank";
+        newTabA.rel = "noopener";
+        newTabA.textContent = "↗ เปิดหน้าต่างใหม่";
+        newTabA.title = `เปิดสไลด์รวม ${modCode} ในแท็บ/หน้าต่างใหม่`;
+
+        const qrZoomBtn = document.createElement("button");
+        qrZoomBtn.type = "button";
+        qrZoomBtn.className = "hsd-srp-act-btn";
+        qrZoomBtn.textContent = "📱 ขยาย QR Code อันเดียว";
+        qrZoomBtn.addEventListener("click", () => openRoomQrZoomModal(modCode, 1));
+
+        const copySingleLinkBtn = document.createElement("button");
+        copySingleLinkBtn.type = "button";
+        copySingleLinkBtn.className = "hsd-srp-act-btn";
+        const copyIdleTxt = isFaculty ? "🔗 คัดลอกลิงก์ นศพ. (ลิงก์เดียว)" : "🔗 คัดลอกลิงก์เดียว";
+        copySingleLinkBtn.textContent = copyIdleTxt;
+        copySingleLinkBtn.title = uMeta.studentQrUrl;
+        copySingleLinkBtn.addEventListener("click", () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(uMeta.studentQrUrl).then(() => {
+              copySingleLinkBtn.textContent = "✓ คัดลอกลิงก์แล้ว!";
+              setTimeout(() => {
+                if (copySingleLinkBtn.isConnected) copySingleLinkBtn.textContent = copyIdleTxt;
+              }, 1600);
+            }).catch(() => {});
+          }
+        });
+
+        acts.append(openUnifiedBtn, newTabA, qrZoomBtn, copySingleLinkBtn);
+        if (isFaculty) {
+          const copyFacBtn = document.createElement("button");
+          copyFacBtn.type = "button";
+          copyFacBtn.className = "hsd-srp-act-btn";
+          copyFacBtn.textContent = "🔴 คัดลอกลิงก์อาจารย์";
+          copyFacBtn.title = targetShareUrl;
+          copyFacBtn.addEventListener("click", () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(targetShareUrl).then(() => {
+                copyFacBtn.textContent = "✓ คัดลอกแล้ว!";
+                setTimeout(() => {
+                  if (copyFacBtn.isConnected) copyFacBtn.textContent = "🔴 คัดลอกลิงก์อาจารย์";
+                }, 1600);
+              }).catch(() => {});
+            }
+          });
+          acts.appendChild(copyFacBtn);
+        }
+
+        uCard.appendChild(acts);
+        grid.appendChild(uCard);
+        return;
+      }
+
       roomIds.forEach((rId) => {
         const meta = getRoomMeta(modCode, rId);
         const rStats = getLiveRoomJoinedStats(rId, modCode);
@@ -2057,7 +2170,7 @@
         qrBtn.type = "button";
         qrBtn.className = "hsd-srp-qr-btn";
         qrBtn.disabled = isLockedOut;
-        qrBtn.title = `คลิกเพื่อขยาย QR Code ประจำ${meta.isFieldSiteMode ? `กลุ่ม ${meta.siteLabel}` : `ห้อง ${meta.roomCode}`} (${meta.displayShortUrl})`;
+        qrBtn.title = `คลิกเพื่อขยาย QR Code ประจำห้อง ${meta.roomCode} (${meta.displayShortUrl})`;
         qrBtn.innerHTML = buildQrSvg(meta.studentQrUrl, "", `QR ห้อง ${meta.roomCode}`);
         qrBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
@@ -2069,30 +2182,21 @@
           ? `<span class="hsd-srp-html-pill is-live-checkin-pill">🟢 ออนไลน์ ${rStats.joinedCount}/${rStats.expectedCount} คน</span>`
           : `<span class="hsd-srp-html-pill">ออนไลน์ 0/${rStats.expectedCount}</span>`;
 
-        const siteBadgeHtml = meta.isFieldSiteMode
-          ? `<span class="hsd-srp-site-badge"><span class="hsd-srp-site-dot" style="background:${escHtml(meta.siteColor)}"></span>${escHtml(meta.siteLabel)}</span>`
-          : "";
-        const lockedOutLabel = lockedRoomMeta && lockedRoomMeta.isFieldSiteMode
-          ? `🔒 กลุ่มของคุณคือ ${escHtml(lockedRoomMeta.siteLabel)}`
-          : `🔒 ห้องของคุณคือห้อง ${lockedRoomId}`;
-        const cardRoomTitle = meta.isFieldSiteMode
-          ? `Breakout Room ${rId} · ${escHtml(meta.siteLabel)} · ${escHtml(meta.physicalRoom)} (${meta.expectedCount} คน)`
-          : `Breakout Room ${rId} · ${escHtml(meta.roomCode)} (${meta.expectedCount} คน)`;
-        const instPrefix = meta.isFieldSiteMode ? "อ.ผู้สอน" : "อ.ประจำห้อง";
+        const lockedOutLabel = `🔒 ห้องของคุณคือห้อง ${lockedRoomId}`;
+        const cardRoomTitle = `Breakout Room ${rId} · ${escHtml(meta.roomCode)} (${meta.expectedCount} คน)`;
 
         const metaDiv = document.createElement("div");
         metaDiv.className = "hsd-srp-meta";
         metaDiv.innerHTML = `
           <div class="hsd-srp-badges">
             <span class="hsd-srp-pin">${escHtml(meta.pinCode)}</span>
-            ${siteBadgeHtml}
             ${meta.htmlFile ? `<span class="hsd-srp-html-pill" title="${escHtml(isFaculty ? meta.facultyRoomFullUrl : meta.studentQrUrl)}">${escHtml(meta.htmlFile)}</span>` : ""}
             ${liveBadgeHtml}
-            ${isLockedTarget ? `<span class="hsd-srp-html-pill is-locked-mine-pill">✓ Breakout Room ของคุณ</span>` : isMine ? `<span class="hsd-srp-html-pill is-locked-mine-pill">★ ${meta.isFieldSiteMode ? "กลุ่มของคุณ" : "ห้องของคุณ"}</span>` : ""}
+            ${isLockedTarget ? `<span class="hsd-srp-html-pill is-locked-mine-pill">✓ Breakout Room ของคุณ</span>` : isMine ? `<span class="hsd-srp-html-pill is-locked-mine-pill">★ ห้องของคุณ</span>` : ""}
             ${isLockedOut ? `<span class="hsd-srp-html-pill is-locked-out-pill">${lockedOutLabel}</span>` : ""}
           </div>
           <div class="hsd-srp-room-name">${cardRoomTitle}</div>
-          <div class="hsd-srp-inst" title="${escHtml(meta.instructorTooltip || meta.instructor)}">${instPrefix}: ${escHtml(meta.instructor)}</div>
+          <div class="hsd-srp-inst" title="${escHtml(meta.instructorTooltip || meta.instructor)}">อ.ประจำห้อง: ${escHtml(meta.instructor)}</div>
         `;
 
         top.append(qrBtn, metaDiv);
@@ -2106,15 +2210,9 @@
         openRoomBtn.className = `hsd-srp-act-btn is-primary${isLockedTarget ? " is-checkin-pulse" : ""}`;
         openRoomBtn.disabled = isLockedOut;
         openRoomBtn.textContent = isFaculty
-          ? meta.isFieldSiteMode
-            ? `▶ เปิด PPT ${meta.siteLabel} (${meta.physicalRoom})`
-            : `▶ เปิด PPT ห้อง ${rId} (${meta.roomCode})`
+          ? `▶ เปิด PPT ห้อง ${rId} (${meta.roomCode})`
           : isLockedTarget
-          ? meta.isFieldSiteMode
-            ? `▶ เข้ากลุ่ม ${meta.siteLabel} (${meta.shortPhysicalRoom}) →`
-            : `▶ เข้าห้อง ${rId} (${meta.roomCode}) →`
-          : meta.isFieldSiteMode
-          ? `▶ เลือกเข้ากลุ่ม ${meta.siteLabel} (${meta.shortPhysicalRoom}) →`
+          ? `▶ เข้าห้อง ${rId} (${meta.roomCode}) →`
           : `▶ เลือกเข้าห้อง ${rId} (${meta.roomCode}) →`;
         openRoomBtn.addEventListener("click", () => {
           if (isLockedOut) return;
@@ -2130,7 +2228,7 @@
         newTabRoomA.target = "_blank";
         newTabRoomA.rel = "noopener";
         newTabRoomA.textContent = "↗ หน้าต่างใหม่";
-        newTabRoomA.title = `เปิด${meta.isFieldSiteMode ? `กลุ่ม ${meta.siteLabel}` : `ห้อง ${rId}`} (${meta.roomCode}) ในหน้าต่าง/แท็บใหม่`;
+        newTabRoomA.title = `เปิดห้อง ${rId} (${meta.roomCode}) ในหน้าต่าง/แท็บใหม่`;
         if (isLockedOut) {
           newTabRoomA.setAttribute("tabindex", "-1");
           newTabRoomA.setAttribute("aria-disabled", "true");
@@ -2154,7 +2252,7 @@
         qrZoomBtn.className = "hsd-srp-act-btn";
         qrZoomBtn.disabled = isLockedOut;
         qrZoomBtn.textContent = "📱 QR";
-        qrZoomBtn.title = `แสดง QR Code สำหรับ${meta.isFieldSiteMode ? `กลุ่ม ${meta.siteLabel}` : `ห้อง ${meta.roomCode}`}`;
+        qrZoomBtn.title = `แสดง QR Code สำหรับห้อง ${meta.roomCode}`;
         qrZoomBtn.addEventListener("click", () => {
           if (isLockedOut) return;
           openRoomQrZoomModal(modCode, rId);
@@ -2233,9 +2331,11 @@
       const akChipUnlocked = Boolean(isFaculty || cPdf.answerKeyUnlocked);
       topRow.innerHTML =
         `<span class="hsd-csl-title">${
-          isFaculty
+          isFieldMode
+            ? `📱 คาบ ${escHtml(modCode)} ใช้ลิงก์เดียว &amp; QR Code อันเดียวทั้ง 9 กลุ่มพื้นที่ (ไม่ต้องแยก Breakout Room · กดเลขรหัส 3 ตัวท้ายใน Slide):`
+            : isFaculty
             ? `🔑 ค้นหานักศึกษาด้วยรหัส 3 ตัวท้าย (${escHtml(modCode)}):`
-            : `🔑 เข้าสู่ Breakout Room (${escHtml(modCode)}${isFieldMode ? " · 9 กลุ่มพื้นที่" : ""}) — เปิดหน้าค้างไว้ = ออนไลน์อัตโนมัติ:`
+            : `🔑 เข้าสู่ Breakout Room (${escHtml(modCode)}) — เปิดหน้าค้างไว้ = ออนไลน์อัตโนมัติ:`
         }</span>` +
         `<div class="hsd-csl-pdfs">` +
         `<a class="hsd-csl-pdf-chip" href="${escHtml(cPdf.modulePdfHref)}" download="${escHtml(cPdf.modulePdfFileName)}">⬇ .PDF ใบงานเปล่า ${escHtml(modCode)} (16:9)</a>` +
@@ -2274,6 +2374,7 @@
     inp.className = "hsd-csl-input";
     inp.placeholder = "กรอกรหัส 3 ตัวท้าย (เช่น 018)";
     inp.value = "";
+    inp.hidden = isFieldMode;
     let userEngagedCsl = false;
     const markEngagedCsl = () => {
       userEngagedCsl = true;
@@ -2334,6 +2435,19 @@
     }
 
     function goRoom(rId, stuObj) {
+      if (isFieldMode) {
+        const uMeta = getRoomMeta(modCode, 1);
+        if (typeof cfg.onNavigate === "function") {
+          cfg.onNavigate(modCode, 0, null, uMeta);
+          return;
+        }
+        if (!isFaculty && root && root.RACM_PORTAL_API && typeof root.RACM_PORTAL_API.openHsDiscussion === "function") {
+          root.RACM_PORTAL_API.openHsDiscussion(modCode);
+          return;
+        }
+        window.location.href = isFaculty ? uMeta.facultyRoomHref : uMeta.studentRoomHref;
+        return;
+      }
       const targetRoom = stuObj ? getStudentAssignedRoom(stuObj, modCode) : clampRoomId(rId, modCode);
       const m = getRoomMeta(modCode, targetRoom);
       if (stuObj) {
@@ -2358,6 +2472,33 @@
 
     function sync() {
       statusWrap.replaceChildren();
+      if (isFieldMode) {
+        const uMeta = getRoomMeta(modCode, 1);
+        const allSt = getAllFieldSiteGroupsLiveStats(modCode);
+        const openUnifiedBtn = document.createElement("button");
+        openUnifiedBtn.type = "button";
+        openUnifiedBtn.className = "hsd-csl-checkin-btn";
+        openUnifiedBtn.textContent = isFaculty
+          ? `▶ เปิดสไลด์ ${modCode} (ลิงก์เดียวรวม 9 กลุ่ม · Check-in ${allSt.totalJoined}/${allSt.totalExpected}) →`
+          : `▶ เปิดสไลด์ ${modCode} (ลิงก์เดียว · ไปกดเลขรหัส 3 ตัวท้ายในสไลด์) →`;
+        openUnifiedBtn.addEventListener("click", () => goRoom(0, null));
+
+        const qrBtn = document.createElement("button");
+        qrBtn.type = "button";
+        qrBtn.className = "hsd-csl-cand-btn";
+        qrBtn.textContent = "📱 QR Code อันเดียว";
+        qrBtn.addEventListener("click", () => openRoomQrZoomModal(modCode, 1));
+
+        const newTabA = document.createElement("a");
+        newTabA.className = "hsd-csl-cand-btn";
+        newTabA.href = isFaculty ? uMeta.facultyRoomHref : uMeta.studentRoomHref;
+        newTabA.target = "_blank";
+        newTabA.rel = "noopener";
+        newTabA.textContent = "↗ เปิดหน้าต่างใหม่";
+
+        statusWrap.append(openUnifiedBtn, qrBtn, newTabA);
+        return;
+      }
       const q = String(curVal || "").trim();
       if (curStu) {
         const rId = getStudentAssignedRoom(curStu, modCode);
@@ -2366,7 +2507,7 @@
         const rStats = getLiveRoomJoinedStats(rId, modCode);
         const myPres = rStats.bySid.get(String(curStu.id));
         const liveTxt = myPres ? " · 🟢 ออนไลน์" : "";
-        const roomDesc = m.isFieldSiteMode ? `${m.siteLabel} (${m.shortPhysicalRoom})` : `${rId} (${m.roomCode})`;
+        const roomDesc = `${rId} (${m.roomCode})`;
         const badge = document.createElement("span");
         badge.className = "hsd-csl-matched";
         badge.innerHTML = `✓ <strong>${escHtml(curStu.id)} (${escHtml(sNo)}) ${escHtml(curStu.nickname || curStu.name)}${escHtml(liveTxt)}</strong> → Breakout Room ${escHtml(roomDesc)}`;
@@ -2374,11 +2515,7 @@
         btn.type = "button";
         btn.className = "hsd-csl-checkin-btn";
         btn.textContent = isFaculty
-          ? m.isFieldSiteMode
-            ? `▶ เปิด PPT ${m.siteLabel}`
-            : `▶ เปิด PPT ห้อง ${rId}`
-          : m.isFieldSiteMode
-          ? `▶ เข้า Breakout Room ${m.siteLabel} (${m.shortPhysicalRoom}) →`
+          ? `▶ เปิด PPT ห้อง ${rId}`
           : `▶ เข้า Breakout Room ห้อง ${rId} (${m.roomCode}) →`;
         btn.addEventListener("click", () => goRoom(rId, curStu));
 
@@ -2428,7 +2565,7 @@
           res.all.slice(0, 4).forEach((cand) => {
             const candRoom = getStudentAssignedRoom(cand, modCode);
             const cMeta = getRoomMeta(modCode, candRoom);
-            const candRoomLbl = cMeta.isFieldSiteMode ? `${cMeta.siteLabel} (${cMeta.shortPhysicalRoom})` : `ห้อง ${candRoom} (${cMeta.roomCode})`;
+            const candRoomLbl = `ห้อง ${candRoom} (${cMeta.roomCode})`;
             const cb = document.createElement("button");
             cb.type = "button";
             cb.className = "hsd-csl-checkin-btn";
@@ -2456,9 +2593,7 @@
           a.className = "tv-hosp-chip";
           a.style.fontSize = "11.8px";
           a.style.padding = "3px 8px";
-          a.textContent = rm.isFieldSiteMode
-            ? `${rm.siteLabel}${cntSuffix} →`
-            : `ห้อง ${rNum} · ${rm.cleanRoomSlug}${cntSuffix} →`;
+          a.textContent = `ห้อง ${rNum} · ${rm.cleanRoomSlug}${cntSuffix} →`;
           a.addEventListener("click", () => goRoom(rNum, null));
           chips.appendChild(a);
         });
@@ -2559,6 +2694,221 @@
       });
     }
     return box;
+  }
+
+  /* ---------- 8c. In-Slide 3-Digit Student ID Keypad & Auto Fieldwork Group Widget (HS6 Slide 1) ---------- */
+  function buildHs6InSlidePinCheckinWidgetDOM(opts) {
+    const cfg = opts || {};
+    const modCode = /^HS[1-6]$/i.test(String(cfg.modCode || "")) ? String(cfg.modCode).toUpperCase() : "HS6";
+    const knownStu = cfg.knownStu && cfg.knownStu.id ? cfg.knownStu : null;
+    const isOnlineHere = Boolean(cfg.isOnlineHere && knownStu);
+
+    const wrap = document.createElement("div");
+    wrap.className = `ppt-hs6-inslide-pin-card${isOnlineHere ? " is-checked-in" : ""}`;
+
+    if (isOnlineHere && knownStu) {
+      const myRoom = getStudentAssignedRoom(knownStu, modCode);
+      const gMeta = getRoomMeta(modCode, myRoom);
+      const gStats = getLiveRoomJoinedStats(myRoom, modCode);
+      const sNo = String(knownStu.id).slice(-3);
+      const displayNick = knownStu.nickname
+        ? `${knownStu.nickname} (${knownStu.fullName || knownStu.name || ""})`
+        : knownStu.fullName || knownStu.name || "";
+
+      if (gMeta.siteColor) {
+        wrap.style.setProperty("--grp-color", gMeta.siteColor);
+      }
+
+      const titleEl = document.createElement("div");
+      titleEl.className = "ppt-hs6-pin-title";
+      titleEl.textContent = `🟢 Check-in สำเร็จ · จัดกลุ่มตามรหัส ${sNo}`;
+
+      const subEl = document.createElement("div");
+      subEl.className = "ppt-hs6-pin-sub";
+      subEl.textContent = `รหัส ${knownStu.id} · ${displayNick} · ห้อง ${gMeta.shortPhysicalRoom}`;
+
+      const grpBadge = document.createElement("div");
+      grpBadge.className = "hsd-ans-group-pill";
+      grpBadge.style.setProperty("--grp-color", gMeta.siteColor || "#2563eb");
+      grpBadge.style.alignSelf = "flex-start";
+      grpBadge.dataset.pptOkStuGroupCnt = "1";
+      grpBadge.dataset.mod = modCode;
+      grpBadge.dataset.room = String(myRoom);
+      grpBadge.innerHTML =
+        `<span class="hsd-ans-group-dot"></span>` +
+        `<span>กลุ่ม ${escHtml(gMeta.siteLabel)} · Check-in แล้ว ${gStats.joinedCount}/${gStats.expectedCount} คน</span>`;
+
+      const acts = document.createElement("div");
+      acts.className = "ppt-ok-stu-lobby-actions";
+      acts.style.marginTop = "2px";
+
+      const startBtn = document.createElement("button");
+      startBtn.type = "button";
+      startBtn.className = "ppt-ok-stu-lobby-btn is-start";
+      startBtn.textContent = "▶ เริ่มทำใบงาน →";
+      startBtn.addEventListener("click", () => {
+        if (typeof cfg.onJumpToFirstQuestion === "function") cfg.onJumpToFirstQuestion();
+      });
+
+      const switchBtn = document.createElement("button");
+      switchBtn.type = "button";
+      switchBtn.className = "ppt-ok-stu-lobby-btn is-leave";
+      switchBtn.textContent = "🔄 กดรหัส 3 ตัวใหม่";
+      switchBtn.addEventListener("click", () => {
+        if (typeof cfg.onChangeStudent === "function") cfg.onChangeStudent();
+      });
+
+      acts.append(startBtn, switchBtn);
+      wrap.append(titleEl, grpBadge, subEl, acts);
+      return wrap;
+    }
+
+    let curDigits = knownStu ? String(knownStu.id).slice(-3) : "";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "ppt-hs6-pin-title";
+    titleEl.textContent = "🔢 กดเลขรหัส 3 ตัวท้ายในสไลด์ → จัดกลุ่มตามพื้นที่ตัวเอง";
+
+    const subEl = document.createElement("div");
+    subEl.className = "ppt-hs6-pin-sub";
+    subEl.textContent = "ใช้ลิงก์เดียวกันทั้ง 9 กลุ่ม (ไม่ต้องแยก Breakout Room) — พอกดรหัส 3 ตัวเสร็จจะขึ้นสีและยอดกลุ่มของคุณทันที";
+
+    const inputRow = document.createElement("div");
+    inputRow.className = "ppt-hs6-pin-input-row";
+
+    const pinInp = document.createElement("input");
+    pinInp.type = "text";
+    pinInp.inputMode = "numeric";
+    applyIdlePinInputGuards(pinInp, "racm_hs6_slide_pin");
+    pinInp.maxLength = 3;
+    pinInp.className = "ppt-hs6-pin-input";
+    pinInp.placeholder = "กดรหัส 3 ตัวท้าย เช่น 018";
+    pinInp.value = curDigits;
+
+    const openSheetSmallBtn = document.createElement("button");
+    openSheetSmallBtn.type = "button";
+    openSheetSmallBtn.className = "ppt-ok-stu-lobby-btn";
+    openSheetSmallBtn.textContent = "▶ ดูโจทย์ →";
+    openSheetSmallBtn.addEventListener("click", () => {
+      if (typeof cfg.onJumpToFirstQuestion === "function") cfg.onJumpToFirstQuestion();
+    });
+
+    inputRow.append(pinInp, openSheetSmallBtn);
+
+    const keypad = document.createElement("div");
+    keypad.className = "ppt-hs6-pin-keypad";
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫", "ล้าง"];
+    keys.forEach((k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `ppt-hs6-kbtn${k === "ล้าง" ? " is-clear" : ""}`;
+      b.textContent = k;
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (k === "ล้าง") {
+          curDigits = "";
+        } else if (k === "⌫") {
+          curDigits = curDigits.slice(0, -1);
+        } else if (curDigits.length < 3) {
+          curDigits += k;
+        } else {
+          curDigits = k;
+        }
+        pinInp.value = curDigits;
+        renderMatchZone();
+      });
+      keypad.appendChild(b);
+    });
+
+    const matchZone = document.createElement("div");
+
+    function confirmMatched(stu) {
+      if (!stu || !stu.id) return;
+      const grpRoom = getStudentAssignedRoom(stu, modCode);
+      if (typeof cfg.onConfirmStudent === "function") {
+        cfg.onConfirmStudent(stu, grpRoom);
+      }
+    }
+
+    function renderMatchZone() {
+      matchZone.replaceChildren();
+      const trimmed = String(curDigits || "").replace(/\D/g, "").slice(0, 3);
+      if (!trimmed) {
+        return;
+      }
+      if (trimmed.length < 3) {
+        const hint = document.createElement("div");
+        hint.className = "ppt-hs6-pin-sub";
+        hint.textContent = `กดเพิ่มอีก ${3 - trimmed.length} หลัก (หรือกด Enter หากเป็นรหัส ${trimmed.padStart(3, "0")})`;
+        matchZone.appendChild(hint);
+        return;
+      }
+      const res = matchStudentsBy3DigitPin(trimmed, 1, modCode);
+      if (!res.all.length) {
+        const err = document.createElement("div");
+        err.className = "hsd-srp-lock-err";
+        err.style.fontSize = "11.8px";
+        err.textContent = `ไม่พบรหัสท้าย "${trimmed}" ในรายชื่อนักศึกษา 169 คน`;
+        matchZone.appendChild(err);
+        return;
+      }
+      res.all.slice(0, 3).forEach((stu) => {
+        const grpRoom = getStudentAssignedRoom(stu, modCode);
+        const gMeta = getRoomMeta(modCode, grpRoom);
+        const gStats = getLiveRoomJoinedStats(grpRoom, modCode);
+        const alreadyIn = gStats.bySid.has(String(stu.id));
+        const nextCount = alreadyIn ? gStats.joinedCount : gStats.joinedCount + 1;
+        const sNo = String(stu.id).slice(-3);
+
+        const mBox = document.createElement("div");
+        mBox.className = "ppt-hs6-pin-match-box";
+        if (gMeta.siteColor) mBox.style.setProperty("--grp-color", gMeta.siteColor);
+
+        const line1 = document.createElement("div");
+        line1.style.cssText = "font-size:12.2px;font-weight:800;line-height:1.35;";
+        line1.innerHTML =
+          `<span class="hsd-ans-group-pill" style="--grp-color:${escHtml(gMeta.siteColor)};margin-right:6px">` +
+          `<span class="hsd-ans-group-dot"></span>กลุ่ม ${escHtml(gMeta.siteLabel)} (${gStats.joinedCount}/${gStats.expectedCount})</span>` +
+          `รหัส ${escHtml(sNo)} · ${escHtml(stu.nickname || stu.name || "")}`;
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className = "ppt-hs6-confirm-btn";
+        if (gMeta.siteColor) confirmBtn.style.setProperty("--grp-color", gMeta.siteColor);
+        confirmBtn.textContent = `🟢 กดยืนยัน Check-in เข้ากลุ่ม ${gMeta.siteLabel} (${nextCount}/${gStats.expectedCount}) →`;
+        confirmBtn.addEventListener("click", () => confirmMatched(stu));
+
+        mBox.append(line1, confirmBtn);
+        matchZone.appendChild(mBox);
+      });
+    }
+
+    pinInp.addEventListener("input", () => {
+      curDigits = pinInp.value.replace(/\D/g, "").slice(0, 3);
+      if (pinInp.value !== curDigits) pinInp.value = curDigits;
+      renderMatchZone();
+    });
+
+    pinInp.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        const raw = pinInp.value.replace(/\D/g, "");
+        if (!raw) return;
+        curDigits = raw.slice(0, 3).padStart(3, "0");
+        pinInp.value = curDigits;
+        const res = matchStudentsBy3DigitPin(curDigits, 1, modCode);
+        if (res.all.length === 1) {
+          confirmMatched(res.all[0]);
+        } else {
+          renderMatchZone();
+        }
+      }
+    });
+
+    renderMatchZone();
+    wrap.append(titleEl, subEl, inputRow, keypad, matchZone);
+    return wrap;
   }
 
   /* ---------- 9. Reusable 3-Digit Student ID Check-in Card + Side-by-Side Room Check-in Status ---------- */
@@ -3629,6 +3979,7 @@
     closeRoomQrZoomModal,
     buildSixRoomPptsSectionDOM,
     buildCompactStepPinLockDOM,
+    buildHs6InSlidePinCheckinWidgetDOM,
     buildRoomCheckinCardElement,
     buildRoomCheckinStatusPanelDOM,
     renderStudentQrCheckinGateDOM,
@@ -3763,10 +4114,10 @@
         <rect x="154" y="222" width="356" height="188" fill="url(#hs6HrhPrism)" stroke="#57534e" stroke-width="1.7" stroke-dasharray="6 4"/>
         <polygon points="510,222 552,188 552,376 510,410" fill="#ebe7aa" fill-opacity="0.78" stroke="#78716c" stroke-width="1.6"/>
 
-        <!-- Inner HRH Cube Label Pill (cleanly positioned above prism!) -->
-        <g transform="translate(154, 152)">
-          <rect x="0" y="0" width="388" height="30" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
-          <text x="194" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.8" font-weight="800" fill="#713f12">2. HRH Cube: เพดานความครอบคลุมจาก “ความพร้อมของกำลังคน”</text>
+        <!-- Inner HRH Cube Label Pill (cleanly positioned inside outer cube frame x=135..505) -->
+        <g transform="translate(144, 148)">
+          <rect x="0" y="0" width="352" height="30" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="176" y="19.5" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="800" fill="#713f12">2. HRH Cube: เพดานความครอบคลุมจาก “ความพร้อมของกำลังคน”</text>
         </g>
 
         <!-- 3. 5-STEP TANAHASHI EFFECTIVE COVERAGE STAIRCASE -->
@@ -3780,40 +4131,40 @@
         <polygon points="154,410 154,376 225,376 225,340 296,340 296,304 367,304 367,268 438,268 438,232 510,232 510,410"
                  fill="url(#hs6HrhFront)" stroke="#3f3d1d" stroke-width="2.2"/>
 
-        <!-- Bilingual Step Labels -->
+        <!-- Bilingual Step Labels (66px wide inside each 71px step — zero riser overlap!) -->
         <g font-family="'Anuphan','Sarabun',sans-serif" text-anchor="middle">
           <g class="hs6-svg-step-glow-1">
-            <rect x="157" y="380" width="88" height="27" rx="5" fill="#ffffff" fill-opacity="0.9"/>
-            <text x="201" y="392" font-size="11.4" font-weight="800" fill="#0f172a">Availability</text>
-            <text x="201" y="404" font-size="10" font-weight="700" fill="#334155">มีบริการ/บุคลากร</text>
+            <rect x="156.5" y="380" width="66" height="27" rx="5" fill="#ffffff" fill-opacity="0.93"/>
+            <text x="189.5" y="391.5" font-size="9.6" font-weight="800" fill="#0f172a">Availability</text>
+            <text x="189.5" y="403" font-size="8.6" font-weight="700" fill="#334155">มีบริการ</text>
           </g>
           <g class="hs6-svg-step-glow-2">
-            <rect x="228" y="344" width="86" height="27" rx="5" fill="#ffffff" fill-opacity="0.9"/>
-            <text x="271" y="356" font-size="11.4" font-weight="800" fill="#0f172a">Accessibility</text>
-            <text x="271" y="368" font-size="10" font-weight="700" fill="#334155">เข้าถึงสะดวก</text>
+            <rect x="227.5" y="344" width="66" height="27" rx="5" fill="#ffffff" fill-opacity="0.93"/>
+            <text x="260.5" y="355.5" font-size="9.6" font-weight="800" fill="#0f172a">Accessibility</text>
+            <text x="260.5" y="367" font-size="8.6" font-weight="700" fill="#334155">เข้าถึงได้</text>
           </g>
           <g class="hs6-svg-step-glow-3">
-            <rect x="299" y="308" width="88" height="27" rx="5" fill="#ffffff" fill-opacity="0.9"/>
-            <text x="343" y="320" font-size="11.4" font-weight="800" fill="#0f172a">Acceptability</text>
-            <text x="343" y="332" font-size="10" font-weight="700" fill="#334155">ผู้ป่วยยอมรับได้</text>
+            <rect x="298.5" y="308" width="66" height="27" rx="5" fill="#ffffff" fill-opacity="0.93"/>
+            <text x="331.5" y="319.5" font-size="9.4" font-weight="800" fill="#0f172a">Acceptability</text>
+            <text x="331.5" y="331" font-size="8.6" font-weight="700" fill="#334155">ยอมรับได้</text>
           </g>
           <g class="hs6-svg-step-glow-4">
-            <rect x="369" y="272" width="90" height="27" rx="5" fill="#ffffff" fill-opacity="0.92"/>
-            <text x="414" y="284" font-size="11.4" font-weight="800" fill="#0f172a">Utilization</text>
-            <text x="414" y="296" font-size="10" font-weight="700" fill="#334155">มารับบริการจริง</text>
+            <rect x="369.5" y="272" width="66" height="27" rx="5" fill="#ffffff" fill-opacity="0.93"/>
+            <text x="402.5" y="283.5" font-size="9.6" font-weight="800" fill="#0f172a">Utilization</text>
+            <text x="402.5" y="295" font-size="8.6" font-weight="700" fill="#334155">ใช้จริง</text>
           </g>
           <g class="hs6-svg-step-glow-5">
-            <rect x="441" y="236" width="67" height="31" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
-            <text x="474.5" y="249" font-size="12" font-weight="900" fill="#065f46">Quality</text>
-            <text x="474.5" y="262" font-size="10.2" font-weight="800" fill="#047857">ได้ผลจริง</text>
+            <rect x="441" y="236" width="66" height="30" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="474" y="249" font-size="10.8" font-weight="900" fill="#065f46">Quality</text>
+            <text x="474" y="261" font-size="9.2" font-weight="800" fill="#047857">ได้ผลจริง</text>
           </g>
         </g>
 
         <!-- Animated Escalating Effective Coverage Flow Curve -->
         <path d="M 176 368 Q 245 316 322 284 T 474 222" fill="none" stroke="#059669" stroke-width="3.6" class="hs6-svg-flow-dash" marker-end="url(#hs6ArrGreen)"/>
-        <g transform="translate(168, 232)">
-          <rect x="0" y="0" width="196" height="26" rx="13" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
-          <text x="98" y="17" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="800" fill="#065f46">⤴ ไต่บันได 5 ขั้นสู่ Effective Coverage</text>
+        <g transform="translate(162, 232)">
+          <rect x="0" y="0" width="214" height="26" rx="13" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="107" y="17" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.8" font-weight="800" fill="#065f46">⤴ ไต่บันได 5 ขั้นสู่ Effective Coverage</text>
         </g>
 
         <!-- Outer Cube Front Frame Outline -->
@@ -3823,19 +4174,19 @@
         <line x1="616" y1="60" x2="616" y2="180" stroke="#e11d48" stroke-width="3.2" class="hs6-svg-flow-dash" marker-start="url(#hs6ArrRose)" marker-end="url(#hs6ArrRose)"/>
         <g transform="translate(630, 62)">
           <rect x="0" y="0" width="264" height="58" rx="10" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
-          <text x="11" y="21" font-family="'Anuphan','Sarabun',sans-serif" font-size="13" font-weight="800" fill="#9f1239">ภาระจ่ายเงินเองหน้างาน (OOP)</text>
-          <text x="11" y="39" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="700" fill="#be123c">(Services that entail a cost</text>
-          <text x="11" y="53" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="700" fill="#be123c">to the user)</text>
+          <text x="11" y="21" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.6" font-weight="800" fill="#9f1239">ภาระจ่ายเงินเองหน้างาน (OOP)</text>
+          <text x="11" y="39" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="700" fill="#be123c">(Services that entail a cost</text>
+          <text x="11" y="53" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="700" fill="#be123c">to the user)</text>
         </g>
 
         <line x1="616" y1="340" x2="616" y2="192" stroke="#1d4ed8" stroke-width="3.4" marker-end="url(#hs6ArrBlue)"/>
         <g transform="translate(630, 134)">
           <g class="hs6-svg-nudge-y">
             <rect x="0" y="0" width="264" height="84" rx="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
-            <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.4" font-weight="800" fill="#1e3a8a">↑ แกน Y (Direct Costs Covered)</text>
-            <text x="11" y="42" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="700" fill="#1e293b">สัดส่วนค่าใช้จ่ายที่ไม่ต้องจ่ายเงินเอง</text>
-            <text x="11" y="60" font-family="'Anuphan','Sarabun',sans-serif" font-size="11" font-weight="600" fill="#475569">(Proportion of services not requiring</text>
-            <text x="11" y="75" font-family="'Anuphan','Sarabun',sans-serif" font-size="11" font-weight="600" fill="#475569">out-of-pocket fee at point of service)</text>
+            <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="13" font-weight="800" fill="#1e3a8a">↑ แกน Y (Direct Costs Covered)</text>
+            <text x="11" y="42" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="700" fill="#1e293b">สัดส่วนค่าใช้จ่ายที่ไม่ต้องจ่ายเงินเอง</text>
+            <text x="11" y="60" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="600" fill="#475569">(Proportion of services not requiring</text>
+            <text x="11" y="75" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="600" fill="#475569">out-of-pocket fee at point of service)</text>
           </g>
         </g>
 
@@ -3843,49 +4194,49 @@
         <line x1="558" y1="380" x2="602" y2="344" stroke="#d97706" stroke-width="3.2" marker-start="url(#hs6ArrAmber)" marker-end="url(#hs6ArrAmber)"/>
         <g transform="translate(630, 234)">
           <rect x="0" y="0" width="264" height="54" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
-          <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.8" font-weight="800" fill="#92400e">ช่องว่างชุดบริการที่ยังไม่ครอบคลุม</text>
-          <text x="11" y="41" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="700" fill="#b45309">(Gaps in essential services)</text>
+          <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.4" font-weight="800" fill="#92400e">ช่องว่างชุดบริการที่ยังไม่ครอบคลุม</text>
+          <text x="11" y="41" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="700" fill="#b45309">(Gaps in essential services)</text>
         </g>
 
         <line x1="522" y1="436" x2="626" y2="350" stroke="#0d9488" stroke-width="3.6" class="hs6-svg-flow-dash" marker-end="url(#hs6ArrTeal)"/>
         <g transform="translate(630, 304)">
           <g class="hs6-svg-nudge-z">
             <rect x="0" y="0" width="264" height="78" rx="11" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.6"/>
-            <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.4" font-weight="800" fill="#065f46">↗ แกน Z (Essential Services)</text>
-            <text x="11" y="42" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="700" fill="#1e293b">สัดส่วนบริการที่จำเป็นที่ครอบคลุม</text>
-            <text x="11" y="61" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.8" font-weight="600" fill="#475569">(Proportion of essential services covered)</text>
+            <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="13" font-weight="800" fill="#065f46">↗ แกน Z (Essential Services)</text>
+            <text x="11" y="42" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="700" fill="#1e293b">สัดส่วนบริการที่จำเป็นที่ครอบคลุม</text>
+            <text x="11" y="61" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.4" font-weight="600" fill="#475569">(Proportion of essential services covered)</text>
           </g>
         </g>
 
         <!-- 6. X AXIS & POPULATION / EFFECTIVE COVERAGE GAPS -->
         <line x1="44" y1="444" x2="150" y2="444" stroke="#e11d48" stroke-width="3" marker-start="url(#hs6ArrRose)" marker-end="url(#hs6ArrRose)"/>
-        <g transform="translate(18, 456)">
-          <rect x="0" y="0" width="142" height="54" rx="9" fill="#fff1f2" stroke="#fda4af" stroke-width="1.4"/>
-          <text x="71" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="800" fill="#9f1239">ประชากรที่ยังไร้สิทธิ</text>
-          <text x="71" y="36" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="700" fill="#be123c">(Population needing</text>
-          <text x="71" y="49" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="700" fill="#be123c">services, not covered)</text>
+        <g transform="translate(12, 454)">
+          <rect x="0" y="0" width="138" height="54" rx="9" fill="#fff1f2" stroke="#fda4af" stroke-width="1.4"/>
+          <text x="69" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="800" fill="#9f1239">ประชากรที่ยังไร้สิทธิ</text>
+          <text x="69" y="35" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="9.8" font-weight="700" fill="#be123c">(Population needing</text>
+          <text x="69" y="48" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="9.8" font-weight="700" fill="#be123c">services, not covered)</text>
         </g>
 
         <line x1="158" y1="444" x2="506" y2="444" stroke="#334155" stroke-width="2.4" stroke-dasharray="6 4" marker-start="url(#hs6ArrBlue)" marker-end="url(#hs6ArrBlue)"/>
-        <text x="336" y="464" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.2" font-weight="800" fill="#1e293b">ใครได้รับความครอบคลุมที่มีประสิทธิผลจริง? (Who gets effective coverage?)</text>
+        <text x="348" y="465" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="800" fill="#1e293b">ใครได้รับความครอบคลุมที่มีประสิทธิผลจริง? (Who gets effective coverage?)</text>
 
         <line x1="166" y1="482" x2="434" y2="482" stroke="#d97706" stroke-width="3.4" class="hs6-svg-flow-dash" marker-start="url(#hs6ArrAmber)" marker-end="url(#hs6ArrAmber)"/>
-        <rect x="190" y="490" width="214" height="36" rx="9" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
-        <text x="297" y="506" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.8" font-weight="800" fill="#92400e">ช่องว่างความครอบคลุมที่มีประสิทธิผล</text>
-        <text x="297" y="520" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="700" fill="#b45309">(Effective coverage gap)</text>
+        <rect x="184" y="490" width="222" height="36" rx="9" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="295" y="506" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="800" fill="#92400e">ช่องว่างความครอบคลุมที่มีประสิทธิผล</text>
+        <text x="295" y="520" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.2" font-weight="700" fill="#b45309">(Effective coverage gap)</text>
 
         <line x1="440" y1="482" x2="508" y2="482" stroke="#059669" stroke-width="4" marker-start="url(#hs6ArrGreen)" marker-end="url(#hs6ArrGreen)"/>
-        <rect x="418" y="490" width="138" height="36" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
-        <text x="487" y="506" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="800" fill="#065f46">ได้รับบริการคุณภาพจริง</text>
-        <text x="487" y="520" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.5" font-weight="700" fill="#047857">(Effective coverage)</text>
+        <rect x="418" y="490" width="146" height="36" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+        <text x="491" y="506" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="800" fill="#065f46">ได้รับบริการคุณภาพจริง</text>
+        <text x="491" y="520" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.2" font-weight="700" fill="#047857">(Effective coverage)</text>
 
         <!-- Full X Axis Baseline Animated Arrow -->
         <line x1="40" y1="544" x2="564" y2="544" stroke="#1d4ed8" stroke-width="4" class="hs6-svg-flow-dash" marker-end="url(#hs6ArrBlue)"/>
         <g transform="translate(38, 554)">
           <g class="hs6-svg-nudge-x">
-            <rect x="0" y="0" width="554" height="46" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
-            <text x="14" y="20" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.2" font-weight="800" fill="#1e3a8a">→ แกน X (Population Coverage): สัดส่วนประชากรที่ได้รับความคุ้มครองด้านสุขภาพ</text>
-            <text x="14" y="37" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="600" fill="#475569">(X axis represents the percentage of the population covered by health services)</text>
+            <rect x="0" y="0" width="556" height="46" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+            <text x="14" y="20" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.6" font-weight="800" fill="#1e3a8a">→ แกน X (Population Coverage): สัดส่วนประชากรที่ได้รับความคุ้มครองด้านสุขภาพ</text>
+            <text x="14" y="37" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.8" font-weight="600" fill="#475569">(X axis represents the percentage of the population covered by health services)</text>
           </g>
         </g>
 
@@ -3929,9 +4280,9 @@
         <line x1="204" y1="348" x2="614" y2="348" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="6 5"/>
 
         <!-- Target Header Pill -->
-        <g transform="translate(212, 76)">
-          <rect x="0" y="0" width="394" height="34" rx="9" fill="#0f172a" fill-opacity="0.88"/>
-          <text x="197" y="22" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.6" font-weight="800" fill="#ffffff">กรอบเป้าหมายความคุ้มครองถ้วนหน้า 100% (Total Health Needs)</text>
+        <g transform="translate(210, 76)">
+          <rect x="0" y="0" width="396" height="34" rx="9" fill="#0f172a" fill-opacity="0.88"/>
+          <text x="198" y="22" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.8" font-weight="800" fill="#ffffff">กรอบเป้าหมายความคุ้มครองถ้วนหน้า 100% (Total Health Needs)</text>
         </g>
 
         <!-- Inner Current Pooled Funds 3D Cube -->
@@ -3939,19 +4290,19 @@
         <polygon points="482,300 556,242 556,390 482,442" fill="url(#hs6PoolSide)" stroke="#0c4a6e" stroke-width="2"/>
         <rect x="222" y="300" width="260" height="142" fill="url(#hs6PoolFront)" stroke="#0c4a6e" stroke-width="2.2"/>
 
-        <text x="352" y="364" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="19.5" font-weight="800" fill="#ffffff">Current pooled funds</text>
-        <text x="352" y="392" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.8" font-weight="700" fill="#e0f2fe">(งบกองทุนรวมหลักประกันสุขภาพปัจจุบัน)</text>
+        <text x="352" y="364" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="19" font-weight="800" fill="#ffffff">Current pooled funds</text>
+        <text x="352" y="392" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.2" font-weight="700" fill="#e0f2fe">(งบกองทุนรวมหลักประกันสุขภาพปัจจุบัน)</text>
 
         <!-- Outer Front Wireframe -->
         <rect x="72" y="158" width="410" height="284" fill="none" stroke="#1e293b" stroke-width="2.5"/>
 
         <!-- EXPANSION ARROW 1: X AXIS -->
         <line x1="216" y1="394" x2="80" y2="394" stroke="#2563eb" stroke-width="4.2" class="hs6-svg-flow-dash-rev" marker-start="url(#hs6FpBlue)" marker-end="url(#hs6FpBlue)"/>
-        <g transform="translate(80, 310)">
-          <rect x="0" y="0" width="134" height="70" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.8"/>
-          <text x="67" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.6" font-weight="800" fill="#1e3a8a">ขยายสู่ผู้ยังไร้สิทธิ</text>
-          <text x="67" y="40" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.8" font-weight="700" fill="#1d4ed8">Extend to</text>
-          <text x="67" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.8" font-weight="700" fill="#1d4ed8">non-covered</text>
+        <g transform="translate(78, 310)">
+          <rect x="0" y="0" width="136" height="70" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.8"/>
+          <text x="68" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="800" fill="#1e3a8a">ขยายสู่ผู้ยังไร้สิทธิ</text>
+          <text x="68" y="40" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.2" font-weight="700" fill="#1d4ed8">Extend to</text>
+          <text x="68" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.2" font-weight="700" fill="#1d4ed8">non-covered</text>
         </g>
 
         <!-- X Axis Main Baseline Arrow & Thai Label -->
@@ -3960,20 +4311,20 @@
           <g class="hs6-svg-nudge-x">
             <rect x="0" y="0" width="440" height="68" rx="13" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
             <rect x="12" y="12" width="92" height="44" rx="9" fill="#2563eb"/>
-            <text x="58" y="31" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="15" font-weight="800" fill="#ffffff">X axis</text>
-            <text x="58" y="48" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.4" font-weight="700" fill="#dbeafe">แกนประชากร</text>
-            <text x="118" y="30" font-family="'Anuphan','Sarabun',sans-serif" font-size="14.2" font-weight="800" fill="#1e3a8a">ความครอบคลุมประชากร: ใครมีสิทธิบ้าง?</text>
-            <text x="118" y="51" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="12.4" font-weight="700" fill="#475569">Population: who is covered?</text>
+            <text x="58" y="31" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="14.5" font-weight="800" fill="#ffffff">X axis</text>
+            <text x="58" y="48" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11" font-weight="700" fill="#dbeafe">แกนประชากร</text>
+            <text x="118" y="30" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.6" font-weight="800" fill="#1e3a8a">ความครอบคลุมประชากร: ใครมีสิทธิบ้าง?</text>
+            <text x="118" y="51" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="12" font-weight="700" fill="#475569">Population: who is covered?</text>
           </g>
         </g>
 
         <!-- EXPANSION ARROW 2: Y AXIS -->
         <line x1="352" y1="294" x2="352" y2="164" stroke="#e11d48" stroke-width="4.2" class="hs6-svg-flow-dash" marker-start="url(#hs6FpRose)" marker-end="url(#hs6FpRose)"/>
-        <g transform="translate(232, 168)">
-          <rect x="0" y="0" width="234" height="66" rx="11" fill="#fff1f2" stroke="#fb7185" stroke-width="1.8"/>
-          <text x="117" y="23" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.2" font-weight="800" fill="#9f1239">↑ ลดการร่วมจ่าย &amp; ค่าธรรมเนียม</text>
-          <text x="117" y="43" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="12.2" font-weight="700" fill="#be123c">(Reduce cost sharing and fees</text>
-          <text x="117" y="58" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.2" font-weight="700" fill="#be123c">ลดภาระจ่ายเงินเองหน้างาน OOP)</text>
+        <g transform="translate(228, 168)">
+          <rect x="0" y="0" width="242" height="66" rx="11" fill="#fff1f2" stroke="#fb7185" stroke-width="1.8"/>
+          <text x="121" y="23" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.4" font-weight="800" fill="#9f1239">↑ ลดการร่วมจ่าย &amp; ค่าธรรมเนียม</text>
+          <text x="121" y="42" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.4" font-weight="700" fill="#be123c">(Reduce cost sharing and fees</text>
+          <text x="121" y="57" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="10.6" font-weight="700" fill="#be123c">ลดภาระจ่ายเงินเองหน้างาน OOP)</text>
         </g>
 
         <!-- Y Axis Main Right Upward Arrow & Thai Label -->
@@ -3981,22 +4332,22 @@
         <g transform="translate(648, 66)">
           <g class="hs6-svg-nudge-y">
             <rect x="0" y="0" width="228" height="156" rx="13" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
-            <rect x="12" y="12" width="124" height="34" rx="8" fill="#e11d48"/>
-            <text x="74" y="34" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="13.6" font-weight="800" fill="#ffffff">↑ Y axis · ค่าใช้จ่าย</text>
-            <text x="12" y="68" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.6" font-weight="800" fill="#9f1239">สัดส่วนค่าใช้จ่ายที่</text>
-            <text x="12" y="88" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.6" font-weight="800" fill="#9f1239">กองทุนจ่ายแทนผู้ป่วย</text>
-            <text x="12" y="114" font-family="'Plus Jakarta Sans',sans-serif" font-size="12" font-weight="700" fill="#475569">Direct costs: proportion</text>
-            <text x="12" y="132" font-family="'Plus Jakarta Sans',sans-serif" font-size="12" font-weight="700" fill="#475569">of the costs covered</text>
+            <rect x="12" y="12" width="128" height="34" rx="8" fill="#e11d48"/>
+            <text x="76" y="34" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="13" font-weight="800" fill="#ffffff">↑ Y axis · ค่าใช้จ่าย</text>
+            <text x="12" y="68" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.2" font-weight="800" fill="#9f1239">สัดส่วนค่าใช้จ่ายที่</text>
+            <text x="12" y="88" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.2" font-weight="800" fill="#9f1239">กองทุนจ่ายแทนผู้ป่วย</text>
+            <text x="12" y="114" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.6" font-weight="700" fill="#475569">Direct costs: proportion</text>
+            <text x="12" y="132" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.6" font-weight="700" fill="#475569">of the costs covered</text>
           </g>
         </g>
 
-        <!-- EXPANSION ARROW 3: Z AXIS -->
+        <!-- EXPANSION ARROW 3: Z AXIS (fits cleanly inside x=482..614!) -->
         <line x1="558" y1="312" x2="610" y2="272" stroke="#0d9488" stroke-width="4.2" class="hs6-svg-flow-dash" marker-start="url(#hs6FpTeal)" marker-end="url(#hs6FpTeal)"/>
-        <g transform="translate(492, 180)">
-          <rect x="0" y="0" width="132" height="62" rx="10" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.8"/>
-          <text x="66" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="800" fill="#065f46">เพิ่มชุดสิทธิประโยชน์</text>
-          <text x="66" y="39" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.4" font-weight="700" fill="#0f766e">Include other</text>
-          <text x="66" y="54" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.4" font-weight="700" fill="#0f766e">services</text>
+        <g transform="translate(486, 174)">
+          <rect x="0" y="0" width="122" height="62" rx="10" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.8"/>
+          <text x="61" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.8" font-weight="800" fill="#065f46">เพิ่มชุดสิทธิประโยชน์</text>
+          <text x="61" y="39" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="10.4" font-weight="700" fill="#0f766e">Include other</text>
+          <text x="61" y="54" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="10.4" font-weight="700" fill="#0f766e">services</text>
         </g>
 
         <!-- Z Axis Main Diagonal Arrow & Thai Label -->
@@ -4004,11 +4355,11 @@
         <g transform="translate(534, 422)">
           <g class="hs6-svg-nudge-z">
             <rect x="0" y="0" width="342" height="130" rx="13" fill="#f0fdfa" stroke="#14b8a6" stroke-width="2"/>
-            <rect x="12" y="12" width="128" height="34" rx="8" fill="#0d9488"/>
-            <text x="76" y="34" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="13.8" font-weight="800" fill="#ffffff">↗ Z axis · ชุดบริการ</text>
-            <text x="14" y="68" font-family="'Anuphan','Sarabun',sans-serif" font-size="14" font-weight="800" fill="#065f46">ชุดสิทธิประโยชน์: คุ้มครองบริการใดบ้าง?</text>
-            <text x="14" y="92" font-family="'Plus Jakarta Sans',sans-serif" font-size="12.4" font-weight="700" fill="#475569">Services: which services are covered?</text>
-            <text x="14" y="114" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="700" fill="#0f766e">(OPD · IPD · ยาจำเป็น · P&amp;P · โรคค่าใช้จ่ายสูง)</text>
+            <rect x="12" y="12" width="132" height="34" rx="8" fill="#0d9488"/>
+            <text x="78" y="34" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="13.2" font-weight="800" fill="#ffffff">↗ Z axis · ชุดบริการ</text>
+            <text x="14" y="68" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.4" font-weight="800" fill="#065f46">ชุดสิทธิประโยชน์: คุ้มครองบริการใดบ้าง?</text>
+            <text x="14" y="92" font-family="'Plus Jakarta Sans',sans-serif" font-size="12" font-weight="700" fill="#475569">Services: which services are covered?</text>
+            <text x="14" y="114" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="700" fill="#0f766e">(OPD · IPD · ยาจำเป็น · P&amp;P · โรคค่าใช้จ่ายสูง)</text>
           </g>
         </g>
 
@@ -4041,23 +4392,23 @@
         </defs>
 
         <!-- Title Header (Exact Thai Figure Title) -->
-        <text x="28" y="34" font-family="'Anuphan','Sarabun',sans-serif" font-size="18.5" font-weight="800" fill="#0f172a">ภาพที่ 1: รูปแบบการจ่ายค่ารักษาพยาบาลและความเสี่ยงทางการเงินระหว่างกองทุนและหน่วยบริการ</text>
+        <text x="28" y="34" font-family="'Anuphan','Sarabun',sans-serif" font-size="17.8" font-weight="800" fill="#0f172a">ภาพที่ 1: รูปแบบการจ่ายค่ารักษาพยาบาลและความเสี่ยงทางการเงินระหว่างกองทุนและหน่วยบริการ</text>
 
         <!-- Main Plot Frame -->
-        <rect x="28" y="50" width="868" height="486" rx="16" fill="#ffffff" stroke="#93c5fd" stroke-width="1.8"/>
+        <rect x="28" y="50" width="868" height="492" rx="16" fill="#ffffff" stroke="#93c5fd" stroke-width="1.8"/>
 
         <!-- Y-Axis Label Header -->
-        <text x="60" y="92" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="25" font-weight="800" fill="#0f172a">Financial risk</text>
-        <text x="230" y="91" font-family="'Anuphan','Sarabun',sans-serif" font-size="15.5" font-weight="700" fill="#475569">(ระดับความเสี่ยงทางการเงินส่วนเกินต้นทุน)</text>
+        <text x="60" y="92" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="24" font-weight="800" fill="#0f172a">Financial risk</text>
+        <text x="226" y="91" font-family="'Anuphan','Sarabun',sans-serif" font-size="15" font-weight="700" fill="#475569">(ระดับความเสี่ยงทางการเงินส่วนเกินต้นทุน)</text>
 
         <!-- High / Low Y-axis pills -->
         <g transform="translate(46, 122)">
-          <rect x="0" y="0" width="66" height="28" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.4"/>
-          <text x="33" y="19" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="12.5" font-weight="800" fill="#be123c">สูง (High)</text>
+          <rect x="0" y="0" width="68" height="28" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.4"/>
+          <text x="34" y="19" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="12" font-weight="800" fill="#be123c">สูง (High)</text>
         </g>
         <g transform="translate(46, 358)">
-          <rect x="0" y="0" width="66" height="28" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.4"/>
-          <text x="33" y="19" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="12.5" font-weight="800" fill="#1d4ed8">ต่ำ (Low)</text>
+          <rect x="0" y="0" width="68" height="28" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.4"/>
+          <text x="34" y="19" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="12" font-weight="800" fill="#1d4ed8">ต่ำ (Low)</text>
         </g>
 
         <!-- Vertical Grid Guides for the 6 Payment Steps -->
@@ -4088,79 +4439,84 @@
 
         <!-- Crossover Risk-Sharing Node (x=496.5, y=250) -->
         <circle cx="496.5" cy="250" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
-        <g transform="translate(402, 200)">
-          <rect x="0" y="0" width="190" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-          <text x="95" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="800" fill="#334155">⚖️ จุดแบ่งรับความเสี่ยงร่วมกัน</text>
+        <g transform="translate(396, 198)">
+          <rect x="0" y="0" width="202" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="101" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="800" fill="#334155">⚖️ จุดแบ่งรับความเสี่ยงร่วมกัน</text>
         </g>
 
         <!-- Angled PROVIDER Label Badge (Upward Slope ~ -18.25 deg) -->
         <g transform="translate(656, 174) rotate(-18.2)">
           <g class="hs6-svg-nudge-x">
-            <rect x="-126" y="-44" width="252" height="38" rx="11" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
-            <text x="0" y="-20" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="16.5" font-weight="800" fill="#be123c">provider (รพ./หน่วยบริการ) ↗</text>
+            <rect x="-134" y="-44" width="268" height="38" rx="11" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
+            <text x="0" y="-20" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="15.2" font-weight="800" fill="#be123c">provider (รพ./หน่วยบริการ) ↗</text>
           </g>
         </g>
 
         <!-- Angled PAYER Label Badge (Downward Slope ~ +18.25 deg) -->
         <g transform="translate(656, 326) rotate(18.2)">
           <g class="hs6-svg-nudge-x">
-            <rect x="-126" y="8" width="252" height="38" rx="11" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
-            <text x="0" y="32" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="16.5" font-weight="800" fill="#1d4ed8">payer (กองทุนประกันฯ) ↘</text>
+            <rect x="-134" y="8" width="268" height="38" rx="11" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+            <text x="0" y="32" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="15.2" font-weight="800" fill="#1d4ed8">payer (กองทุนประกันฯ) ↘</text>
           </g>
         </g>
 
         <!-- Start-Point Callouts on Left (FFS) -->
-        <g transform="translate(150, 102)">
-          <rect x="0" y="0" width="166" height="26" rx="8" fill="#dbeafe"/>
-          <text x="83" y="17" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.6" font-weight="800" fill="#1e3a8a">กองทุนรับความเสี่ยงสูงสุด</text>
+        <g transform="translate(148, 102)">
+          <rect x="0" y="0" width="178" height="26" rx="8" fill="#dbeafe"/>
+          <text x="89" y="17" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.2" font-weight="800" fill="#1e3a8a">กองทุนรับความเสี่ยงสูงสุด</text>
         </g>
-        <g transform="translate(150, 370)">
-          <rect x="0" y="0" width="156" height="24" rx="8" fill="#ffe4e6"/>
-          <text x="78" y="16" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.4" font-weight="800" fill="#9f1239">รพ. ความเสี่ยงต่ำสุด</text>
+        <g transform="translate(148, 370)">
+          <rect x="0" y="0" width="164" height="24" rx="8" fill="#ffe4e6"/>
+          <text x="82" y="16" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11" font-weight="800" fill="#9f1239">รพ. ความเสี่ยงต่ำสุด</text>
         </g>
 
         <!-- 6 X-Axis Payment Mechanisms (English + Thai + Country A/B markers) -->
         <g font-family="'Plus Jakarta Sans','Anuphan',sans-serif" text-anchor="middle">
-          <g transform="translate(175, 422)">
-            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f172a">Fee for</text>
-            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f172a">service</text>
-            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#475569">จ่ายตามรายชิ้น</text>
+          <g transform="translate(175, 420)">
+            <text x="0" y="0" font-size="15.5" font-weight="800" fill="#0f172a">Fee for</text>
+            <text x="0" y="19" font-size="15.5" font-weight="800" fill="#0f172a">service</text>
+            <text x="0" y="38" font-size="11.6" font-weight="700" fill="#475569">จ่ายตามรายชิ้น</text>
           </g>
-          <g transform="translate(305, 422)">
-            <text x="0" y="0" font-size="16" font-weight="800" fill="#1e3a8a">Fee</text>
-            <text x="0" y="20" font-size="16" font-weight="800" fill="#1e3a8a">schedule</text>
-            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#2563eb">ตารางราคา [ประเทศ A]</text>
+          <g transform="translate(305, 420)">
+            <text x="0" y="0" font-size="15.5" font-weight="800" fill="#1e3a8a">Fee</text>
+            <text x="0" y="19" font-size="15.5" font-weight="800" fill="#1e3a8a">schedule</text>
+            <text x="0" y="38" font-size="11.6" font-weight="700" fill="#2563eb">ตารางราคา</text>
+            <text x="0" y="53" font-size="11.2" font-weight="800" fill="#1d4ed8">[ประเทศ A]</text>
           </g>
-          <g transform="translate(435, 422)">
-            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f172a">Per</text>
-            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f172a">diem</text>
-            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#475569">เหมาจ่ายรายวันนอน</text>
+          <g transform="translate(435, 420)">
+            <text x="0" y="0" font-size="15.5" font-weight="800" fill="#0f172a">Per</text>
+            <text x="0" y="19" font-size="15.5" font-weight="800" fill="#0f172a">diem</text>
+            <text x="0" y="38" font-size="11.6" font-weight="700" fill="#475569">เหมาจ่ายรายวันนอน</text>
           </g>
-          <g transform="translate(565, 422)">
-            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f766e">Per Case</text>
-            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f766e">(DRG)</text>
-            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#0d9488">เหมาจ่ายรายกลุ่มโรค</text>
+          <g transform="translate(565, 420)">
+            <text x="0" y="0" font-size="15.5" font-weight="800" fill="#0f766e">Per Case</text>
+            <text x="0" y="19" font-size="15.5" font-weight="800" fill="#0f766e">(DRG)</text>
+            <text x="0" y="38" font-size="11.6" font-weight="700" fill="#0d9488">เหมาจ่ายรายกลุ่มโรค</text>
           </g>
-          <g transform="translate(695, 422)">
-            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f172a">Per</text>
-            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f172a">episode</text>
-            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#475569">เหมาจ่ายต่อช่วงโรค</text>
+          <g transform="translate(695, 420)">
+            <text x="0" y="0" font-size="15.5" font-weight="800" fill="#0f172a">Per</text>
+            <text x="0" y="19" font-size="15.5" font-weight="800" fill="#0f172a">episode</text>
+            <text x="0" y="38" font-size="11.6" font-weight="700" fill="#475569">เหมาจ่ายต่อช่วงโรค</text>
           </g>
-          <g transform="translate(822, 422)">
-            <text x="0" y="10" font-size="16.5" font-weight="900" fill="#9f1239">Capitation</text>
-            <text x="0" y="34" font-size="12.2" font-weight="800" fill="#be123c">เหมาจ่ายรายหัว</text>
-            <text x="0" y="50" font-size="11.6" font-weight="800" fill="#e11d48">[ประเทศ B]</text>
+          <g transform="translate(822, 420)">
+            <text x="0" y="10" font-size="16" font-weight="900" fill="#9f1239">Capitation</text>
+            <text x="0" y="34" font-size="11.6" font-weight="800" fill="#be123c">เหมาจ่ายรายหัว</text>
+            <text x="0" y="50" font-size="11.2" font-weight="800" fill="#e11d48">[ประเทศ B]</text>
           </g>
         </g>
 
-        <!-- Bundling Direction Bar inside Plot Bottom -->
-        <g transform="translate(150, 488)">
-          <rect x="0" y="0" width="700" height="32" rx="16" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.3"/>
-          <text x="350" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="13" font-weight="800" fill="#1e293b">แยกจ่ายรายรายการ (Unbundled) ━━━━━━━ ระดับการมัดรวมหน่วยการจ่ายเพิ่มขึ้น (Bundling) ➔ ━━━━━━━ มัดรวมสูงสุด (Most Bundled)</text>
+        <!-- Bundling Direction Bar inside Plot Bottom (820px wide with 22px inner margins — zero border overflow!) -->
+        <g transform="translate(52, 492)">
+          <rect x="0" y="0" width="820" height="34" rx="17" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4"/>
+          <text x="22" y="21.5" text-anchor="start" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.8" font-weight="800" fill="#1e293b">แยกจ่ายรายรายการ (Unbundled)</text>
+          <line x1="214" y1="17" x2="258" y2="17" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+          <text x="418" y="21.5" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.8" font-weight="800" fill="#0f172a">ระดับการมัดรวมหน่วยการจ่ายเพิ่มขึ้น (Bundling) ➔</text>
+          <line x1="580" y1="17" x2="624" y2="17" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+          <text x="798" y="21.5" text-anchor="end" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.8" font-weight="800" fill="#1e293b">มัดรวมสูงสุด (Most Bundled)</text>
         </g>
 
         <!-- Exact Thai Note at Bottom -->
-        <text x="28" y="572" font-family="'Anuphan','Sarabun',sans-serif" font-size="16.5" font-weight="700" fill="#0f172a">
+        <text x="28" y="576" font-family="'Anuphan','Sarabun',sans-serif" font-size="15.8" font-weight="700" fill="#0f172a">
           <tspan font-weight="900">หมายเหตุ:</tspan>  payer หมายถึง กองทุนประกันสุขภาพ  และ  provider หมายถึง หน่วยบริการ / โรงพยาบาล
         </text>
       </svg>
@@ -4369,8 +4725,8 @@
       panel.innerHTML = `
         <div class="hs6-fw-fit-zone" data-hs6-min-fs="11" data-hs6-max-fs="26">
           <div class="hs6-fw-fit-inner">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;padding-right:280px;">
-              <div>
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;">
+              <div style="flex:1 1 60%;min-width:0;">
                 <h2 class="hs6-fw-h1" style="margin:0;">ข้อยกเว้นสำคัญ (21 ข้อ) ตามแบบมาตรฐานสัญญาประกันสุขภาพของ คปภ. (คำสั่งนายทะเบียนที่ 56/2562)</h2>
                 <p class="hs6-fw-sub">บริษัทประกันอาจตัดบางข้อออกได้ตามแผนความคุ้มครอง · <strong>กรอบสีแดง/ส้ม = ข้อยกเว้นที่เชื่อมโยงโดยตรงกับกรณีศึกษาที่ 2 (STI/HIV &amp; บริการป้องกันโรคเชิงรุก)</strong></p>
               </div>
@@ -4419,8 +4775,8 @@
       panel.innerHTML = `
         <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="29">
           <div class="hs6-fw-fit-inner">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;padding-right:280px;">
-              <div>
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;">
+              <div style="flex:1 1 60%;min-width:0;">
                 <h2 class="hs6-fw-h1 is-teal" style="margin:0;">Social Security Scheme — เปรียบเทียบสิทธิประกันสังคม มาตรา 33 · 39 · 40</h2>
                 <p class="hs6-fw-sub">กรอบวิเคราะห์แนวทางเพิ่มหลักประกันความมั่นคงด้านรายได้และสังคมสำหรับแรงงานนอกระบบ (เชื่อมโยงโจทย์ข้อ 2.2)</p>
               </div>
@@ -4717,8 +5073,8 @@
       panel.innerHTML = `
         <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
           <div class="hs6-fw-fit-inner">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;padding-right:280px;">
-              <div>
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;">
+              <div style="flex:1 1 60%;min-width:0;">
                 <h2 class="hs6-fw-h1" style="margin:0;">Payment &amp; Provider Behavior — เปรียบเทียบแรงจูงใจของกลไกการจ่ายเงิน</h2>
                 <p class="hs6-fw-sub">ที่มา: WHO World Health Report 2000 — กรอบทฤษฎีหลักสำหรับวิเคราะห์จุดแข็ง–จุดอ่อนของประเทศ A (FFS) และประเทศ B (Capitation) ในโจทย์ข้อ 3.1 &amp; 3.2</p>
               </div>
@@ -4837,8 +5193,11 @@
       if (availH < 40 || availW < 80) return;
 
       const tableWraps = Array.from(zone.querySelectorAll(".hs6-fw-table-wrap"));
-      const minFs = Number(zone.getAttribute("data-hs6-min-fs")) || 11;
-      const maxFs = Number(zone.getAttribute("data-hs6-max-fs")) || 32;
+      const childBoxes = Array.from(
+        zone.querySelectorAll(".hs6-fw-subcard, .hs6-fw-oic-item, .hs6-fw-num-item, .hs6-fw-table th, .hs6-fw-table td")
+      );
+      const minFs = Number(zone.getAttribute("data-hs6-min-fs")) || 10.5;
+      const maxFs = Number(zone.getAttribute("data-hs6-max-fs")) || 30;
       let lo = minFs;
       let hi = maxFs;
       let best = minFs;
@@ -4850,14 +5209,17 @@
           const tbl = tw.querySelector("table");
           return tw.scrollHeight <= tw.clientHeight + 2 && (!tbl || tbl.offsetHeight <= tw.clientHeight + 2);
         });
-        if (fitsOuter && fitsTables) {
+        const fitsChildren = childBoxes.every(
+          (bx) => bx.scrollWidth <= bx.clientWidth + 2 && bx.scrollHeight <= bx.clientHeight + 3
+        );
+        if (fitsOuter && fitsTables && fitsChildren) {
           best = mid;
           lo = mid;
         } else {
           hi = mid;
         }
       }
-      const adjusted = Math.max(9.5, Math.min(maxFs + 4, best * 0.98 + hs6FwFontDeltaPx));
+      const adjusted = Math.max(9.5, Math.min(maxFs + 4, best * 0.97 + hs6FwFontDeltaPx));
       zone.style.setProperty("--hs6-zone-fs", `${adjusted.toFixed(2)}px`);
     });
   }
