@@ -35,5 +35,17 @@ window.RACM_REPO_SLIDES_MANIFEST = {
     "sizeLabel": "12.32 MB · 92 หน้า",
     "uploadedBy": "ผศ. นพ.วิชช์ เกษมทรัพย์",
     "uploadedAt": "1 ธ.ค. 2569"
+  },
+  "w2-d5-hs6-lec": {
+    "sessionId": "w2-d5-hs6-lec",
+    "fileName": "HS6_ระบบประกันสุขภาพ 2569.pdf",
+    "repoPath": "exports/slides/HS6_Health_Insurance_Systems_2569.pdf",
+    "pdfHref": "exports/slides/HS6_Health_Insurance_Systems_2569.pdf",
+    "driveUrl": "https://drive.google.com/file/d/1lovSDUllmChmyAEb59IBp45EPEzDY7MB/view?usp=sharing",
+    "externalUrl": "",
+    "mime": "application/pdf",
+    "sizeLabel": "1.66 MB · 33 หน้า",
+    "uploadedBy": "ผศ. นพ.สัมฤทธิ์ ศรีธำรงสวัสดิ์",
+    "uploadedAt": "3 ธ.ค. 2569"
   }
 };

@@ -4648,6 +4648,7 @@
             <a class="tv-hosp-chip" href="exports/pdf/RACM303_2569_HS2_Slides.pdf" download="RACM303_2569_HS2_Slides.pdf" style="text-decoration:none">⬇ Slide HS2 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/slides/HS3_Desirable_Characteristics_of_HSS_20251119.pdf" data-bypass-pdf-preview="1" download="HS 3 Desirable Characteristics of HSS 20251119.pdf" style="text-decoration:none">⬇ Slide HS3 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/slides/HS4_Health_Promotion_1_Dec_2026.pdf" data-bypass-pdf-preview="1" download="Health Promotion_1 Dec 2026.pdf" style="text-decoration:none">⬇ Slide HS4 (.pdf)</a>
+            <a class="tv-hosp-chip" href="exports/slides/HS6_Health_Insurance_Systems_2569.pdf" data-bypass-pdf-preview="1" download="HS6_ระบบประกันสุขภาพ 2569.pdf" style="text-decoration:none">⬇ Slide HS6 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pdf/RACM303_2569_SPSS_Workshop_Slides.pdf" download="RACM303_2569_SPSS_Workshop_Slides.pdf" style="text-decoration:none">⬇ Slide SPSS (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pdf/ST1.pdf?v=20261128ths16" download="RACM303_ST1_Full.pdf" style="text-decoration:none">⬇ ST1 ฉบับเต็ม (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pdf/ST1-CONCISE.pdf?v=20261128ths16" download="RACM303_ST1_Abridged.pdf" style="text-decoration:none">⬇ ST1 ฉบับย่อ (.pdf)</a>
