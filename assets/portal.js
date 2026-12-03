@@ -1706,6 +1706,18 @@
     return String(modOpt || "").toUpperCase() === "HS6";
   }
 
+  function shouldOmitCaseScenarioFullSlide(caseObj) {
+    return Boolean(
+      caseObj &&
+        String(caseObj.module || "").toUpperCase() === "HS6" &&
+        Number(caseObj.caseNumber) === 1
+    );
+  }
+
+  function shouldOmitQuestionSheetFullSlide(modOpt) {
+    return String(modOpt || "").toUpperCase() === "HS6";
+  }
+
   function getHsModuleMaxRooms(modOpt) {
     return isHsFieldSiteBreakoutMod(modOpt) ? 9 : 6;
   }
@@ -22963,27 +22975,38 @@
     if (!sideCard || !viewportEl || !fitBodyEl) return;
     const runFit = () => {
       if (!sideCard.isConnected) return;
-      const availH = viewportEl.clientHeight;
-      const availW = viewportEl.clientWidth;
-      if (availH < 40 || availW < 80) return;
-      let lo = 7.8;
-      let hi = 16.0;
-      for (let iter = 0; iter < 12; iter += 1) {
+      if (viewportEl.clientHeight < 40 || viewportEl.clientWidth < 80) return;
+      let lo = 9.0;
+      let hi = 28.0;
+      for (let iter = 0; iter < 15; iter += 1) {
         const mid = (lo + hi) / 2;
-        fitBodyEl.style.fontSize = `${mid.toFixed(2)}px`;
-        if (Math.max(fitBodyEl.scrollHeight, fitBodyEl.offsetHeight) <= availH - 4) {
+        const midStr = `${mid.toFixed(2)}px`;
+        sideCard.style.setProperty("--sf-fit-fs", midStr);
+        fitBodyEl.style.fontSize = midStr;
+        const availH = viewportEl.clientHeight;
+        if (Math.max(fitBodyEl.scrollHeight, fitBodyEl.offsetHeight) <= availH - 3) {
           lo = mid;
         } else {
           hi = mid;
         }
       }
-      fitBodyEl.style.fontSize = `${lo.toFixed(2)}px`;
+      const delta = Number(state.hsdSfFontDelta || 0);
+      const finalPx = Math.max(9.0, Math.min(30.0, lo + delta));
+      const finalStr = `${finalPx.toFixed(2)}px`;
+      sideCard.style.setProperty("--sf-fit-fs", finalStr);
+      fitBodyEl.style.fontSize = finalStr;
+      viewportEl.style.overflowY = delta > 0 ? "auto" : "hidden";
     };
     sideCard._runFit = runFit;
     requestAnimationFrame(runFit);
     setTimeout(runFit, 120);
+    setTimeout(runFit, 320);
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+      document.fonts.ready.then(() => requestAnimationFrame(runFit)).catch(() => {});
+    }
     if (!isStaticExport && typeof ResizeObserver === "function") {
       const ro = new ResizeObserver(() => requestAnimationFrame(runFit));
+      ro.observe(sideCard);
       ro.observe(viewportEl);
     }
   }
@@ -23044,8 +23067,11 @@
     const ownerCase = qObj
       ? (HSD_DATA.cases || []).find((c) => (c.questions || []).some((q) => q.id === qObj.id))
       : null;
+    const effMod = modIdOpt || (ownerCase && ownerCase.module) || state.hsdModule || "HS1";
     const scenImgs = getCaseScenarioImageBlocks(ownerCase);
-    const stageDefs = [{ st: 0, lbl: "เนื้อหาโจทย์", tip: "เนื้อหาโจทย์ Scenario เต็มจอ" }];
+    const stageDefs = shouldOmitCaseScenarioFullSlide(ownerCase)
+      ? []
+      : [{ st: 0, lbl: "เนื้อหาโจทย์", tip: "เนื้อหาโจทย์ Scenario เต็มจอ" }];
     scenImgs.forEach((imgBlk, imgIdx) => {
       stageDefs.push({
         st: Number((0.5 + imgIdx * 0.1).toFixed(2)),
@@ -23053,18 +23079,18 @@
         tip: imgBlk.caption || imgBlk.alt || "ดูแผนภาพประกอบโจทย์ขนาดเต็มจอ (16:9 Full Screen)"
       });
     });
-    stageDefs.push(
-      {
+    if (!shouldOmitQuestionSheetFullSlide(effMod)) {
+      stageDefs.push({
         st: 1,
         lbl: "① Sheet เต็ม",
         tip: isTeacherDeck ? "ประเด็นคำถาม & Answer Sheet เปล่านิ่งๆ เต็มจอ" : "ประเด็นคำถาม & Answer Sheet เต็มจอ"
-      },
-      {
-        st: 2,
-        lbl: "② โจทย์+Sheet",
-        tip: isTeacherDeck ? "โจทย์ประกบกับ Answer Sheet เปล่านิ่งๆ" : "โจทย์ประกบกับ Answer Sheet"
-      }
-    );
+      });
+    }
+    stageDefs.push({
+      st: 2,
+      lbl: shouldOmitQuestionSheetFullSlide(effMod) ? "โจทย์+Sheet" : "② โจทย์+Sheet",
+      tip: isTeacherDeck ? "โจทย์ประกบกับ Answer Sheet เปล่านิ่งๆ" : "โจทย์ประกบกับ Answer Sheet"
+    });
     if (isTeacherDeck) {
       stageDefs.push(
         { st: 2.5, lbl: "🟢 คำตอบสด นศ.", tip: "คำตอบสดนักศึกษาแบบ Real-time รายกล่อง (ระบุรหัสนักศึกษา)" },
@@ -27060,17 +27086,19 @@
           qObj: firstQObj,
           shortNum: `Case #${c.caseNumber}`
         });
-        items.push({
-          kind: "case-scenario",
-          pedStage: 0,
-          pedKey: "case-scenario",
-          pedBadge: "เนื้อหาโจทย์ (Scenario Full Screen)",
-          pedShort: "เนื้อหาโจทย์",
-          mod,
-          caseObj: c,
-          qObj: firstQObj,
-          shortNum: `กรณีที่ ${c.caseNumber}`
-        });
+        if (!shouldOmitCaseScenarioFullSlide(c)) {
+          items.push({
+            kind: "case-scenario",
+            pedStage: 0,
+            pedKey: "case-scenario",
+            pedBadge: "เนื้อหาโจทย์ (Scenario Full Screen)",
+            pedShort: "เนื้อหาโจทย์",
+            mod,
+            caseObj: c,
+            qObj: firstQObj,
+            shortNum: `กรณีที่ ${c.caseNumber}`
+          });
+        }
         const scenImgs = getCaseScenarioImageBlocks(c);
         scenImgs.forEach((imgBlk, imgIdx) => {
           items.push({
@@ -27099,23 +27127,25 @@
         const hasCs = Boolean(qObj && qObj.conceptSummarySlide);
         const uInfo = hasCs ? getHsSessionUnlockInfo(qObj, mod.id) : null;
         if (ROLE === "faculty" && state.hsdFacultyMode !== "student") {
-          items.push({
-            kind: "question",
-            pedStage: 1,
-            pedKey: "sheet-full",
-            pedBadge: "ประเด็นคำถาม & Answer Sheet เปล่านิ่งๆ (เต็มจอ)",
-            pedShort: "① Sheet เต็มจอ",
-            mod,
-            caseObj: c,
-            qObj,
-            shortNum
-          });
+          if (!shouldOmitQuestionSheetFullSlide(mod.id)) {
+            items.push({
+              kind: "question",
+              pedStage: 1,
+              pedKey: "sheet-full",
+              pedBadge: "ประเด็นคำถาม & Answer Sheet เปล่านิ่งๆ (เต็มจอ)",
+              pedShort: "① Sheet เต็มจอ",
+              mod,
+              caseObj: c,
+              qObj,
+              shortNum
+            });
+          }
           items.push({
             kind: "question",
             pedStage: 2,
             pedKey: "sheet",
             pedBadge: "โจทย์ประกบกับ Answer Sheet เปล่านิ่งๆ",
-            pedShort: "② โจทย์+Sheet",
+            pedShort: shouldOmitQuestionSheetFullSlide(mod.id) ? "โจทย์+Sheet" : "② โจทย์+Sheet",
             mod,
             caseObj: c,
             qObj,
@@ -27216,17 +27246,19 @@
           }
         } else {
           const keyUnlocked = isAnswerKeyUnlockedForStudent(qObj, mod.id);
-          items.push({
-            kind: "question",
-            pedStage: 1,
-            pedKey: "sheet-full",
-            pedBadge: "ประเด็นคำถาม & Answer Sheet (เต็มจอ)",
-            pedShort: "① Sheet เต็มจอ",
-            mod,
-            caseObj: c,
-            qObj,
-            shortNum
-          });
+          if (!shouldOmitQuestionSheetFullSlide(mod.id)) {
+            items.push({
+              kind: "question",
+              pedStage: 1,
+              pedKey: "sheet-full",
+              pedBadge: "ประเด็นคำถาม & Answer Sheet (เต็มจอ)",
+              pedShort: "① Sheet เต็มจอ",
+              mod,
+              caseObj: c,
+              qObj,
+              shortNum
+            });
+          }
           items.push({
             kind: "question",
             pedStage: 2,
@@ -30771,6 +30803,9 @@
     if (isSameCaseNow && cur.kind === "case-cover") {
       targetIdx = slides.findIndex((s) => s.kind === "case-scenario" && s.caseObj && s.caseObj.id === cObj.id);
       if (targetIdx < 0) {
+        targetIdx = slides.findIndex((s) => s.kind === "scenario-figure" && s.caseObj && s.caseObj.id === cObj.id);
+      }
+      if (targetIdx < 0) {
         targetIdx = slides.findIndex((s) => s.kind === "question" && s.caseObj && s.caseObj.id === cObj.id);
       }
     } else if (isSameCaseNow && cur.kind === "case-scenario") {
@@ -31511,7 +31546,12 @@
         if (caseSw) mRight.appendChild(caseSw);
       }
       if (!exp && slides.length > 1) {
-        const nextScenBtn = make("button", "อ่านเนื้อหาโจทย์ →", "ppt-sm-qpill is-current");
+        const omitScen = shouldOmitCaseScenarioFullSlide(cur.caseObj);
+        const nextScenBtn = make(
+          "button",
+          omitScen ? "ดูแผนภาพ & เนื้อหาโจทย์ →" : "อ่านเนื้อหาโจทย์ →",
+          "ppt-sm-qpill is-current"
+        );
         nextScenBtn.type = "button";
         nextScenBtn.addEventListener("click", () => stepHsQuestionSlide(1));
         mRight.appendChild(nextScenBtn);
@@ -31659,13 +31699,41 @@
 
       const sideCard = make("aside", null, "ppt-sf-side-card");
       const topInfo = make("div", null, "ppt-sf-top");
-      topInfo.appendChild(
+      const topRow = make("div", null, "ppt-sf-top-row");
+      topRow.appendChild(
         make(
           "span",
           `📖 เนื้อหาโจทย์ครบถ้วน & แผนภาพประกอบ · กรณีศึกษาที่ ${cur.caseObj.caseNumber}`,
           "ppt-sf-kicker"
         )
       );
+      if (!exp && !state.isPptSlideSharePopup) {
+        const fsCtrl = make("div", null, "ppt-sf-fs-ctrl hsd-no-print");
+        const minusBtn = make("button", "ก−", "ppt-sf-fs-btn");
+        minusBtn.type = "button";
+        minusBtn.title = "ลดขนาดตัวอักษรเนื้อหาโจทย์";
+        const autoBtn = make("button", "Auto Fit", "ppt-sf-fs-btn");
+        autoBtn.type = "button";
+        autoBtn.title = "ปรับขนาดตัวอักษรให้พอดีกรอบอัตโนมัติ";
+        const plusBtn = make("button", "ก+", "ppt-sf-fs-btn");
+        plusBtn.type = "button";
+        plusBtn.title = "เพิ่มขนาดตัวอักษรเนื้อหาโจทย์";
+        minusBtn.addEventListener("click", () => {
+          state.hsdSfFontDelta = Math.max(-6, Number(state.hsdSfFontDelta || 0) - 1.2);
+          if (typeof sideCard._runFit === "function") sideCard._runFit();
+        });
+        autoBtn.addEventListener("click", () => {
+          state.hsdSfFontDelta = 0;
+          if (typeof sideCard._runFit === "function") sideCard._runFit();
+        });
+        plusBtn.addEventListener("click", () => {
+          state.hsdSfFontDelta = Math.min(8, Number(state.hsdSfFontDelta || 0) + 1.2);
+          if (typeof sideCard._runFit === "function") sideCard._runFit();
+        });
+        fsCtrl.append(minusBtn, autoBtn, plusBtn);
+        topRow.appendChild(fsCtrl);
+      }
+      topInfo.appendChild(topRow);
       topInfo.appendChild(make("h5", cur.caseObj.subtitle || cur.caseObj.title || "", "ppt-sf-title"));
       sideCard.appendChild(topInfo);
 
@@ -32200,7 +32268,9 @@
           const effK = ROLE === "faculty" ? getEffectiveHsKeyStep(cur.qObj.id) : 0;
           rightTitle.innerHTML =
             layout === "live-sheet" && ROLE === "faculty"
-              ? `<span>🟢 กระดาษคำตอบสดแบบ Real-time ประจำห้อง ${LIVE ? LIVE.getRoomId() : 1} (แสดงรหัสนักศึกษารายกล่อง)</span>`
+              ? isHsFieldSiteBreakoutMod((cur.mod && cur.mod.code) || getActiveSlideSessionMod())
+                ? `<span>🟢 กระดาษคำตอบสดแบบ Real-time · คาบ HS6 รวม 9 กลุ่มพื้นที่ภาคสนาม (${LIVE && LIVE.getAnonymousWall() ? "แยกสีตามกลุ่ม · นิรนามรายบุคคล" : "แยกสีตามกลุ่ม · แสดงรหัสนักศึกษา"})</span>`
+                : `<span>🟢 กระดาษคำตอบสดแบบ Real-time ประจำห้อง ${LIVE ? LIVE.getRoomId() : 1} (แสดงรหัสนักศึกษารายกล่อง)</span>`
               : layout === "split-concept" && ROLE === "faculty"
               ? `<span>สังเคราะห์คำตอบ & อ้างอิงเอกสารคำสอน</span>`
               : layout === "split-key-all" && ROLE === "faculty"
@@ -34797,17 +34867,19 @@
           qObj: (c.questions && c.questions[0]) || null,
           shortNum: `Case #${c.caseNumber}`
         });
-        out.push({
-          kind: "case-scenario",
-          pedStage: 0,
-          forceLayout: "case-scenario",
-          pedBadge: "เนื้อหาโจทย์ (Scenario Full Screen)",
-          pedShort: "เนื้อหาโจทย์",
-          mod,
-          caseObj: c,
-          qObj: (c.questions && c.questions[0]) || null,
-          shortNum: `กรณีที่ ${c.caseNumber}`
-        });
+        if (!shouldOmitCaseScenarioFullSlide(c)) {
+          out.push({
+            kind: "case-scenario",
+            pedStage: 0,
+            forceLayout: "case-scenario",
+            pedBadge: "เนื้อหาโจทย์ (Scenario Full Screen)",
+            pedShort: "เนื้อหาโจทย์",
+            mod,
+            caseObj: c,
+            qObj: (c.questions && c.questions[0]) || null,
+            shortNum: `กรณีที่ ${c.caseNumber}`
+          });
+        }
       }
       if (!cfg.forNativePptx) {
         const scenImgs = getCaseScenarioImageBlocks(c);
@@ -34905,9 +34977,17 @@
           });
         };
         if (isTeacherDeck && cfg.contentMode === "all-4-stages") {
+          const omitSheetFull = shouldOmitQuestionSheetFullSlide(mod.id);
           [
-            { st: 1, layout: "sheet", badge: "① ประเด็นคำถาม & Answer Sheet (เต็มจอ)", short: "① Sheet เต็มจอ" },
-            { st: 2, layout: "split-sheet", badge: "② โจทย์ประกบกับ Answer Sheet", short: "② โจทย์+Sheet" },
+            ...(omitSheetFull
+              ? []
+              : [{ st: 1, layout: "sheet", badge: "① ประเด็นคำถาม & Answer Sheet (เต็มจอ)", short: "① Sheet เต็มจอ" }]),
+            {
+              st: 2,
+              layout: "split-sheet",
+              badge: omitSheetFull ? "โจทย์ประกบกับ Answer Sheet" : "② โจทย์ประกบกับ Answer Sheet",
+              short: omitSheetFull ? "โจทย์+Sheet" : "② โจทย์+Sheet"
+            },
             { st: 3, layout: "key-full", badge: "③ Answer Key (เต็มจอ)", short: "③ Key เต็มจอ" },
             { st: 4, layout: "split-key-all", badge: "④ Highlight เนื้อหาโจทย์ ประกบกับ Answer Key", short: "④ Highlight+Key" }
           ].forEach((stDef) => {
@@ -41660,10 +41740,141 @@
     modSec.appendChild(box);
   }
 
+  function resolveModuleByQuestionId(qId) {
+    if (qId) {
+      const m = String(qId).match(/^(HS[1-6])\b/i) || String(qId).match(/^(HS[1-6])[-_]/i);
+      if (m && m[1]) return m[1].toUpperCase();
+      const ownerCase = (HSD_DATA.cases || []).find((c) => (c.questions || []).some((q) => q.id === qId));
+      if (ownerCase && ownerCase.module) return String(ownerCase.module).toUpperCase();
+    }
+    return state.hsdModule && /^HS[1-6]$/i.test(state.hsdModule)
+      ? state.hsdModule.toUpperCase()
+      : state.hsdSlideDeckMod || "HS1";
+  }
+
+  function getHs6LiveGroupFilter() {
+    const g = Number(state.hsdHs6GroupFilter || 0);
+    return g >= 1 && g <= 9 ? Math.floor(g) : 0;
+  }
+
+  function setHs6LiveGroupFilter(groupNum) {
+    const g = Number(groupNum || 0);
+    state.hsdHs6GroupFilter = g >= 1 && g <= 9 ? Math.floor(g) : 0;
+    refreshAllVisibleLiveWalls();
+  }
+
+  function resolveResponseFieldSiteGroupMeta(itOrRec, modCodeOpt) {
+    const effMod = modCodeOpt || resolveModuleByQuestionId(itOrRec && itOrRec.questionId);
+    if (!isHsFieldSiteBreakoutMod(effMod) || !itOrRec) return null;
+    const sm = resolveResponseStudentMeta(itOrRec);
+    const groupId = sm.area
+      ? getStudentHsBreakoutRoom({ area: sm.area, disc: sm.roomId || 1 }, "HS6")
+      : sm.roomId >= 1 && sm.roomId <= 9
+      ? sm.roomId
+      : 1;
+    const rMeta = getHsBreakoutRoomMeta("HS6", groupId);
+    return {
+      groupId,
+      siteName: rMeta.siteName,
+      siteLabel: rMeta.siteLabel,
+      siteColor: rMeta.siteColor
+    };
+  }
+
+  function buildGroupColorPillDOM(gMeta) {
+    if (!gMeta) return null;
+    const pill = make("span", null, "hsd-ans-group-pill");
+    pill.style.setProperty("--grp-color", gMeta.siteColor || "#007aff");
+    const dot = make("span", null, "hsd-ans-group-dot");
+    const txt = make("span", gMeta.siteLabel || `กลุ่ม ${gMeta.groupId}`);
+    pill.append(dot, txt);
+    return pill;
+  }
+
+  function buildCellGroupSummaryDOM(items, modCodeOpt) {
+    if (!isHsFieldSiteBreakoutMod(modCodeOpt) || !Array.isArray(items) || !items.length) return null;
+    const counts = new Map();
+    items.forEach((it) => {
+      const gm = resolveResponseFieldSiteGroupMeta(it, modCodeOpt);
+      if (!gm) return;
+      const prev = counts.get(gm.groupId) || { gm, count: 0 };
+      prev.count += 1;
+      counts.set(gm.groupId, prev);
+    });
+    if (!counts.size) return null;
+    const wrap = make("span", null, "hsd-live-cell-group-summary");
+    Array.from(counts.keys())
+      .sort((a, b) => a - b)
+      .forEach((gid) => {
+        const entry = counts.get(gid);
+        const chip = make("span", null, "hsd-live-cell-gchip");
+        chip.style.setProperty("--grp-color", entry.gm.siteColor || "#007aff");
+        const dot = make("span", null, "hsd-ans-group-dot");
+        const lbl = make("span", `${entry.gm.siteLabel} (${entry.count})`);
+        chip.append(dot, lbl);
+        wrap.appendChild(chip);
+      });
+    return wrap;
+  }
+
+  function sortHs6ResponsesByGroup(arr) {
+    return arr.slice().sort((a, b) => {
+      const ga = resolveResponseFieldSiteGroupMeta(a, "HS6");
+      const gb = resolveResponseFieldSiteGroupMeta(b, "HS6");
+      const gidA = (ga && ga.groupId) || 99;
+      const gidB = (gb && gb.groupId) || 99;
+      if (gidA !== gidB) return gidA - gidB;
+      if (a.status !== b.status) return a.status === "submitted" ? -1 : 1;
+      const diffTs = (b.updatedWallMs || 0) - (a.updatedWallMs || 0);
+      if (Math.abs(diffTs) > 1000) return diffTs;
+      return String(a.studentId || a.participantId || "").localeCompare(String(b.studentId || b.participantId || ""));
+    });
+  }
+
+  function getEffectiveLiveQuestionResponses(qObj, opts) {
+    if (!LIVE || !qObj || !qObj.id) return [];
+    const qMod = resolveModuleByQuestionId(qObj.id);
+    if (!isHsFieldSiteBreakoutMod(qMod)) {
+      return LIVE.getQuestionResponses(qObj.id);
+    }
+    const allSorted = sortHs6ResponsesByGroup(
+      LIVE.getQuestionResponses(qObj.id, { allRooms: true, moduleId: "HS6" })
+    );
+    if (opts && opts.ignoreFilter) return allSorted;
+    const fGrp = getHs6LiveGroupFilter();
+    if (!fGrp) return allSorted;
+    return allSorted.filter((rec) => {
+      const gm = resolveResponseFieldSiteGroupMeta(rec, "HS6");
+      return gm && gm.groupId === fGrp;
+    });
+  }
+
+  function getEffectiveLiveCellResponses(qObj, cellId, opts) {
+    if (!LIVE || !qObj || !qObj.id || !cellId) return [];
+    const qMod = resolveModuleByQuestionId(qObj.id);
+    if (!isHsFieldSiteBreakoutMod(qMod)) {
+      return LIVE.getCellResponses(qObj.id, cellId);
+    }
+    const allSorted = sortHs6ResponsesByGroup(
+      LIVE.getCellResponses(qObj.id, cellId, { allRooms: true, moduleId: "HS6" })
+    );
+    if (opts && opts.ignoreFilter) return allSorted;
+    const fGrp = getHs6LiveGroupFilter();
+    if (!fGrp) return allSorted;
+    return allSorted.filter((it) => {
+      const gm = resolveResponseFieldSiteGroupMeta(it, "HS6");
+      return gm && gm.groupId === fGrp;
+    });
+  }
+
   function buildAnonIndexMap(qId) {
     const map = new Map();
-    if (!LIVE) return map;
-    LIVE.getQuestionResponses(qId).forEach((rec, idx) => {
+    if (!LIVE || !qId) return map;
+    const qMod = resolveModuleByQuestionId(qId);
+    const list = isHsFieldSiteBreakoutMod(qMod)
+      ? sortHs6ResponsesByGroup(LIVE.getQuestionResponses(qId, { allRooms: true, moduleId: "HS6" }))
+      : LIVE.getQuestionResponses(qId);
+    list.forEach((rec, idx) => {
       map.set(rec.participantId, idx + 1);
     });
     return map;
@@ -41676,7 +41887,9 @@
         shortNo: "",
         nick: "",
         fullName: "",
+        area: "",
         disc: 0,
+        roomId: 0,
         shortHashNick: "นศ.",
         idBadgeText: "ไม่ระบุรหัส",
         authorNameText: "ผู้เรียน",
@@ -41700,7 +41913,9 @@
     const fullName = String(
       (rosterStu && (rosterStu.fullName || rosterStu.name)) || itOrRec.fullName || ""
     ).trim();
+    const area = String((rosterStu && rosterStu.area) || itOrRec.area || "").trim();
     const disc = Number((rosterStu && rosterStu.disc) || itOrRec.disc || 0) || 0;
+    const roomId = Number(itOrRec.roomId || 0) || 0;
 
     const cleanFirstName = fullName
       ? fullName.replace(/^(นาย|นางสาว|น\.ส\.|นาง)\s*/, "").trim().split(/\s+/)[0] || ""
@@ -41727,7 +41942,9 @@
       shortNo,
       nick,
       fullName,
+      area,
       disc,
+      roomId,
       shortHashNick,
       idBadgeText,
       authorNameText: authorNameText || (sid ? `นศพ. ${sid}` : "ผู้เรียน"),
@@ -41735,16 +41952,22 @@
     };
   }
 
-  function formatTeamAuthorTitle(itOrRec, isAnon, fallbackIdx) {
+  function formatTeamAuthorTitle(itOrRec, isAnon, fallbackIdx, modCodeOpt) {
+    const gm = resolveResponseFieldSiteGroupMeta(itOrRec, modCodeOpt);
+    const grpPrefix = gm ? `[กลุ่ม ${gm.siteLabel}] ` : "";
     if (isAnon) {
-      return `ผู้ตอบนิรนาม #${fallbackIdx || 1}`;
+      return `${grpPrefix}ผู้ตอบนิรนาม #${fallbackIdx || 1}`;
     }
-    return resolveResponseStudentMeta(itOrRec).fullTitleText;
+    return `${grpPrefix}${resolveResponseStudentMeta(itOrRec).fullTitleText}`;
   }
 
   function buildStudentIdentityChipHeaderDOM(itOrRec, isAnon, fallbackIdx, statusStr, tagLabelsOpt) {
     const meta = make("div", null, "hsd-cell-ans-meta");
     const leftIdWrap = make("div", null, "hsd-cell-ans-idwrap");
+    const gm = resolveResponseFieldSiteGroupMeta(itOrRec, tagLabelsOpt && tagLabelsOpt.modCode);
+    if (gm) {
+      leftIdWrap.appendChild(buildGroupColorPillDOM(gm));
+    }
     if (isAnon) {
       leftIdWrap.appendChild(make("span", `#นิรนาม ${fallbackIdx || 1}`, "hsd-ans-hash-nick is-anon"));
     } else {
@@ -41785,11 +42008,16 @@
     const options = opts || {};
     const isSub = it && it.status === "submitted";
     const sm = resolveResponseStudentMeta(it);
+    const gm = resolveResponseFieldSiteGroupMeta(it, options.modCode);
     const chip = make(
       "div",
       null,
-      `hsd-cell-ans-chip is-inline-chip ${isSub ? "is-submitted" : "is-typing"}`
+      `hsd-cell-ans-chip is-inline-chip ${isSub ? "is-submitted" : "is-typing"}${gm ? " has-group-accent" : ""}`
     );
+    if (gm) {
+      chip.style.setProperty("--grp-color", gm.siteColor || "#007aff");
+      chip.appendChild(buildGroupColorPillDOM(gm));
+    }
     const labelTxt = isAnon ? `#นิรนาม ${anonNum || 1}` : sm.shortHashNick;
     const badgeEl = make(
       "span",
@@ -41814,7 +42042,8 @@
       `hsd-cell-ans-tag ${isSub ? "is-submitted" : "is-typing"}${options.compactTag ? " is-icon-only" : ""}`
     );
     tagEl.title = isSub ? "ส่งคำตอบช่องนี้แล้ว" : "กำลังพิมพ์สดแบบ Real-time";
-    const tipTitle = isAnon ? `ผู้ตอบนิรนาม #${anonNum || 1}` : sm.fullTitleText;
+    const grpTip = gm ? `กลุ่ม ${gm.siteLabel} · ` : "";
+    const tipTitle = isAnon ? `${grpTip}ผู้ตอบนิรนาม #${anonNum || 1}` : `${grpTip}${sm.fullTitleText}`;
     chip.title = options.hintSuffix ? `${tipTitle} · ${options.hintSuffix}` : tipTitle;
     chip.append(badgeEl, textEl, tagEl);
     return chip;
@@ -41856,17 +42085,25 @@
     if (!modal || !card || !LIVE) return;
     card.replaceChildren();
 
-    const items = LIVE.getCellResponses(qObj.id, cellId);
+    const qMod = resolveModuleByQuestionId(qObj && qObj.id);
+    const isFieldMod = isHsFieldSiteBreakoutMod(qMod);
+    const items = getEffectiveLiveCellResponses(qObj, cellId);
     const subCnt = items.filter((x) => x.status === "submitted").length;
     const typCnt = items.length - subCnt;
     const isAnon = isLiveAnonymousWallActive();
     const anonMap = buildAnonIndexMap(qObj.id);
     const blockTitle = [rowLabel, colHeader].filter(Boolean).join(" · ") || cellId;
+    const fGrp = getHs6LiveGroupFilter();
+    const scopeLabel = isFieldMod
+      ? fGrp
+        ? `กลุ่ม ${getHsBreakoutRoomMeta("HS6", fGrp).siteLabel}`
+        : "รวมทั้ง 9 กลุ่มพื้นที่"
+      : `ห้องที่ ${LIVE.getRoomId()}`;
 
     modal._backToCellFn = null;
     const top = make("div", null, "hsd-tk-header");
     top.append(
-      make("h4", `คำตอบสดรายกล่อง (ห้องที่ ${LIVE.getRoomId()}): ${blockTitle}`, "hsd-tk-title"),
+      make("h4", `คำตอบสดรายกล่อง (${scopeLabel}): ${blockTitle}`, "hsd-tk-title"),
       (() => {
         const rc = make("div", null, "tv-modal-head-right");
         const topCloseBtn = make("button", "✕ ปิดหน้าต่าง", "btn sm is-modal-top-close");
@@ -41892,11 +42129,26 @@
 
     const qInfo = make("p", `${qObj.label}: ${qObj.title}`, "hsd-q-prompt");
     qInfo.style.fontWeight = "600";
-    qInfo.style.marginBottom = "10px";
+    qInfo.style.marginBottom = "8px";
     card.appendChild(qInfo);
 
+    if (isFieldMod) {
+      const allCellItems = getEffectiveLiveCellResponses(qObj, cellId, { ignoreFilter: true });
+      const grpSum = buildCellGroupSummaryDOM(allCellItems, qMod);
+      if (grpSum) {
+        grpSum.style.marginBottom = "10px";
+        card.appendChild(grpSum);
+      }
+    }
+
     if (!items.length) {
-      card.appendChild(make("div", "ยังไม่มีคำตอบจากผู้เรียนในห้องนี้", "hsd-resp-empty"));
+      card.appendChild(
+        make(
+          "div",
+          isFieldMod ? "ยังไม่มีคำตอบจากกลุ่มพื้นที่ที่เลือกในช่องนี้" : "ยังไม่มีคำตอบจากผู้เรียนในห้องนี้",
+          "hsd-resp-empty"
+        )
+      );
     } else {
       const listWrap = make("div", null, "hsd-live-cell-stream");
       listWrap.style.maxHeight = "56vh";
@@ -41905,6 +42157,7 @@
       items.forEach((it, idx) => {
         const anonNum = anonMap.get(it.participantId) || idx + 1;
         const chip = buildInlineStudentAnswerChipDOM(it, isAnon, anonNum, {
+          modCode: qMod,
           fontSize: "15px",
           submittedLabel: "✓ ส่งช่องนี้แล้ว",
           typingLabel: "✍ กำลังพิมพ์สด…",
@@ -41941,13 +42194,34 @@
     if (!modal || !card) return;
     card.replaceChildren();
 
+    const qMod = resolveModuleByQuestionId(qObj && qObj.id);
     const isAnon = isLiveAnonymousWallActive();
-    const author = formatTeamAuthorTitle(rec, isAnon, (idxNum || 0) + 1);
+    const author = formatTeamAuthorTitle(rec, isAnon, (idxNum || 0) + 1, qMod);
     const sm = resolveResponseStudentMeta(rec);
+    const gm = resolveResponseFieldSiteGroupMeta(rec, qMod);
+    const roomScopeTxt = gm
+      ? `2C2-03 · กลุ่มพื้นที่ ${gm.siteLabel}`
+      : `ห้องที่ ${LIVE ? LIVE.getRoomId() : 1}`;
 
     const top = make("div", null, "hsd-tk-header");
+    const headTitleEl = make("h4", null, "hsd-tk-title");
+    headTitleEl.style.display = "inline-flex";
+    headTitleEl.style.alignItems = "center";
+    headTitleEl.style.flexWrap = "wrap";
+    headTitleEl.style.gap = "8px";
+    if (gm) {
+      headTitleEl.appendChild(buildGroupColorPillDOM(gm));
+    }
+    headTitleEl.appendChild(
+      make(
+        "span",
+        gm
+          ? `กระดาษคำตอบรายบุคคล (${roomScopeTxt}) — ${isAnon ? `ผู้ตอบนิรนาม #${(idxNum || 0) + 1}` : sm.fullTitleText}`
+          : `กระดาษคำตอบรายบุคคล (${roomScopeTxt}) — ${author}`
+      )
+    );
     top.append(
-      make("h4", `กระดาษคำตอบรายบุคคล (ห้องที่ ${LIVE ? LIVE.getRoomId() : 1}) — ${author}`, "hsd-tk-title"),
+      headTitleEl,
       (() => {
         const rc = make("div", null, "tv-modal-head-right");
         const topCloseBtn = make("button", "✕ ปิดหน้าต่าง", "btn sm is-modal-top-close");
@@ -42292,16 +42566,18 @@
   function populateLiveAnswerSheetCells(sheetHolder, qObj, anonMap) {
     if (!sheetHolder || !LIVE) return;
     const isAnon = isLiveAnonymousWallActive();
+    const qMod = resolveModuleForLiveQuestion(qObj);
+    const isFieldMod = isHsFieldSiteBreakoutMod(qMod);
     const wsRows = (qObj && qObj.worksheet && qObj.worksheet.rows) || [];
     const visibleRowCount = wsRows.filter((r) => !r.isDiagramLinksRow).length || 1;
     const streamMaxHeight =
       visibleRowCount <= 1
         ? "300px"
         : visibleRowCount === 2
-        ? "188px"
+        ? "210px"
         : visibleRowCount === 3
-        ? "136px"
-        : "106px";
+        ? "148px"
+        : "112px";
 
     sheetHolder.querySelectorAll("[data-live-cell-id]").forEach((td) => {
       const cellId = td.getAttribute("data-live-cell-id");
@@ -42309,13 +42585,23 @@
       const rowLabel = td.getAttribute("data-row-label") || "";
       const prevStream = td.querySelector(".hsd-live-cell-stream");
       const prevScrollTop = prevStream ? prevStream.scrollTop : 0;
-      const items = LIVE.getCellResponses(qObj.id, cellId);
+      const items = getEffectiveLiveCellResponses(qObj, cellId);
 
       td.classList.toggle("has-live-ans", items.length > 0);
       td.replaceChildren();
 
       if (!items.length) {
-        td.appendChild(make("div", "รอคำตอบสดจากนักศึกษาในห้องนี้…", "hsd-live-cell-empty"));
+        td.appendChild(
+          make(
+            "div",
+            isFieldMod
+              ? getHs6LiveGroupFilter()
+                ? "รอคำตอบสดจากกลุ่มพื้นที่ที่เลือก…"
+                : "รอคำตอบสดจากทั้ง 9 กลุ่มพื้นที่ภาคสนาม…"
+              : "รอคำตอบสดจากนักศึกษาในห้องนี้…",
+            "hsd-live-cell-empty"
+          )
+        );
         return;
       }
 
@@ -42323,13 +42609,20 @@
       const typCnt = items.length - subCnt;
 
       const cellHead = make("div", null, "hsd-live-cell-head");
+      cellHead.style.flexWrap = "wrap";
+      cellHead.style.gap = "5px 8px";
       const statText =
         subCnt && typCnt
           ? `✓ ส่ง ${subCnt} · ✍ สด ${typCnt} คน`
           : subCnt
           ? `✓ ส่งแล้ว ${subCnt} คน`
           : `✍ พิมพ์สด ${typCnt} คน`;
-      const statEl = make("span", statText, "hsd-live-cell-stat");
+      const statWrap = make("div", null, "hsd-live-cell-group-summary");
+      statWrap.appendChild(make("span", statText, "hsd-live-cell-stat"));
+      if (isFieldMod) {
+        const grpSum = buildCellGroupSummaryDOM(items, qMod);
+        if (grpSum) statWrap.appendChild(grpSum);
+      }
 
       const zoomBtn = make("button", "⤢ ขยาย", "hsd-cell-zoom-btn");
       zoomBtn.type = "button";
@@ -42338,7 +42631,7 @@
         ev.stopPropagation();
         openCellResponsesSpotlight(qObj, cellId, colHeader, rowLabel);
       });
-      cellHead.append(statEl, zoomBtn);
+      cellHead.append(statWrap, zoomBtn);
 
       const stream = make("div", null, "hsd-live-cell-stream");
       stream.style.maxHeight = streamMaxHeight;
@@ -42346,6 +42639,7 @@
       items.forEach((it, idx) => {
         const anonNum = anonMap.get(it.participantId) || idx + 1;
         const chip = buildInlineStudentAnswerChipDOM(it, isAnon, anonNum, {
+          modCode: qMod,
           submittedLabel: "✓ ส่งแล้ว",
           typingLabel: "✍ พิมพ์สด",
           hintSuffix: "คลิกเพื่อขยายดูคำตอบช่องนี้เต็มจอ"
@@ -42379,8 +42673,22 @@
     const wrap = make("div", null, "hsd-ws-wrap hsd-room-roster-live-wrap");
     const isAnon = isLiveAnonymousWallActive();
     const qMod = resolveModuleForLiveQuestion(qObj);
-    const pres = LIVE ? LIVE.getPresenceSummary(roomNum, qMod) : { joinedStudents: [] };
-    const onlineBySid = new Set((pres.joinedStudents || []).map((p) => String(p.studentId || "")));
+    const isFieldMod = isHsFieldSiteBreakoutMod(qMod);
+    const fGrp = isFieldMod ? getHs6LiveGroupFilter() : 0;
+
+    const onlineBySid = new Set();
+    if (LIVE) {
+      if (isFieldMod && !fGrp && typeof LIVE.getAllRoomsPresenceSummary === "function") {
+        const allPres = LIVE.getAllRoomsPresenceSummary(qMod);
+        Object.values((allPres && allPres.rooms) || {}).forEach((rp) => {
+          ((rp && rp.joinedStudents) || []).forEach((p) => onlineBySid.add(String(p.studentId || "")));
+        });
+      } else {
+        const pres = LIVE.getPresenceSummary(isFieldMod && fGrp ? fGrp : roomNum, qMod);
+        (pres.joinedStudents || []).forEach((p) => onlineBySid.add(String(p.studentId || "")));
+      }
+    }
+
     const recBySid = new Map();
     const extraRecs = [];
     (list || []).forEach((rec) => {
@@ -42389,11 +42697,20 @@
       else extraRecs.push(rec);
     });
 
-    const roomStudents = getRoomAssignedRoster(roomNum, qMod)
-      .slice()
-      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const roomStudents = (
+      isFieldMod && !fGrp
+        ? ((ROSTER && ROSTER.students) || []).slice()
+        : getRoomAssignedRoster(isFieldMod && fGrp ? fGrp : roomNum, qMod).slice()
+    ).sort((a, b) => {
+      if (isFieldMod) {
+        const ga = getStudentHsBreakoutRoom(a, "HS6");
+        const gb = getStudentHsBreakoutRoom(b, "HS6");
+        if (ga !== gb) return ga - gb;
+      }
+      return String(a.id).localeCompare(String(b.id));
+    });
 
-    // Also include any student who responded in this room even if assigned to another room
+    // Also include any student who responded even if not in default list
     recBySid.forEach((rec, sid) => {
       if (!roomStudents.some((s) => String(s.id) === sid)) {
         const found = ((ROSTER && ROSTER.students) || []).find((s) => String(s.id) === sid);
@@ -42403,6 +42720,7 @@
             name: rec.fullName || rec.displayName || sid,
             fullName: rec.fullName || "",
             nickname: rec.nickname || "",
+            area: rec.area || "",
             disc: rec.disc || roomNum
           }
         );
@@ -42415,9 +42733,10 @@
     const tbl = make("table", null, "hsd-ws-table hsd-roster-overview-tbl");
     const thead = document.createElement("thead");
     const hr = document.createElement("tr");
-    ["#", "รหัสนักศึกษา", "ชื่อ-นามสกุล (ชื่อเล่น)", "สถานะห้อง", "สถานะข้อนี้", "ตัวอย่างคำตอบที่พิมพ์เข้ามา", "ดูใบงาน"].forEach((h) =>
-      hr.appendChild(make("th", h))
-    );
+    const headers = isFieldMod
+      ? ["#", "กลุ่มพื้นที่", "ผู้ตอบ", "ชื่อ-นามสกุล (ชื่อเล่น)", "สถานะห้อง", "สถานะข้อนี้", "ตัวอย่างคำตอบที่พิมพ์เข้ามา", "ดูใบงาน"]
+      : ["#", "รหัสนักศึกษา", "ชื่อ-นามสกุล (ชื่อเล่น)", "สถานะห้อง", "สถานะข้อนี้", "ตัวอย่างคำตอบที่พิมพ์เข้ามา", "ดูใบงาน"];
+    headers.forEach((h) => hr.appendChild(make("th", h)));
     thead.appendChild(hr);
 
     const tbody = document.createElement("tbody");
@@ -42432,6 +42751,21 @@
       }
 
       trEl.appendChild(make("td", String(idx + 1)));
+
+      if (isFieldMod) {
+        const tdGrp = document.createElement("td");
+        const stuGid = getStudentHsBreakoutRoom(stu, "HS6");
+        const rMetaStu = getHsBreakoutRoomMeta("HS6", stuGid);
+        tdGrp.appendChild(
+          buildGroupColorPillDOM({
+            groupId: stuGid,
+            siteName: rMetaStu.siteName,
+            siteLabel: rMetaStu.siteLabel,
+            siteColor: rMetaStu.siteColor
+          })
+        );
+        trEl.appendChild(tdGrp);
+      }
 
       const tdSid = document.createElement("td");
       if (isAnon) {
@@ -42448,8 +42782,8 @@
         const nick = stu.nickname ? ` (${stu.nickname})` : "";
         const assignedR = getStudentHsBreakoutRoom(stu, qMod);
         const crossRoom =
-          assignedR && assignedR !== Number(roomNum)
-            ? ` · [กลุ่มเดิม ${isHsFieldSiteBreakoutMod(qMod) ? stu.area || assignedR : `ห้อง ${stu.disc}`}]`
+          !isFieldMod && assignedR && assignedR !== Number(roomNum)
+            ? ` · [กลุ่มเดิม ห้อง ${stu.disc}]`
             : "";
         tdName.textContent = `${stu.fullName || stu.name || sid}${nick}${crossRoom}`;
       }
@@ -42503,6 +42837,13 @@
       const anonNum = anonMap.get(rec.participantId) || roomStudents.length + eIdx + 1;
       const trEl = document.createElement("tr");
       trEl.appendChild(make("td", String(roomStudents.length + eIdx + 1)));
+      if (isFieldMod) {
+        const tdGrp = document.createElement("td");
+        const gm = resolveResponseFieldSiteGroupMeta(rec, qMod);
+        if (gm) tdGrp.appendChild(buildGroupColorPillDOM(gm));
+        else tdGrp.textContent = "—";
+        trEl.appendChild(tdGrp);
+      }
       trEl.appendChild(make("td", isAnon ? `นิรนาม #${anonNum}` : "ยังไม่ระบุรหัส"));
       trEl.appendChild(make("td", isAnon ? "ซ่อนชื่อ (โหมดนิรนาม)" : rec.displayName || "ผู้เรียน"));
       trEl.appendChild(make("td", "—"));
@@ -42535,8 +42876,10 @@
       modCodeOpt && /^HS[1-6]$/i.test(modCodeOpt)
         ? String(modCodeOpt).toUpperCase()
         : state.hsdSlideDeckMod || (state.hsdModule !== "ALL" ? state.hsdModule : "HS1");
+    const isFieldMod = isHsFieldSiteBreakoutMod(activeMod);
     if (typeof LIVE.setActiveModule === "function") LIVE.setActiveModule(activeMod);
-    const roomNum = LIVE.getRoomId();
+    const fGrp = isFieldMod ? getHs6LiveGroupFilter() : 0;
+    const roomNum = isFieldMod && fGrp ? fGrp : LIVE.getRoomId();
     const rmDef = LIVE.getRoomDef(roomNum, activeMod);
     const modCases = (HSD_DATA.cases || []).filter((c) => c.module === activeMod);
     const modQuestions = [];
@@ -42551,18 +42894,37 @@
       });
     });
 
-    const pres = LIVE.getPresenceSummary(roomNum, activeMod);
-    const onlineSet = new Set((pres.joinedStudents || []).map((p) => String(p.studentId || "")));
-    const roomRoster = getRoomAssignedRoster(roomNum, activeMod)
-      .slice()
-      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const onlineSet = new Set();
+    if (isFieldMod && !fGrp && typeof LIVE.getAllRoomsPresenceSummary === "function") {
+      const allP = LIVE.getAllRoomsPresenceSummary(activeMod);
+      Object.values((allP && allP.rooms) || {}).forEach((rp) => {
+        ((rp && rp.joinedStudents) || []).forEach((p) => onlineSet.add(String(p.studentId || "")));
+      });
+    } else {
+      const pres = LIVE.getPresenceSummary(roomNum, activeMod);
+      (pres.joinedStudents || []).forEach((p) => onlineSet.add(String(p.studentId || "")));
+    }
+    const roomRoster = (
+      isFieldMod && !fGrp
+        ? ((ROSTER && ROSTER.students) || []).slice()
+        : getRoomAssignedRoster(roomNum, activeMod).slice()
+    ).sort((a, b) => {
+      if (isFieldMod) {
+        const ga = getStudentHsBreakoutRoom(a, "HS6");
+        const gb = getStudentHsBreakoutRoom(b, "HS6");
+        if (ga !== gb) return ga - gb;
+      }
+      return String(a.id).localeCompare(String(b.id));
+    });
 
     const top = make("div", null, "hsd-tk-header");
     top.append(
       make(
         "h4",
-        rmDef && rmDef.siteLabel
-          ? `📊 ภาพรวมกระดาษคำตอบสดประจำกลุ่ม ${rmDef.siteLabel} (${rmDef.physicalRoom || "2C2-03"}) — คาบ ${activeMod}`
+        isFieldMod
+          ? fGrp
+            ? `📊 ภาพรวมกระดาษคำตอบสดประจำกลุ่ม ${rmDef.siteLabel} (2C2-03) — คาบ ${activeMod}`
+            : `📊 ภาพรวมกระดาษคำตอบสดรวมทั้ง 9 กลุ่มพื้นที่ (2C2-03 · ${roomRoster.length} คน) — คาบ ${activeMod}`
           : `📊 ภาพรวมกระดาษคำตอบสดประจำห้อง ${roomNum} (${rmDef.roomCode}) — คาบ ${activeMod}`,
         "hsd-tk-title"
       ),
@@ -42574,19 +42936,37 @@
         topCloseBtn.addEventListener("click", () => {
           modal.hidden = true;
         });
+        if (isFieldMod) {
+          const allBtn = make("button", "🌐 รวม 9 กลุ่ม", `btn sm${!fGrp ? " primary" : ""}`);
+          allBtn.type = "button";
+          allBtn.style.padding = "3px 9px";
+          allBtn.addEventListener("click", () => {
+            state.hsdHs6GroupFilter = 0;
+            refreshAllVisibleLiveWalls();
+            openFacultyRoomOverviewModal(activeMod);
+          });
+          rc.appendChild(allBtn);
+        }
         getHsModuleRoomIds(activeMod).forEach((rId) => {
           const rMetaBtn = getHsBreakoutRoomMeta(activeMod, rId);
-          const rb = make("button", null, `btn sm${rId === roomNum ? " primary" : ""}`);
+          const isAct = isFieldMod ? fGrp === rId : rId === roomNum;
+          const rb = make("button", null, `btn sm${isAct ? " primary" : ""}`);
           rb.type = "button";
           rb.style.padding = "3px 8px";
           if (rMetaBtn.isFieldSiteMode) {
             rb.innerHTML = `<span class="hsd-srp-site-dot" style="background:${escapeHtml(rMetaBtn.siteColor)};margin-right:4px"></span><span>${escapeHtml(rMetaBtn.siteLabel)}</span>`;
-            rb.title = `สลับดูภาพรวมกลุ่มพื้นที่ ${rMetaBtn.siteLabel}`;
+            rb.title = `กรองดูภาพรวมเฉพาะกลุ่มพื้นที่ ${rMetaBtn.siteLabel}`;
           } else {
             rb.textContent = `R${rId}`;
             rb.title = `สลับดูภาพรวมห้องย่อยที่ ${rId}`;
           }
           rb.addEventListener("click", () => {
+            if (isFieldMod) {
+              state.hsdHs6GroupFilter = rId;
+              refreshAllVisibleLiveWalls();
+              openFacultyRoomOverviewModal(activeMod);
+              return;
+            }
             LIVE.setRoom(rId, false);
             if (state.hsdLockedRoomId) state.hsdLockedRoomId = rId;
             renderHsLiveClassroomBar();
@@ -42605,7 +42985,7 @@
 
     const qSummaryStrip = make("div", null, "hsd-live-overview-qstrip");
     modQuestions.forEach((mq) => {
-      const qResps = LIVE.getQuestionResponses(mq.qObj.id);
+      const qResps = getEffectiveLiveQuestionResponses(mq.qObj);
       const subC = qResps.filter((r) => r.status === "submitted").length;
       const typC = qResps.length - subC;
       const pill = make("button", null, "hsd-live-overview-qpill");
@@ -42628,9 +43008,10 @@
     const tbl = make("table", null, "hsd-ws-table hsd-roster-overview-tbl");
     const thead = document.createElement("thead");
     const hr = document.createElement("tr");
-    ["#", "รหัสนักศึกษา", "ชื่อ-สกุล (ชื่อเล่น)", "ออนไลน์", ...modQuestions.map((m) => m.shortLbl)].forEach((h) =>
-      hr.appendChild(make("th", h))
-    );
+    const ovHeaders = isFieldMod
+      ? ["#", "กลุ่มพื้นที่", "ผู้ตอบ", "ชื่อ-สกุล (ชื่อเล่น)", "ออนไลน์", ...modQuestions.map((m) => m.shortLbl)]
+      : ["#", "รหัสนักศึกษา", "ชื่อ-สกุล (ชื่อเล่น)", "ออนไลน์", ...modQuestions.map((m) => m.shortLbl)];
+    ovHeaders.forEach((h) => hr.appendChild(make("th", h)));
     thead.appendChild(hr);
 
     const tbody = document.createElement("tbody");
@@ -42639,6 +43020,21 @@
       const pid = `sid_${sid}`;
       const trEl = document.createElement("tr");
       trEl.appendChild(make("td", String(idx + 1)));
+
+      if (isFieldMod) {
+        const tdGrp = document.createElement("td");
+        const gid = getStudentHsBreakoutRoom(stu, "HS6");
+        const gmMeta = getHsBreakoutRoomMeta("HS6", gid);
+        tdGrp.appendChild(
+          buildGroupColorPillDOM({
+            groupId: gid,
+            siteName: gmMeta.siteName,
+            siteLabel: gmMeta.siteLabel,
+            siteColor: gmMeta.siteColor
+          })
+        );
+        trEl.appendChild(tdGrp);
+      }
 
       const tdSid = document.createElement("td");
       if (isAnon) {
@@ -42665,7 +43061,7 @@
 
       modQuestions.forEach((mq) => {
         const tdQ = document.createElement("td");
-        const qList = LIVE.getQuestionResponses(mq.qObj.id);
+        const qList = getEffectiveLiveQuestionResponses(mq.qObj, { ignoreFilter: true });
         const rec = qList.find((r) => String(r.studentId || "") === sid || r.participantId === pid);
         if (!rec) {
           tdQ.innerHTML = `<span style="color:var(--muted)">—</span>`;
@@ -42710,6 +43106,7 @@
   function populateLiveWallBody(wallEl, qObj) {
     if (!wallEl || !LIVE) return;
     const countBadge = wallEl.querySelector("[data-live-count]");
+    const hs6GroupBar = wallEl.querySelector("[data-live-hs6-group-bar]");
     const sidStrip = wallEl.querySelector("[data-live-sid-strip]");
     const diagHolder = wallEl.querySelector("[data-live-diag-holder]");
     const sheetHolder = wallEl.querySelector("[data-live-sheet-holder]");
@@ -42728,27 +43125,104 @@
       btn.setAttribute("aria-pressed", btn.dataset.liveVmode === mode ? "true" : "false");
     });
 
-    const list = LIVE.getQuestionResponses(qObj.id);
     const qMod = resolveModuleForLiveQuestion(qObj);
+    const isFieldMod = isHsFieldSiteBreakoutMod(qMod);
+    const fGrp = isFieldMod ? getHs6LiveGroupFilter() : 0;
+    const allHs6List = isFieldMod ? getEffectiveLiveQuestionResponses(qObj, { ignoreFilter: true }) : [];
+    const list = isFieldMod ? getEffectiveLiveQuestionResponses(qObj) : LIVE.getQuestionResponses(qObj.id);
     const roomNum = LIVE.getRoomId();
-    const rmDef = LIVE.getRoomDef(roomNum, qMod);
-    const pres = LIVE.getPresenceSummary(roomNum, qMod);
-    const expectedTotal = getRoomAssignedRoster(roomNum, qMod).length || (isHsFieldSiteBreakoutMod(qMod) ? 19 : 28);
+    const rmDef = LIVE.getRoomDef(isFieldMod && fGrp ? fGrp : roomNum, qMod);
+
+    let onlineStudentsCount = 0;
+    let expectedTotal = 28;
+    if (isFieldMod && !fGrp) {
+      expectedTotal = ((ROSTER && ROSTER.students) || []).length || 169;
+      if (typeof LIVE.getAllRoomsPresenceSummary === "function") {
+        const allPres = LIVE.getAllRoomsPresenceSummary(qMod);
+        onlineStudentsCount = (allPres && allPres.totalJoinedStudents) || 0;
+      }
+    } else {
+      const targetR = isFieldMod && fGrp ? fGrp : roomNum;
+      const pres = LIVE.getPresenceSummary(targetR, qMod);
+      onlineStudentsCount = pres.students || 0;
+      expectedTotal = getRoomAssignedRoster(targetR, qMod).length || (isFieldMod ? 19 : 28);
+    }
+
     const subStudents = list.filter((r) => r.status === "submitted").length;
     const typStudents = list.length - subStudents;
-    const rmDisplay = rmDef && rmDef.siteLabel ? `กลุ่ม ${rmDef.siteLabel}` : `ห้อง ${roomNum} (${rmDef.roomCode})`;
+    const rmDisplay = isFieldMod
+      ? fGrp
+        ? `กลุ่ม ${rmDef.siteLabel} (2C2-03)`
+        : "รวมทั้ง 9 กลุ่มพื้นที่ (2C2-03)"
+      : `ห้อง ${roomNum} (${rmDef.roomCode})`;
 
     if (countBadge) {
       countBadge.textContent = list.length
-        ? `${rmDisplay}: ตอบแล้ว ${list.length}/${expectedTotal} คน (✓ ${subStudents} · ✍ ${typStudents} · 🟢 ออนไลน์ ${pres.students})`
-        : `${rmDisplay}: ออนไลน์ ${pres.students}/${expectedTotal} คน · รอคำตอบสด…`;
+        ? `${rmDisplay}: ตอบแล้ว ${list.length}/${expectedTotal} คน (✓ ${subStudents} · ✍ ${typStudents} · 🟢 ออนไลน์ ${onlineStudentsCount})`
+        : `${rmDisplay}: ออนไลน์ ${onlineStudentsCount}/${expectedTotal} คน · รอคำตอบสด…`;
     }
     syncLiveAnonBtnState(anonBtn);
+
+    // HS6 9-Fieldwork-Site Filter Bar (only visible on HS6!)
+    if (hs6GroupBar) {
+      if (!isFieldMod) {
+        hs6GroupBar.hidden = true;
+        hs6GroupBar.replaceChildren();
+      } else {
+        hs6GroupBar.hidden = false;
+        hs6GroupBar.replaceChildren();
+        hs6GroupBar.appendChild(make("span", "กลุ่มพื้นที่:", "hsd-live-hs6-group-bar-lbl"));
+
+        const countByGrp = new Map();
+        allHs6List.forEach((rec) => {
+          const gm = resolveResponseFieldSiteGroupMeta(rec, "HS6");
+          if (gm) countByGrp.set(gm.groupId, (countByGrp.get(gm.groupId) || 0) + 1);
+        });
+
+        const allPill = make(
+          "button",
+          null,
+          `hsd-live-hs6-gpill${!fGrp ? " is-active" : ""}${allHs6List.length ? " has-answers" : ""}`
+        );
+        allPill.type = "button";
+        allPill.setAttribute("data-hs6-group-filter", "0");
+        allPill.append(
+          make("span", "🌐 รวม 9 กลุ่ม"),
+          make("span", String(allHs6List.length), "hsd-live-hs6-gpill-cnt")
+        );
+        allPill.title = "แสดงคำตอบสดรวมทั้ง 9 กลุ่มพื้นที่ภาคสนามพร้อมป้ายสีประจำกลุ่ม";
+        allPill.addEventListener("click", () => setHs6LiveGroupFilter(0));
+        hs6GroupBar.appendChild(allPill);
+
+        getHsModuleRoomIds("HS6").forEach((gid) => {
+          const rMeta = getHsBreakoutRoomMeta("HS6", gid);
+          const cnt = countByGrp.get(gid) || 0;
+          const gp = make(
+            "button",
+            null,
+            `hsd-live-hs6-gpill${fGrp === gid ? " is-active" : ""}${cnt > 0 ? " has-answers" : " is-zero"}`
+          );
+          gp.type = "button";
+          gp.setAttribute("data-hs6-group-filter", String(gid));
+          gp.style.setProperty("--grp-color", rMeta.siteColor || "#007aff");
+          const dot = make("span", null, "hsd-ans-group-dot");
+          const txt = make("span", rMeta.siteLabel);
+          const cntEl = make("span", String(cnt), "hsd-live-hs6-gpill-cnt");
+          gp.append(dot, txt, cntEl);
+          gp.title =
+            fGrp === gid
+              ? `คลิกอีกครั้งเพื่อกลับไปดูรวมทั้ง 9 กลุ่ม`
+              : `กรองดูคำตอบเฉพาะกลุ่มพื้นที่ ${rMeta.siteLabel} (${cnt} คำตอบ)`;
+          gp.addEventListener("click", () => setHs6LiveGroupFilter(fGrp === gid ? 0 : gid));
+          hs6GroupBar.appendChild(gp);
+        });
+      }
+    }
 
     const anonMap = buildAnonIndexMap(qObj.id);
     const isAnon = isLiveAnonymousWallActive();
 
-    // Compact 1-line horizontal strip showing everyone who has typed/submitted in this question (#146 อิ๊กเล้ง)
+    // Compact horizontal strip showing everyone who has typed/submitted in this question
     if (sidStrip) {
       sidStrip.replaceChildren();
       if (!list.length) {
@@ -42759,19 +43233,32 @@
         list.forEach((rec, idx) => {
           const anonNum = anonMap.get(rec.participantId) || idx + 1;
           const sm = resolveResponseStudentMeta(rec);
+          const gm = resolveResponseFieldSiteGroupMeta(rec, qMod);
           const icon = rec.status === "submitted" ? "✓" : "✍";
-          const lbl = isAnon
-            ? `${icon} #นิรนาม ${anonNum}`
-            : `${icon} ${sm.shortHashNick}`;
           const pill = make(
             "button",
-            lbl,
-            `hsd-live-sid-pill ${rec.status === "submitted" ? "is-submitted" : "is-typing"}`
+            null,
+            `hsd-live-sid-pill ${rec.status === "submitted" ? "is-submitted" : "is-typing"}${gm ? " has-group-accent" : ""}`
           );
           pill.type = "button";
+          if (gm) {
+            pill.style.setProperty("--grp-color", gm.siteColor || "#007aff");
+            const dot = make("span", null, "hsd-ans-group-dot");
+            dot.style.display = "inline-block";
+            dot.style.marginRight = "4px";
+            pill.appendChild(dot);
+            pill.appendChild(
+              make(
+                "span",
+                isAnon ? `${gm.siteLabel} · #นิรนาม ${anonNum} ${icon}` : `${gm.siteLabel} · ${sm.shortHashNick} ${icon}`
+              )
+            );
+          } else {
+            pill.textContent = isAnon ? `${icon} #นิรนาม ${anonNum}` : `${icon} ${sm.shortHashNick}`;
+          }
           pill.title = isAnon
-            ? `คลิกเพื่อเปิดดูกระดาษคำตอบของ #นิรนาม ${anonNum}`
-            : `${sm.fullTitleText} · คลิกเพื่อเปิดดูกระดาษคำตอบรายคน`;
+            ? `${gm ? `[กลุ่ม ${gm.siteLabel}] ` : ""}คลิกเพื่อเปิดดูกระดาษคำตอบของ #นิรนาม ${anonNum}`
+            : `${gm ? `[กลุ่ม ${gm.siteLabel}] ` : ""}${sm.fullTitleText} · คลิกเพื่อเปิดดูกระดาษคำตอบรายคน`;
           pill.addEventListener("click", () => openStudentResponseSpotlight(rec, qObj, (anonNum || 1) - 1));
           sidStrip.appendChild(pill);
         });
@@ -42823,18 +43310,31 @@
 
       if (!list.length) {
         grid.appendChild(
-          make("div", "ยังไม่มีผู้เรียนในห้องนี้พิมพ์หรือส่งคำตอบในข้อนี้", "hsd-resp-empty")
+          make(
+            "div",
+            isFieldMod
+              ? fGrp
+                ? "ยังไม่มีคำตอบจากกลุ่มพื้นที่ที่เลือกในข้อนี้"
+                : "ยังไม่มีผู้เรียนในทั้ง 9 กลุ่มพื้นที่พิมพ์หรือส่งคำตอบในข้อนี้"
+              : "ยังไม่มีผู้เรียนในห้องนี้พิมพ์หรือส่งคำตอบในข้อนี้",
+            "hsd-resp-empty"
+          )
         );
       } else {
         list.forEach((rec, idx) => {
           const anonNum = anonMap.get(rec.participantId) || idx + 1;
+          const gm = resolveResponseFieldSiteGroupMeta(rec, qMod);
           const card = make(
             "div",
             null,
-            `hsd-resp-card ${rec.status === "submitted" ? "is-submitted" : "is-typing"}`
+            `hsd-resp-card ${rec.status === "submitted" ? "is-submitted" : "is-typing"}${gm ? " has-group-accent" : ""}`
           );
+          if (gm) {
+            card.style.setProperty("--grp-color", gm.siteColor || "#007aff");
+          }
 
           const top = buildStudentIdentityChipHeaderDOM(rec, isAnon, anonNum, rec.status, {
+            modCode: qMod,
             showFullSid: true,
             submitted: "✓ ส่งคำตอบแล้ว",
             typing: "✍ พิมพ์สด"
@@ -42918,22 +43418,40 @@
 
     const allRoomBtn = make("button", "📊 ภาพรวม", "hsd-tbtn");
     allRoomBtn.type = "button";
-    allRoomBtn.title = "ดูตารางภาพรวมการส่งกระดาษคำตอบของนักศึกษาทุกคนในห้องนี้ครบทุกข้อในคาบ";
+    allRoomBtn.title = "ดูตารางภาพรวมการส่งกระดาษคำตอบของนักศึกษาครบทุกข้อในคาบ";
     allRoomBtn.addEventListener("click", () => openFacultyRoomOverviewModal());
 
     const anonBtn = buildLiveAnonToggleBtnDOM();
 
     const clrBtn = make("button", "🗑 ล้าง", "hsd-tbtn");
     clrBtn.type = "button";
-    clrBtn.title = "ล้างคำตอบสดทั้งหมดในข้อนี้ของห้องนี้";
+    clrBtn.title = "ล้างคำตอบสดทั้งหมดในข้อนี้";
     clrBtn.addEventListener("click", () => {
       if (!LIVE) return;
+      const qMod = resolveModuleForLiveQuestion(qObj);
+      if (isHsFieldSiteBreakoutMod(qMod)) {
+        const fGrp = getHs6LiveGroupFilter();
+        const scopeTxt = fGrp
+          ? `กลุ่ม ${getHsBreakoutRoomMeta("HS6", fGrp).siteLabel}`
+          : "ทั้ง 9 กลุ่มพื้นที่ภาคสนาม";
+        if (!window.confirm(`ต้องการล้างคำตอบสดทั้งหมดใน "${qObj.label}" (${scopeTxt}) หรือไม่?`)) return;
+        if (fGrp) {
+          LIVE.clearQuestionResponses(qObj.id, { roomId: fGrp });
+        } else {
+          LIVE.clearQuestionResponses(qObj.id, { allRooms: true, moduleId: "HS6" });
+        }
+        return;
+      }
       if (!window.confirm(`ต้องการล้างคำตอบสดทั้งหมดใน "${qObj.label}" (ห้องที่ ${LIVE.getRoomId()}) หรือไม่?`)) return;
       LIVE.clearQuestionResponses(qObj.id);
     });
 
     acts.append(viewSeg, allRoomBtn, anonBtn, clrBtn);
     head.append(titleWrap, acts);
+
+    const hs6GroupBar = make("div", null, "hsd-live-hs6-group-bar");
+    hs6GroupBar.setAttribute("data-live-hs6-group-bar", "1");
+    hs6GroupBar.hidden = true;
 
     const sidStrip = make("div", null, "hsd-live-sid-strip");
     sidStrip.setAttribute("data-live-sid-strip", "1");
@@ -42955,7 +43473,7 @@
     rosterHolder.setAttribute("data-live-roster-holder", "1");
     rosterHolder.hidden = true;
 
-    wall.append(head, sidStrip, diagHolder, sheetHolder, grid, rosterHolder);
+    wall.append(head, hs6GroupBar, sidStrip, diagHolder, sheetHolder, grid, rosterHolder);
     populateLiveWallBody(wall, qObj);
     return wall;
   }

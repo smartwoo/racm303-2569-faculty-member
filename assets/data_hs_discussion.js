@@ -5346,7 +5346,7 @@ window.RACM_HS_DISCUSSION_DATA = {
               "title": "Moving towards UHC: Ensuring Needed Services Are Equally Distributed & Easily Accessed",
               "enTitle": "UHC Cube & Effective Coverage Staircase (Campbell et al., 2013)",
               "sourceNote": "Source: Campbell et al. (2013) · Adapted from WHO (2010) & Tanahashi (1978)",
-              "imageSrc": "assets/images/hs6_fw_uhc_effective_coverage.jpg?v=1",
+              "imageSrc": "assets/images/hs6_fw_uhc_effective_coverage.jpg?v=2",
               "imageAlt": "Moving towards UHC: UHC cube (X population, Y direct costs, Z essential services) and HRH effective coverage staircase (Availability, Accessibility, Acceptability, Service utilization, Quality)",
               "caption": "การขับเคลื่อนสู่ UHC ให้ทุกคนเข้าถึงบริการที่จำเป็นอย่างเท่าเทียม ต้องขยายทั้งความครอบคลุมหลักประกันสุขภาพประชากร (แกน X) และลดช่องว่าง 5 ขั้นสู่ความครอบคลุมที่มีประสิทธิผล (Effective Coverage): Availability (หน่วยบริการปฐมภูมิ/กำลังคนกระจายทั่วถึง) → Accessibility (เข้าถึงสะดวก) → Acceptability → Service utilization → Quality",
               "nextBtnLabel": "คำอธิบายบรรยาย 4 หมวด (Slide ถัดไป)"
@@ -5364,7 +5364,7 @@ window.RACM_HS_DISCUSSION_DATA = {
                 "title": "Moving towards UHC: Ensuring Needed Services Are Equally Distributed & Easily Accessed",
                 "enTitle": "UHC Cube & Effective Coverage Staircase (Campbell et al., 2013)",
                 "sourceNote": "Source: Campbell et al. (2013) · Adapted from WHO (2010) & Tanahashi (1978)",
-                "imageSrc": "assets/images/hs6_fw_uhc_effective_coverage.jpg?v=1",
+                "imageSrc": "assets/images/hs6_fw_uhc_effective_coverage.jpg?v=2",
                 "imageAlt": "Moving towards UHC: UHC cube (X population, Y direct costs, Z essential services) and HRH effective coverage staircase (Availability, Accessibility, Acceptability, Service utilization, Quality)",
                 "caption": "การขับเคลื่อนสู่ UHC ให้ทุกคนเข้าถึงบริการที่จำเป็นอย่างเท่าเทียม ต้องขยายทั้งความครอบคลุมหลักประกันสุขภาพประชากร (แกน X) และลดช่องว่าง 5 ขั้นสู่ความครอบคลุมที่มีประสิทธิผล (Effective Coverage): Availability (หน่วยบริการปฐมภูมิ/กำลังคนกระจายทั่วถึง) → Accessibility (เข้าถึงสะดวก) → Acceptability → Service utilization → Quality",
                 "nextBtnLabel": "คำอธิบายบรรยาย 4 หมวด (Slide ถัดไป)"

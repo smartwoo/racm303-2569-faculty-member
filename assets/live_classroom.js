@@ -254,15 +254,32 @@
     // Teacher-released Conceptualized Key Takeaway slides (room-scoped, hidden initially for students)
     unlockedConceptSummaries: {},
 
-    // Responses: Map<questionId, Map<participantId, ResponseRecord>>
-    responsesByQuestion: new Map(),
-    clearedAtByQuestion: new Map(),
+    // Multi-Room Responses Registry: Map<roomId (1..9), Map<questionId, Map<participantId, ResponseRecord>>>
+    responsesByRoom: new Map(ALL_ROOM_IDS.map((rId) => [rId, new Map()])),
+    clearedAtByRoom: new Map(ALL_ROOM_IDS.map((rId) => [rId, new Map()])),
+    // Active room aliases: Map<questionId, Map<participantId, ResponseRecord>>
+    responsesByQuestion: null,
+    clearedAtByQuestion: null,
 
     // Multi-Room Presence Registry: Map<roomId (1..9), Map<sessionId, PresenceRecord>>
     presenceByRoom: new Map(ALL_ROOM_IDS.map((rId) => [rId, new Map()])),
     // Active room presence alias: Map<sessionId, PresenceRecord>
     presence: null
   };
+
+  function getRoomResponsesMap(roomIdOpt) {
+    const r = clampRoom(roomIdOpt || state.roomId);
+    if (!state.responsesByRoom.has(r)) state.responsesByRoom.set(r, new Map());
+    return state.responsesByRoom.get(r);
+  }
+
+  function getRoomClearedAtMap(roomIdOpt) {
+    const r = clampRoom(roomIdOpt || state.roomId);
+    if (!state.clearedAtByRoom.has(r)) state.clearedAtByRoom.set(r, new Map());
+    return state.clearedAtByRoom.get(r);
+  }
+  state.responsesByQuestion = getRoomResponsesMap(state.roomId);
+  state.clearedAtByQuestion = getRoomClearedAtMap(state.roomId);
 
   // Legacy check-in reset stubs (no auto/remote cache reset — pure Google Docs tab presence)
   try {
@@ -448,10 +465,12 @@
   function persistRoomResponsesToStorage(roomIdOpt) {
     try {
       const rId = clampRoom(roomIdOpt || state.roomId);
-      if (rId !== state.roomId) return;
+      if (state.role !== "faculty" && rId !== state.roomId) return;
+      const roomRespMap = getRoomResponsesMap(rId);
+      const roomClearMap = getRoomClearedAtMap(rId);
       const now = Date.now();
       const questionsObj = {};
-      state.responsesByQuestion.forEach((qMap, qid) => {
+      roomRespMap.forEach((qMap, qid) => {
         if (!qMap || !qid) return;
         const arr = [];
         qMap.forEach((rec) => {
@@ -460,12 +479,12 @@
           const uMs = Number(rec.updatedWallMs || 0);
           if (uMs && now - uMs > RESPONSE_RETENTION_MS) return;
           if (!Object.keys(rec.cells).length) return;
-          arr.push(rec);
+          arr.push(Object.assign({}, rec, { roomId: rec.roomId || rId }));
         });
         if (arr.length) questionsObj[qid] = arr;
       });
       const clearedObj = {};
-      state.clearedAtByQuestion.forEach((ts, qid) => {
+      roomClearMap.forEach((ts, qid) => {
         if (ts && now - ts <= RESPONSE_RETENTION_MS) clearedObj[qid] = ts;
       });
       // Merge with existing room storage if current tab is a student (so Student B doesn't overwrite Student A's stored answer for Faculty)
@@ -510,7 +529,9 @@
     let changed = false;
     try {
       const rId = clampRoom(roomIdOpt || state.roomId);
-      if (rId !== state.roomId) return false;
+      if (state.role !== "faculty" && rId !== state.roomId) return false;
+      const roomRespMap = getRoomResponsesMap(rId);
+      const roomClearMap = getRoomClearedAtMap(rId);
       const raw = safeGetStorage(`${ROOM_RESP_STORAGE_PREFIX}${rId}`, "");
       if (!raw) return false;
       const parsed = JSON.parse(raw);
@@ -519,9 +540,9 @@
       const clearedObj = parsed.clearedAt || {};
       Object.keys(clearedObj).forEach((qid) => {
         const cTs = Number(clearedObj[qid] || 0);
-        if (cTs > (state.clearedAtByQuestion.get(qid) || 0)) {
-          state.clearedAtByQuestion.set(qid, cTs);
-          const qMap = state.responsesByQuestion.get(qid);
+        if (cTs > (roomClearMap.get(qid) || 0)) {
+          roomClearMap.set(qid, cTs);
+          const qMap = roomRespMap.get(qid);
           if (qMap) {
             qMap.forEach((rec, pid) => {
               if ((rec.updatedWallMs || 0) <= cTs) {
@@ -536,7 +557,7 @@
       const myOwnPid = state.studentId ? `sid_${state.studentId}` : "";
       Object.keys(questionsObj).forEach((qid) => {
         const arr = Array.isArray(questionsObj[qid]) ? questionsObj[qid] : [];
-        const cTs = state.clearedAtByQuestion.get(qid) || 0;
+        const cTs = roomClearMap.get(qid) || 0;
         arr.forEach((rec) => {
           if (!rec || !rec.participantId || !rec.cells) return;
           if (String(rec.participantId).startsWith("team_")) return;
@@ -546,13 +567,13 @@
           }
           const uMs = Number(rec.updatedWallMs || 0);
           if (!uMs || now - uMs > RESPONSE_RETENTION_MS || uMs <= cTs) return;
-          if (!state.responsesByQuestion.has(qid)) {
-            state.responsesByQuestion.set(qid, new Map());
+          if (!roomRespMap.has(qid)) {
+            roomRespMap.set(qid, new Map());
           }
-          const qMap = state.responsesByQuestion.get(qid);
+          const qMap = roomRespMap.get(qid);
           const prev = qMap.get(rec.participantId);
           if (!prev || (Number(prev.updatedWallMs) || 0) < uMs) {
-            qMap.set(rec.participantId, rec);
+            qMap.set(rec.participantId, Object.assign({}, rec, { roomId: rec.roomId || rId }));
             changed = true;
           }
         });
@@ -562,6 +583,20 @@
       emit("responses", { questionId: "*" });
     }
     return changed;
+  }
+
+  function hydrateAllRoomsResponsesFromStorage(shouldEmit) {
+    if (state.role !== "faculty") {
+      return hydrateRoomResponsesFromStorage(state.roomId, shouldEmit);
+    }
+    let anyChanged = false;
+    ALL_ROOM_IDS.forEach((rId) => {
+      if (hydrateRoomResponsesFromStorage(rId, false)) anyChanged = true;
+    });
+    if (anyChanged && shouldEmit) {
+      emit("responses", { questionId: "*" });
+    }
+    return anyChanged;
   }
 
   const ROOM_CONCEPT_UNLOCK_PREFIX = "racm303_live_concept_unlock_r";
@@ -965,8 +1000,11 @@
     }
     if (!(isRetained && msg.type === "resp") && rememberMsgId(msg.msgId)) return;
 
-    const isMultiRoomPresencePkt = msg.type === "presence" || msg.type === "who_is_here";
-    if (!isMultiRoomPresencePkt) {
+    const isMultiRoomPkt =
+      msg.type === "presence" ||
+      msg.type === "who_is_here" ||
+      (state.role === "faculty" && (msg.type === "resp" || msg.type === "clear_q"));
+    if (!isMultiRoomPkt) {
       if (!msg.roomId || clampRoom(msg.roomId) !== state.roomId) return;
     }
     const pktRoom = clampRoom(msg.roomId || state.roomId);
@@ -1113,17 +1151,19 @@
       const qid = String(msg.questionId || "");
       const clearTs = Number(msg.clearedAtWallMs) || Date.now();
       if (!qid) return;
-      const prevClear = state.clearedAtByQuestion.get(qid) || 0;
+      const roomClearMap = getRoomClearedAtMap(pktRoom);
+      const roomRespMap = getRoomResponsesMap(pktRoom);
+      const prevClear = roomClearMap.get(qid) || 0;
       if (clearTs > prevClear) {
-        state.clearedAtByQuestion.set(qid, clearTs);
-        const qMap = state.responsesByQuestion.get(qid);
+        roomClearMap.set(qid, clearTs);
+        const qMap = roomRespMap.get(qid);
         if (qMap) {
           qMap.forEach((rec, pid) => {
             if ((rec.updatedWallMs || 0) <= clearTs) qMap.delete(pid);
           });
         }
         persistRoomResponsesToStorage(pktRoom);
-        emit("responses", { questionId: qid });
+        emit("responses", { questionId: qid, roomId: pktRoom });
       }
       return;
     }
@@ -1189,17 +1229,19 @@
         }
       }
 
+      const roomClearMap = getRoomClearedAtMap(pktRoom);
+      const roomRespMap = getRoomResponsesMap(pktRoom);
       const updatedMs = Number(msg.updatedWallMs) || Number(msg.sentWallMs) || Date.now();
-      const clearedAt = state.clearedAtByQuestion.get(qid) || 0;
+      const clearedAt = roomClearMap.get(qid) || 0;
       if (updatedMs <= clearedAt) return;
       if (isRetained && msg.sentWallMs && Date.now() - Number(msg.sentWallMs) > RESPONSE_RETENTION_MS) {
         return;
       }
 
-      if (!state.responsesByQuestion.has(qid)) {
-        state.responsesByQuestion.set(qid, new Map());
+      if (!roomRespMap.has(qid)) {
+        roomRespMap.set(qid, new Map());
       }
-      const qMap = state.responsesByQuestion.get(qid);
+      const qMap = roomRespMap.get(qid);
       const existing = qMap.get(pid);
       if (existing && (existing.updatedWallMs || 0) > updatedMs) return;
 
@@ -1287,6 +1329,7 @@
             : String((existing && existing.editorLabel) || msg.editorLabel || defaultLabel).slice(0, 60);
         qMap.set(pid, {
           participantId: pid,
+          roomId: pktRoom,
           teamId: incomingTeamId || 0,
           studentId: sidClean,
           shortNo,
@@ -1307,7 +1350,7 @@
       }
 
       persistRoomResponsesToStorage(pktRoom);
-      emit("responses", { questionId: qid, participantId: pid, studentId: sidClean, teamId: incomingTeamId || 0 });
+      emit("responses", { questionId: qid, participantId: pid, studentId: sidClean, teamId: incomingTeamId || 0, roomId: pktRoom });
       return;
     }
 
@@ -1498,21 +1541,25 @@
   function subscribeCurrentRoomMqtt(client) {
     if (!client || !client.connected) return;
     try {
-      // Subscribe to active room full stream AND all 6 rooms' presence/snapshot/LWT topics
-      client.subscribe(
-        [
-          `${TOPIC_NS}/room-${state.roomId}/#`,
-          `${TOPIC_NS}/+/presence/#`,
-          `${TOPIC_NS}/+/who_is_here`,
-          `${TOPIC_NS}/lwt/+`
-        ],
-        { qos: 0 }
-      );
+      const topics = [
+        `${TOPIC_NS}/room-${state.roomId}/#`,
+        `${TOPIC_NS}/+/presence/#`,
+        `${TOPIC_NS}/+/who_is_here`,
+        `${TOPIC_NS}/lwt/+`
+      ];
+      if (state.role === "faculty") {
+        topics.push(`${TOPIC_NS}/+/resp/#`, `${TOPIC_NS}/+/clear/#`);
+      }
+      client.subscribe(topics, { qos: 0 });
     } catch (_) {
       try {
         client.subscribe(`${TOPIC_NS}/room-${state.roomId}/#`, { qos: 0 });
         client.subscribe(`${TOPIC_NS}/+/presence/#`, { qos: 0 });
         client.subscribe(`${TOPIC_NS}/lwt/+`, { qos: 0 });
+        if (state.role === "faculty") {
+          client.subscribe(`${TOPIC_NS}/+/resp/#`, { qos: 0 });
+          client.subscribe(`${TOPIC_NS}/+/clear/#`, { qos: 0 });
+        }
       } catch (_2) {}
     }
   }
@@ -2517,12 +2564,16 @@
     }
     state.roomId = next;
     state.presence = getRoomPresenceMap(next);
+    state.responsesByQuestion = getRoomResponsesMap(next);
+    state.clearedAtByQuestion = getRoomClearedAtMap(next);
     if (!silentSave) safeSetStorage("racm303_live_room_v1", String(next));
 
-    // Reset room-scoped question/timer caches for old room when switching rooms (NEVER wipe multi-room presenceByRoom!)
+    // Reset room-scoped question/timer caches for old room on student clients (NEVER wipe multi-room faculty caches!)
     if (next !== prev) {
-      state.responsesByQuestion.clear();
-      state.clearedAtByQuestion.clear();
+      if (state.role !== "faculty") {
+        getRoomResponsesMap(prev).clear();
+        getRoomClearedAtMap(prev).clear();
+      }
       state.unlockedConceptSummaries = {};
       state.teacherPointer = {
         seq: 0,
@@ -3153,29 +3204,59 @@
     publishStudentQuestionCells(questionId, cellsObj, true);
   }
 
-  function clearQuestionResponses(questionId) {
+  function resolveTargetRoomList(opts) {
+    if (opts && Array.isArray(opts.roomIds) && opts.roomIds.length) {
+      return Array.from(new Set(opts.roomIds.map((r) => clampRoom(r))));
+    }
+    if (opts && opts.allRooms) {
+      return getRoomIdsForModule(opts.moduleId || state.activeModule);
+    }
+    if (opts && opts.roomId) {
+      return [clampRoom(opts.roomId)];
+    }
+    return [clampRoom(state.roomId)];
+  }
+
+  function clearQuestionResponses(questionId, opts) {
     if (!questionId) return;
     const now = Date.now();
-    state.clearedAtByQuestion.set(questionId, now);
-    const qMap = state.responsesByQuestion.get(questionId);
-    if (qMap) qMap.clear();
-    persistRoomResponsesToStorage(state.roomId);
-    publishPacket(
-      `clear/${questionId}`,
-      {
-        type: "clear_q",
-        questionId,
-        clearedAtWallMs: now
-      },
-      true
-    );
+    const targetRooms = resolveTargetRoomList(opts);
+    targetRooms.forEach((rId) => {
+      getRoomClearedAtMap(rId).set(questionId, now);
+      const qMap = getRoomResponsesMap(rId).get(questionId);
+      if (qMap) qMap.clear();
+      persistRoomResponsesToStorage(rId);
+      publishPacket(
+        `clear/${questionId}`,
+        {
+          type: "clear_q",
+          roomId: rId,
+          questionId,
+          clearedAtWallMs: now
+        },
+        true,
+        rId
+      );
+    });
     emit("responses", { questionId });
   }
 
-  function getQuestionResponses(questionId) {
-    const qMap = state.responsesByQuestion.get(questionId);
-    if (!qMap) return [];
-    return Array.from(qMap.values()).sort((a, b) => {
+  function getQuestionResponses(questionId, opts) {
+    if (!questionId) return [];
+    const targetRooms = resolveTargetRoomList(opts);
+    const mergedByPid = new Map();
+    targetRooms.forEach((rId) => {
+      const qMap = getRoomResponsesMap(rId).get(questionId);
+      if (!qMap) return;
+      qMap.forEach((rec, pid) => {
+        if (!rec) return;
+        const prev = mergedByPid.get(pid);
+        if (!prev || (Number(rec.updatedWallMs) || 0) >= (Number(prev.updatedWallMs) || 0)) {
+          mergedByPid.set(pid, rec.roomId ? rec : Object.assign({}, rec, { roomId: rId }));
+        }
+      });
+    });
+    return Array.from(mergedByPid.values()).sort((a, b) => {
       if (a.status !== b.status) return a.status === "submitted" ? -1 : 1;
       const diffTs = (b.updatedWallMs || 0) - (a.updatedWallMs || 0);
       if (Math.abs(diffTs) > 1000) return diffTs;
@@ -3195,11 +3276,23 @@
     return null;
   }
 
-  function getCellResponses(questionId, inputId) {
-    const qMap = state.responsesByQuestion.get(questionId);
-    if (!qMap || !inputId) return [];
+  function getCellResponses(questionId, inputId, opts) {
+    if (!questionId || !inputId) return [];
+    const targetRooms = resolveTargetRoomList(opts);
+    const mergedByPid = new Map();
+    targetRooms.forEach((rId) => {
+      const qMap = getRoomResponsesMap(rId).get(questionId);
+      if (!qMap) return;
+      qMap.forEach((rec, pid) => {
+        if (!rec) return;
+        const prev = mergedByPid.get(pid);
+        if (!prev || (Number(rec.updatedWallMs) || 0) >= (Number(prev.updatedWallMs) || 0)) {
+          mergedByPid.set(pid, rec.roomId ? rec : Object.assign({}, rec, { roomId: rId }));
+        }
+      });
+    });
     const items = [];
-    qMap.forEach((rec) => {
+    mergedByPid.forEach((rec) => {
       const txt = rec.cells && rec.cells[inputId];
       if (!txt || !String(txt).trim()) return;
       const cStat =
@@ -3212,6 +3305,7 @@
         (rec.cellEditors && rec.cellEditors[inputId]) || rec.editorLabel || "";
       items.push({
         participantId: rec.participantId,
+        roomId: rec.roomId || state.roomId,
         teamId: clampTeamOrZero(rec.teamId),
         studentId: rec.studentId || "",
         shortNo: rec.shortNo || (rec.studentId ? String(rec.studentId).slice(-3) : ""),
@@ -3237,15 +3331,20 @@
     });
   }
 
-  function getRoomRespondedStudentsSummary(questionIdsOpt) {
+  function getRoomRespondedStudentsSummary(questionIdsOpt, opts) {
+    const targetRooms = resolveTargetRoomList(opts);
+    const allQKeys = new Set();
+    targetRooms.forEach((rId) => {
+      getRoomResponsesMap(rId).forEach((_, qk) => allQKeys.add(qk));
+    });
     const targetQIds =
       Array.isArray(questionIdsOpt) && questionIdsOpt.length
         ? questionIdsOpt
-        : Array.from(state.responsesByQuestion.keys());
+        : Array.from(allQKeys);
     const byPid = new Map();
     const countByQuestion = {};
     targetQIds.forEach((qid) => {
-      const list = getQuestionResponses(qid);
+      const list = getQuestionResponses(qid, opts);
       countByQuestion[qid] = {
         total: list.length,
         submitted: list.filter((r) => r.status === "submitted").length,
@@ -3257,6 +3356,7 @@
         if (!entry) {
           entry = {
             participantId: rec.participantId,
+            roomId: rec.roomId || state.roomId,
             studentId: rec.studentId || "",
             shortNo: rec.shortNo || (rec.studentId ? String(rec.studentId).slice(-3) : ""),
             fullName: rec.fullName || "",
@@ -3327,7 +3427,7 @@
       localStorage.removeItem("racm303_live_checkin_reset_v1");
     } catch (_) {}
     hydratePresenceRegistryFromStorage(false);
-    hydrateRoomResponsesFromStorage(state.roomId, false);
+    hydrateAllRoomsResponsesFromStorage(false);
     initBroadcastChannel();
     initMqttBrokers();
     initPeerForRoom();
@@ -3337,12 +3437,12 @@
           hydratePresenceRegistryFromStorage(true);
         }
         if (!ev || !ev.key || String(ev.key).startsWith(ROOM_RESP_STORAGE_PREFIX)) {
-          hydrateRoomResponsesFromStorage(state.roomId, true);
+          hydrateAllRoomsResponsesFromStorage(true);
         }
       });
       window.addEventListener("online", () => {
         hydratePresenceRegistryFromStorage(true);
-        hydrateRoomResponsesFromStorage(state.roomId, true);
+        hydrateAllRoomsResponsesFromStorage(true);
         publishPresence();
         if (state.role === "faculty") {
           requestAllRoomsSnapshot();
@@ -3394,7 +3494,7 @@
         document.addEventListener("visibilitychange", () => {
           if (!document.hidden) {
             hydratePresenceRegistryFromStorage(true);
-            hydrateRoomResponsesFromStorage(state.roomId, true);
+            hydrateAllRoomsResponsesFromStorage(true);
             publishPresence();
             if (state.role === "faculty") {
               requestAllRoomsSnapshot();
@@ -3461,7 +3561,7 @@
     findStudentLivePresence,
     syncFromStorage: () => {
       hydratePresenceRegistryFromStorage(true);
-      hydrateRoomResponsesFromStorage(state.roomId, true);
+      hydrateAllRoomsResponsesFromStorage(true);
     },
     getTimerSnapshot,
     startTimer,

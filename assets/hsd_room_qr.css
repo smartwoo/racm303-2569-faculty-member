@@ -2990,6 +2990,7 @@ html[data-theme="dark"] .hsd-km-self-banner.is-offline .hsd-km-self-info {
   body.is-mobile-kbd-open .hsd-kahoot-modal-backdrop .hsd-km-dialog {
     max-height: calc(var(--mobile-vvh, 100dvh) - 12px) !important;
   }
+}
 
 /* ---------- Faculty Room Check-in Cache Reset Modal, Toast & Buttons ---------- */
 .hsd-srp-act-btn.is-reset-checkin-btn,
@@ -3241,5 +3242,295 @@ html[data-theme="dark"] .hsd-reset-checkin-points {
   display: none !important;
 }
 
+/* ==========================================================================
+   HS6 Colored Fieldwork-Group Live Answer Badges & Slide Fit Optimizations
+   ========================================================================== */
 
+/* 1. Scenario-Figure Right-Hand Card Dynamic Size-to-Fit */
+.ppt-sf-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
+.ppt-sf-fs-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 1.5px 4px;
+}
+
+html[data-theme="dark"] .ppt-sf-fs-ctrl {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.ppt-sf-fs-btn {
+  border: 0;
+  background: transparent;
+  color: #334155;
+  font-family: var(--font-display, sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ppt-sf-fs-btn:hover {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+html[data-theme="dark"] .ppt-sf-fs-btn {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .ppt-sf-fs-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.ppt-sf-side-card .ppt-sf-title {
+  font-size: clamp(14px, calc(var(--sf-fit-fs, 15.5px) * 1.05), 23px) !important;
+  line-height: 1.3 !important;
+  margin-top: 4px !important;
+}
+
+.ppt-sf-side-card .ppt-sf-scen-fit-body {
+  line-height: 1.54 !important;
+}
+
+.ppt-sf-side-card .ppt-sf-scen-fit-body p {
+  margin: 0 0 0.56em !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
+.ppt-sf-side-card .ppt-sf-scen-fit-body p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.ppt-sf-side-card .ppt-sf-scen-fit-body ul {
+  margin: 0 0 0.56em !important;
+  padding-left: 1.35em !important;
+}
+
+.ppt-sf-side-card .ppt-sf-scen-fit-body li {
+  margin-bottom: 0.34em !important;
+  font-size: 0.96em !important;
+  line-height: 1.48 !important;
+}
+
+.ppt-sf-side-card .ppt-sf-source-note {
+  margin-top: 0.52em !important;
+  padding: 0.46em 0.74em !important;
+  font-size: 0.86em !important;
+  line-height: 1.42 !important;
+}
+
+/* 2. Key Takeaway Framework Diagram Stage Full-Canvas Fit */
+.ppt-concept-summary-stage.is-framework-visual-stage {
+  padding: clamp(4px, 0.9cqh, 10px) clamp(8px, 1.15cqw, 16px) clamp(5px, 0.9cqh, 10px) !important;
+  gap: clamp(4px, 0.75cqh, 8px) !important;
+}
+
+.ppt-concept-summary-stage.is-framework-visual-stage .ppt-cs-fw-figure {
+  padding: clamp(2px, 0.4cqh, 6px) clamp(4px, 0.55cqw, 8px) !important;
+  border-radius: 14px !important;
+}
+
+.ppt-concept-summary-stage.is-framework-visual-stage .ppt-cs-fw-img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+}
+
+/* 3. HS6 9-Fieldwork-Site Live Answer Filter Bar & Colored Group Labels */
+.hsd-live-hs6-group-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 10px;
+  margin: 0 0 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+}
+
+html[data-theme="dark"] .hsd-live-hs6-group-bar {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.hsd-live-hs6-group-bar-lbl {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #475569;
+  margin-right: 2px;
+}
+
+html[data-theme="dark"] .hsd-live-hs6-group-bar-lbl {
+  color: #cbd5e1;
+}
+
+.hsd-live-hs6-gpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3.5px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: var(--font-display, sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.hsd-live-hs6-gpill:hover {
+  transform: translateY(-1px);
+  border-color: var(--grp-color, #334155);
+}
+
+.hsd-live-hs6-gpill.is-zero:not(.is-active) {
+  opacity: 0.68;
+}
+
+.hsd-live-hs6-gpill.has-answers:not(.is-active) {
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 52%, #cbd5e1);
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 9%, #ffffff);
+}
+
+.hsd-live-hs6-gpill.is-active {
+  background: #0b192c !important;
+  border-color: #0b192c !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -4px rgba(11, 25, 44, 0.5);
+}
+
+html[data-theme="dark"] .hsd-live-hs6-gpill {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .hsd-live-hs6-gpill.has-answers:not(.is-active) {
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 58%, #334155);
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 18%, #1e293b);
+}
+
+html[data-theme="dark"] .hsd-live-hs6-gpill.is-active {
+  background: #f8fafc !important;
+  border-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.hsd-live-hs6-gpill-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+}
+
+.hsd-live-hs6-gpill.is-active .hsd-live-hs6-gpill-cnt {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .hsd-live-hs6-gpill.is-active .hsd-live-hs6-gpill-cnt {
+  background: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+.hsd-ans-group-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-display, sans-serif);
+  font-size: 11.2px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 14%, #ffffff);
+  border: 1.5px solid color-mix(in srgb, var(--grp-color, #2563eb) 48%, transparent);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 84%, #0f172a);
+}
+
+html[data-theme="dark"] .hsd-ans-group-pill {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 24%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 62%, transparent);
+  color: color-mix(in srgb, var(--grp-color, #93c5fd) 65%, #ffffff);
+}
+
+.hsd-ans-group-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 999px;
+  background: var(--grp-color, #2563eb);
+  flex-shrink: 0;
+}
+
+.hsd-cell-ans-chip.has-group-accent {
+  border-left: 4px solid var(--grp-color, #2563eb) !important;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 4.5%, #ffffff);
+}
+
+html[data-theme="dark"] .hsd-cell-ans-chip.has-group-accent {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 10%, #111827);
+}
+
+.hsd-resp-card.has-group-accent {
+  border-left: 5px solid var(--grp-color, #2563eb) !important;
+}
+
+.hsd-live-sid-pill.has-group-accent {
+  border-left: 3.5px solid var(--grp-color, #2563eb) !important;
+}
+
+.hsd-live-cell-group-summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hsd-live-cell-gchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 13%, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--grp-color, #2563eb) 40%, transparent);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 85%, #0f172a);
+}
+
+html[data-theme="dark"] .hsd-live-cell-gchip {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 22%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 55%, transparent);
+  color: #f1f5f9;
+}
