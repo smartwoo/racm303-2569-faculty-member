@@ -29813,6 +29813,14 @@
     }
 
     if (isFwStage) {
+      if (
+        csStage.classList.contains("is-hs6-native-fw-stage") &&
+        window.RACM_HS6_FW_VISUALS &&
+        typeof window.RACM_HS6_FW_VISUALS.fitStageDOM === "function"
+      ) {
+        window.RACM_HS6_FW_VISUALS.fitStageDOM(csStage);
+        return;
+      }
       const fwImg = csStage.querySelector(".ppt-cs-fw-img");
       if (fwImg && !fwImg.complete && !fwImg._csLoadWired) {
         fwImg._csLoadWired = true;
@@ -31190,6 +31198,47 @@
     }
 
     if (fw && fw.imageSrc) {
+      if (window.RACM_HS6_FW_VISUALS && window.RACM_HS6_FW_VISUALS.canRender(fw)) {
+        const nativeStage = window.RACM_HS6_FW_VISUALS.buildStageDOM(fw, {
+          isStaticExport: Boolean(exp || state.isPptSlideSharePopup),
+          buildExtraControls: (bar) => {
+            if (ROLE === "faculty" && state.hsdFacultyMode !== "student" && cur.qObj) {
+              const uInfo = getHsSessionUnlockInfo(cur.qObj, cur.mod && cur.mod.id);
+              if (LIVE && !uInfo.timePassed) {
+                const isReleased =
+                  typeof LIVE.isConceptSummaryUnlocked === "function" &&
+                  LIVE.isConceptSummaryUnlocked(cur.qObj.id);
+                const relBtn = make(
+                  "button",
+                  isReleased ? "🔓 Unhide แล้ว" : "🔒 Unhide ล่วงหน้า",
+                  `hs6-fw-ctrl-btn is-unhide${isReleased ? " is-open" : ""}`
+                );
+                relBtn.type = "button";
+                relBtn.title = isReleased
+                  ? "คลิกเพื่อซ่อน Key Takeaway กลับตามเวลาปกติ"
+                  : `คลิกเพื่อเปิดสไลด์ Key Takeaway ข้อนี้ให้นักศึกษาดูล่วงหน้า`;
+                relBtn.addEventListener("click", (ev) => {
+                  ev.stopPropagation();
+                  toggleFacultyConceptSummaryRelease(cur.qObj, !isReleased, { syncNow: !isReleased });
+                });
+                bar.appendChild(relBtn);
+              }
+            }
+            const curIdx = slides.indexOf(cur);
+            if (curIdx >= 0 && curIdx < slides.length - 1) {
+              const nextBtn = make("button", "ถัดไป →", "hs6-fw-ctrl-btn is-next");
+              nextBtn.type = "button";
+              nextBtn.title = fw.nextBtnLabel || "ไปยังสไลด์ถัดไป";
+              nextBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                stepHsQuestionSlide(1);
+              });
+              bar.appendChild(nextBtn);
+            }
+          }
+        });
+        if (nativeStage) return nativeStage;
+      }
       const stage = make("div", null, "ppt-concept-summary-stage is-16x9-canvas is-framework-visual-stage");
 
       const topBar = make("div", null, "ppt-cs-fw-top");

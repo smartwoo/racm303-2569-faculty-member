@@ -3247,6 +3247,1310 @@
   if (root) {
     root.RACM_HSD_ROOM_QR = api;
   }
+
+  /* ==========================================================================
+     HS6 Full-Bleed Native Framework Visuals & Auto-Fit Engine (All 8 Slides)
+     ========================================================================== */
+  const HS6_FW_SPEC_BY_KEY = {
+    "cs-8-1-framework": "uhc-effective-coverage",
+    "hs6_fw_uhc_effective_coverage": "uhc-effective-coverage",
+    "cs-8-2-framework": "uhc-financial-protection",
+    "hs6_fw_uhc_cube_financial_protection": "uhc-financial-protection",
+    "cs-9-1-framework-1": "insurance-basic-assumptions",
+    "hs6_fw_insurance_basic_assumptions": "insurance-basic-assumptions",
+    "cs-9-1-framework-2": "oic-21-exclusions",
+    "hs6_fw_oic_21_exclusions": "oic-21-exclusions",
+    "cs-9-2-framework": "sss-sections-comparison",
+    "hs6_fw_sss_sections_comparison": "sss-sections-comparison",
+    "cs-10-1-framework-1": "fee-for-service",
+    "hs6_fw_fee_for_service": "fee-for-service",
+    "cs-10-1-framework-2": "capitation-mechanism",
+    "hs6_fw_capitation_mechanism": "capitation-mechanism",
+    "cs-10-2-framework-risk": "financial-risk-continuum",
+    "hs6_fw_financial_risk_continuum": "financial-risk-continuum",
+    "cs-10-2-framework": "whr2000-payment-behavior",
+    "hs6_fw_whr2000_payment_behavior": "whr2000-payment-behavior"
+  };
+
+  let hs6FwFontDeltaPx = 0;
+
+  function resolveHs6FwVariant(fw) {
+    if (!fw) return "";
+    if (fw.id && HS6_FW_SPEC_BY_KEY[fw.id]) return HS6_FW_SPEC_BY_KEY[fw.id];
+    const src = String(fw.imageSrc || "");
+    const keys = Object.keys(HS6_FW_SPEC_BY_KEY);
+    for (let i = 0; i < keys.length; i += 1) {
+      if (src.includes(keys[i])) return HS6_FW_SPEC_BY_KEY[keys[i]];
+    }
+    return "";
+  }
+
+  function buildUhcEffectiveCoverageSvgMarkup() {
+    return `
+      <svg class="hs6-fw-cube-svg" viewBox="0 0 905 635" role="img" aria-label="UHC Cube และ HRH Effective Coverage Cascade พร้อมคำอธิบายภาษาไทยและลูกศรเคลื่อนไหว">
+        <defs>
+          <linearGradient id="hs6UhcOuterTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#d5dce6"/>
+            <stop offset="100%" stop-color="#bcc6d4"/>
+          </linearGradient>
+          <linearGradient id="hs6UhcOuterBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e5eaf1"/>
+            <stop offset="100%" stop-color="#d8e0ea"/>
+          </linearGradient>
+          <linearGradient id="hs6UhcOuterSide" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#b4c0cf"/>
+          </linearGradient>
+          <linearGradient id="hs6HrhFront" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#9b963b"/>
+            <stop offset="100%" stop-color="#bab556"/>
+          </linearGradient>
+          <linearGradient id="hs6HrhTop" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#e5e19b"/>
+            <stop offset="100%" stop-color="#d4cf7c"/>
+          </linearGradient>
+          <linearGradient id="hs6HrhPrism" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f5f3c4" stop-opacity="0.78"/>
+            <stop offset="100%" stop-color="#e6e29c" stop-opacity="0.62"/>
+          </linearGradient>
+          <marker id="hs6ArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#1d4ed8"/>
+          </marker>
+          <marker id="hs6ArrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#0d9488"/>
+          </marker>
+          <marker id="hs6ArrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+          <marker id="hs6ArrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+          <marker id="hs6ArrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>
+
+        <!-- 1. OUTER UHC CUBE (3D Isometric Perspective) -->
+        <rect x="135" y="54" width="465" height="290" fill="url(#hs6UhcOuterBack)" stroke="#64748b" stroke-width="1.8"/>
+        <polygon points="40,136 135,54 135,344 40,426" fill="#dce3ec" stroke="#64748b" stroke-width="1.8"/>
+        <polygon points="40,426 135,344 600,344 505,426" fill="#eef2f7" stroke="#64748b" stroke-width="1.8"/>
+        <polygon points="40,136 135,54 600,54 505,136" fill="url(#hs6UhcOuterTop)" fill-opacity="0.55" stroke="#475569" stroke-width="2"/>
+        <polygon points="505,136 600,54 600,344 505,426" fill="url(#hs6UhcOuterSide)" fill-opacity="0.48" stroke="#475569" stroke-width="2"/>
+
+        <!-- Outer UHC Cube Header Badge -->
+        <g transform="translate(146, 64)">
+          <rect x="0" y="0" width="356" height="34" rx="9" fill="#0f172a" fill-opacity="0.9"/>
+          <text x="178" y="22" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="14.8" font-weight="800" fill="#ffffff">1. UHC Cube — กล่องหลักประกันสุขภาพถ้วนหน้า</text>
+        </g>
+
+        <!-- 2. INNER HRH CUBE BOUNDING PRISM -->
+        <polygon points="154,222 196,188 552,188 510,222" fill="url(#hs6HrhPrism)" stroke="#78716c" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <rect x="154" y="222" width="356" height="188" fill="url(#hs6HrhPrism)" stroke="#57534e" stroke-width="1.7" stroke-dasharray="6 4"/>
+        <polygon points="510,222 552,188 552,376 510,410" fill="#ebe7aa" fill-opacity="0.78" stroke="#78716c" stroke-width="1.6"/>
+
+        <!-- Inner HRH Cube Label Pill (cleanly positioned above prism!) -->
+        <g transform="translate(154, 152)">
+          <rect x="0" y="0" width="388" height="30" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="194" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.8" font-weight="800" fill="#713f12">2. HRH Cube: เพดานความครอบคลุมจาก “ความพร้อมของกำลังคน”</text>
+        </g>
+
+        <!-- 3. 5-STEP TANAHASHI EFFECTIVE COVERAGE STAIRCASE -->
+        <polygon points="154,376 196,342 267,342 225,376" fill="url(#hs6HrhTop)" stroke="#57534e" stroke-width="1.4"/>
+        <polygon points="225,340 267,306 338,306 296,340" fill="url(#hs6HrhTop)" stroke="#57534e" stroke-width="1.4"/>
+        <polygon points="296,304 338,270 409,270 367,304" fill="url(#hs6HrhTop)" stroke="#57534e" stroke-width="1.4"/>
+        <polygon points="367,268 409,234 480,234 438,268" fill="url(#hs6HrhTop)" stroke="#57534e" stroke-width="1.4"/>
+        <polygon points="438,232 480,198 552,198 510,232" fill="url(#hs6HrhTop)" stroke="#57534e" stroke-width="1.4"/>
+        <polygon points="510,232 552,198 552,376 510,410" fill="#d9d482" stroke="#57534e" stroke-width="1.5"/>
+
+        <polygon points="154,410 154,376 225,376 225,340 296,340 296,304 367,304 367,268 438,268 438,232 510,232 510,410"
+                 fill="url(#hs6HrhFront)" stroke="#3f3d1d" stroke-width="2.2"/>
+
+        <!-- Bilingual Step Labels -->
+        <g font-family="'Anuphan','Sarabun',sans-serif" text-anchor="middle">
+          <g class="hs6-svg-step-glow-1">
+            <rect x="157" y="380" width="88" height="27" rx="5" fill="#ffffff" fill-opacity="0.9"/>
+            <text x="201" y="392" font-size="11.4" font-weight="800" fill="#0f172a">Availability</text>
+            <text x="201" y="404" font-size="10" font-weight="700" fill="#334155">มีบริการ/บุคลากร</text>
+          </g>
+          <g class="hs6-svg-step-glow-2">
+            <rect x="228" y="344" width="86" height="27" rx="5" fill="#ffffff" fill-opacity="0.9"/>
+            <text x="271" y="356" font-size="11.4" font-weight="800" fill="#0f172a">Accessibility</text>
+            <text x="271" y="368" font-size="10" font-weight="700" fill="#334155">เข้าถึงสะดวก</text>
+          </g>
+          <g class="hs6-svg-step-glow-3">
+            <rect x="299" y="308" width="88" height="27" rx="5" fill="#ffffff" fill-opacity="0.9"/>
+            <text x="343" y="320" font-size="11.4" font-weight="800" fill="#0f172a">Acceptability</text>
+            <text x="343" y="332" font-size="10" font-weight="700" fill="#334155">ผู้ป่วยยอมรับได้</text>
+          </g>
+          <g class="hs6-svg-step-glow-4">
+            <rect x="369" y="272" width="90" height="27" rx="5" fill="#ffffff" fill-opacity="0.92"/>
+            <text x="414" y="284" font-size="11.4" font-weight="800" fill="#0f172a">Utilization</text>
+            <text x="414" y="296" font-size="10" font-weight="700" fill="#334155">มารับบริการจริง</text>
+          </g>
+          <g class="hs6-svg-step-glow-5">
+            <rect x="441" y="236" width="67" height="31" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="474.5" y="249" font-size="12" font-weight="900" fill="#065f46">Quality</text>
+            <text x="474.5" y="262" font-size="10.2" font-weight="800" fill="#047857">ได้ผลจริง</text>
+          </g>
+        </g>
+
+        <!-- Animated Escalating Effective Coverage Flow Curve -->
+        <path d="M 176 368 Q 245 316 322 284 T 474 222" fill="none" stroke="#059669" stroke-width="3.6" class="hs6-svg-flow-dash" marker-end="url(#hs6ArrGreen)"/>
+        <g transform="translate(168, 232)">
+          <rect x="0" y="0" width="196" height="26" rx="13" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="98" y="17" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="800" fill="#065f46">⤴ ไต่บันได 5 ขั้นสู่ Effective Coverage</text>
+        </g>
+
+        <!-- Outer Cube Front Frame Outline -->
+        <rect x="40" y="136" width="465" height="290" fill="none" stroke="#334155" stroke-width="2.4"/>
+
+        <!-- 4. Y AXIS & COST-TO-USER GAP ARROWS -->
+        <line x1="616" y1="60" x2="616" y2="180" stroke="#e11d48" stroke-width="3.2" class="hs6-svg-flow-dash" marker-start="url(#hs6ArrRose)" marker-end="url(#hs6ArrRose)"/>
+        <g transform="translate(630, 62)">
+          <rect x="0" y="0" width="264" height="58" rx="10" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+          <text x="11" y="21" font-family="'Anuphan','Sarabun',sans-serif" font-size="13" font-weight="800" fill="#9f1239">ภาระจ่ายเงินเองหน้างาน (OOP)</text>
+          <text x="11" y="39" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="700" fill="#be123c">(Services that entail a cost</text>
+          <text x="11" y="53" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="700" fill="#be123c">to the user)</text>
+        </g>
+
+        <line x1="616" y1="340" x2="616" y2="192" stroke="#1d4ed8" stroke-width="3.4" marker-end="url(#hs6ArrBlue)"/>
+        <g transform="translate(630, 134)">
+          <g class="hs6-svg-nudge-y">
+            <rect x="0" y="0" width="264" height="84" rx="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+            <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.4" font-weight="800" fill="#1e3a8a">↑ แกน Y (Direct Costs Covered)</text>
+            <text x="11" y="42" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="700" fill="#1e293b">สัดส่วนค่าใช้จ่ายที่ไม่ต้องจ่ายเงินเอง</text>
+            <text x="11" y="60" font-family="'Anuphan','Sarabun',sans-serif" font-size="11" font-weight="600" fill="#475569">(Proportion of services not requiring</text>
+            <text x="11" y="75" font-family="'Anuphan','Sarabun',sans-serif" font-size="11" font-weight="600" fill="#475569">out-of-pocket fee at point of service)</text>
+          </g>
+        </g>
+
+        <!-- 5. Z AXIS & ESSENTIAL SERVICES GAP ARROWS -->
+        <line x1="558" y1="380" x2="602" y2="344" stroke="#d97706" stroke-width="3.2" marker-start="url(#hs6ArrAmber)" marker-end="url(#hs6ArrAmber)"/>
+        <g transform="translate(630, 234)">
+          <rect x="0" y="0" width="264" height="54" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+          <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.8" font-weight="800" fill="#92400e">ช่องว่างชุดบริการที่ยังไม่ครอบคลุม</text>
+          <text x="11" y="41" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.4" font-weight="700" fill="#b45309">(Gaps in essential services)</text>
+        </g>
+
+        <line x1="522" y1="436" x2="626" y2="350" stroke="#0d9488" stroke-width="3.6" class="hs6-svg-flow-dash" marker-end="url(#hs6ArrTeal)"/>
+        <g transform="translate(630, 304)">
+          <g class="hs6-svg-nudge-z">
+            <rect x="0" y="0" width="264" height="78" rx="11" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.6"/>
+            <text x="11" y="22" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.4" font-weight="800" fill="#065f46">↗ แกน Z (Essential Services)</text>
+            <text x="11" y="42" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="700" fill="#1e293b">สัดส่วนบริการที่จำเป็นที่ครอบคลุม</text>
+            <text x="11" y="61" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.8" font-weight="600" fill="#475569">(Proportion of essential services covered)</text>
+          </g>
+        </g>
+
+        <!-- 6. X AXIS & POPULATION / EFFECTIVE COVERAGE GAPS -->
+        <line x1="44" y1="444" x2="150" y2="444" stroke="#e11d48" stroke-width="3" marker-start="url(#hs6ArrRose)" marker-end="url(#hs6ArrRose)"/>
+        <g transform="translate(18, 456)">
+          <rect x="0" y="0" width="142" height="54" rx="9" fill="#fff1f2" stroke="#fda4af" stroke-width="1.4"/>
+          <text x="71" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="800" fill="#9f1239">ประชากรที่ยังไร้สิทธิ</text>
+          <text x="71" y="36" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="700" fill="#be123c">(Population needing</text>
+          <text x="71" y="49" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="700" fill="#be123c">services, not covered)</text>
+        </g>
+
+        <line x1="158" y1="444" x2="506" y2="444" stroke="#334155" stroke-width="2.4" stroke-dasharray="6 4" marker-start="url(#hs6ArrBlue)" marker-end="url(#hs6ArrBlue)"/>
+        <text x="336" y="464" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.2" font-weight="800" fill="#1e293b">ใครได้รับความครอบคลุมที่มีประสิทธิผลจริง? (Who gets effective coverage?)</text>
+
+        <line x1="166" y1="482" x2="434" y2="482" stroke="#d97706" stroke-width="3.4" class="hs6-svg-flow-dash" marker-start="url(#hs6ArrAmber)" marker-end="url(#hs6ArrAmber)"/>
+        <rect x="190" y="490" width="214" height="36" rx="9" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="297" y="506" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.8" font-weight="800" fill="#92400e">ช่องว่างความครอบคลุมที่มีประสิทธิผล</text>
+        <text x="297" y="520" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.6" font-weight="700" fill="#b45309">(Effective coverage gap)</text>
+
+        <line x1="440" y1="482" x2="508" y2="482" stroke="#059669" stroke-width="4" marker-start="url(#hs6ArrGreen)" marker-end="url(#hs6ArrGreen)"/>
+        <rect x="418" y="490" width="138" height="36" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+        <text x="487" y="506" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="800" fill="#065f46">ได้รับบริการคุณภาพจริง</text>
+        <text x="487" y="520" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="10.5" font-weight="700" fill="#047857">(Effective coverage)</text>
+
+        <!-- Full X Axis Baseline Animated Arrow -->
+        <line x1="40" y1="544" x2="564" y2="544" stroke="#1d4ed8" stroke-width="4" class="hs6-svg-flow-dash" marker-end="url(#hs6ArrBlue)"/>
+        <g transform="translate(38, 554)">
+          <g class="hs6-svg-nudge-x">
+            <rect x="0" y="0" width="554" height="46" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+            <text x="14" y="20" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.2" font-weight="800" fill="#1e3a8a">→ แกน X (Population Coverage): สัดส่วนประชากรที่ได้รับความคุ้มครองด้านสุขภาพ</text>
+            <text x="14" y="37" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.2" font-weight="600" fill="#475569">(X axis represents the percentage of the population covered by health services)</text>
+          </g>
+        </g>
+
+        <text x="40" y="622" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.5" font-weight="600" fill="#64748b">ที่มา: ดัดแปลงจาก WHO World Health Report (2010), UN ECOSOC (2000), Tanahashi (1978) และ Campbell et al. (2013)</text>
+      </svg>
+    `;
+  }
+
+  function buildUhcFinancialProtectionSvgMarkup() {
+    return `
+      <svg class="hs6-fw-cube-svg" viewBox="0 0 890 610" role="img" aria-label="UHC Cube 3 มิติการขยายความคุ้มครองทางการเงิน พร้อมลูกศรเคลื่อนไหวและคำอธิบายภาษาไทย">
+        <defs>
+          <linearGradient id="hs6PoolFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#0369a1"/>
+          </linearGradient>
+          <linearGradient id="hs6PoolTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0ea5e9"/>
+          </linearGradient>
+          <linearGradient id="hs6PoolSide" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0369a1"/>
+            <stop offset="100%" stop-color="#075985"/>
+          </linearGradient>
+          <marker id="hs6FpBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="hs6FpTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#0d9488"/>
+          </marker>
+          <marker id="hs6FpRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+        </defs>
+
+        <!-- Outer Target UHC Cube -->
+        <polygon points="72,158 204,64 614,64 482,158" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+        <polygon points="482,158 614,64 614,348 482,442" fill="#f1f5f9" stroke="#334155" stroke-width="2.2"/>
+        <line x1="204" y1="64" x2="204" y2="348" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="6 5"/>
+        <line x1="72" y1="442" x2="204" y2="348" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="6 5"/>
+        <line x1="204" y1="348" x2="614" y2="348" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="6 5"/>
+
+        <!-- Target Header Pill -->
+        <g transform="translate(212, 76)">
+          <rect x="0" y="0" width="394" height="34" rx="9" fill="#0f172a" fill-opacity="0.88"/>
+          <text x="197" y="22" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.6" font-weight="800" fill="#ffffff">กรอบเป้าหมายความคุ้มครองถ้วนหน้า 100% (Total Health Needs)</text>
+        </g>
+
+        <!-- Inner Current Pooled Funds 3D Cube -->
+        <polygon points="222,300 302,242 556,242 482,300" fill="url(#hs6PoolTop)" stroke="#0c4a6e" stroke-width="2"/>
+        <polygon points="482,300 556,242 556,390 482,442" fill="url(#hs6PoolSide)" stroke="#0c4a6e" stroke-width="2"/>
+        <rect x="222" y="300" width="260" height="142" fill="url(#hs6PoolFront)" stroke="#0c4a6e" stroke-width="2.2"/>
+
+        <text x="352" y="364" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="19.5" font-weight="800" fill="#ffffff">Current pooled funds</text>
+        <text x="352" y="392" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.8" font-weight="700" fill="#e0f2fe">(งบกองทุนรวมหลักประกันสุขภาพปัจจุบัน)</text>
+
+        <!-- Outer Front Wireframe -->
+        <rect x="72" y="158" width="410" height="284" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+
+        <!-- EXPANSION ARROW 1: X AXIS -->
+        <line x1="216" y1="394" x2="80" y2="394" stroke="#2563eb" stroke-width="4.2" class="hs6-svg-flow-dash-rev" marker-start="url(#hs6FpBlue)" marker-end="url(#hs6FpBlue)"/>
+        <g transform="translate(80, 310)">
+          <rect x="0" y="0" width="134" height="70" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.8"/>
+          <text x="67" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12.6" font-weight="800" fill="#1e3a8a">ขยายสู่ผู้ยังไร้สิทธิ</text>
+          <text x="67" y="40" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.8" font-weight="700" fill="#1d4ed8">Extend to</text>
+          <text x="67" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.8" font-weight="700" fill="#1d4ed8">non-covered</text>
+        </g>
+
+        <!-- X Axis Main Baseline Arrow & Thai Label -->
+        <line x1="482" y1="468" x2="78" y2="468" stroke="#2563eb" stroke-width="4.2" marker-end="url(#hs6FpBlue)"/>
+        <g transform="translate(46, 484)">
+          <g class="hs6-svg-nudge-x">
+            <rect x="0" y="0" width="440" height="68" rx="13" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+            <rect x="12" y="12" width="92" height="44" rx="9" fill="#2563eb"/>
+            <text x="58" y="31" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="15" font-weight="800" fill="#ffffff">X axis</text>
+            <text x="58" y="48" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.4" font-weight="700" fill="#dbeafe">แกนประชากร</text>
+            <text x="118" y="30" font-family="'Anuphan','Sarabun',sans-serif" font-size="14.2" font-weight="800" fill="#1e3a8a">ความครอบคลุมประชากร: ใครมีสิทธิบ้าง?</text>
+            <text x="118" y="51" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="12.4" font-weight="700" fill="#475569">Population: who is covered?</text>
+          </g>
+        </g>
+
+        <!-- EXPANSION ARROW 2: Y AXIS -->
+        <line x1="352" y1="294" x2="352" y2="164" stroke="#e11d48" stroke-width="4.2" class="hs6-svg-flow-dash" marker-start="url(#hs6FpRose)" marker-end="url(#hs6FpRose)"/>
+        <g transform="translate(232, 168)">
+          <rect x="0" y="0" width="234" height="66" rx="11" fill="#fff1f2" stroke="#fb7185" stroke-width="1.8"/>
+          <text x="117" y="23" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.2" font-weight="800" fill="#9f1239">↑ ลดการร่วมจ่าย &amp; ค่าธรรมเนียม</text>
+          <text x="117" y="43" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="12.2" font-weight="700" fill="#be123c">(Reduce cost sharing and fees</text>
+          <text x="117" y="58" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.2" font-weight="700" fill="#be123c">ลดภาระจ่ายเงินเองหน้างาน OOP)</text>
+        </g>
+
+        <!-- Y Axis Main Right Upward Arrow & Thai Label -->
+        <line x1="632" y1="348" x2="632" y2="70" stroke="#e11d48" stroke-width="4.2" class="hs6-svg-flow-dash" marker-end="url(#hs6FpRose)"/>
+        <g transform="translate(648, 66)">
+          <g class="hs6-svg-nudge-y">
+            <rect x="0" y="0" width="228" height="156" rx="13" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
+            <rect x="12" y="12" width="124" height="34" rx="8" fill="#e11d48"/>
+            <text x="74" y="34" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="13.6" font-weight="800" fill="#ffffff">↑ Y axis · ค่าใช้จ่าย</text>
+            <text x="12" y="68" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.6" font-weight="800" fill="#9f1239">สัดส่วนค่าใช้จ่ายที่</text>
+            <text x="12" y="88" font-family="'Anuphan','Sarabun',sans-serif" font-size="13.6" font-weight="800" fill="#9f1239">กองทุนจ่ายแทนผู้ป่วย</text>
+            <text x="12" y="114" font-family="'Plus Jakarta Sans',sans-serif" font-size="12" font-weight="700" fill="#475569">Direct costs: proportion</text>
+            <text x="12" y="132" font-family="'Plus Jakarta Sans',sans-serif" font-size="12" font-weight="700" fill="#475569">of the costs covered</text>
+          </g>
+        </g>
+
+        <!-- EXPANSION ARROW 3: Z AXIS -->
+        <line x1="558" y1="312" x2="610" y2="272" stroke="#0d9488" stroke-width="4.2" class="hs6-svg-flow-dash" marker-start="url(#hs6FpTeal)" marker-end="url(#hs6FpTeal)"/>
+        <g transform="translate(492, 180)">
+          <rect x="0" y="0" width="132" height="62" rx="10" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.8"/>
+          <text x="66" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="800" fill="#065f46">เพิ่มชุดสิทธิประโยชน์</text>
+          <text x="66" y="39" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.4" font-weight="700" fill="#0f766e">Include other</text>
+          <text x="66" y="54" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-size="11.4" font-weight="700" fill="#0f766e">services</text>
+        </g>
+
+        <!-- Z Axis Main Diagonal Arrow & Thai Label -->
+        <line x1="496" y1="454" x2="626" y2="358" stroke="#0d9488" stroke-width="4.2" class="hs6-svg-flow-dash" marker-end="url(#hs6FpTeal)"/>
+        <g transform="translate(534, 422)">
+          <g class="hs6-svg-nudge-z">
+            <rect x="0" y="0" width="342" height="130" rx="13" fill="#f0fdfa" stroke="#14b8a6" stroke-width="2"/>
+            <rect x="12" y="12" width="128" height="34" rx="8" fill="#0d9488"/>
+            <text x="76" y="34" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="13.8" font-weight="800" fill="#ffffff">↗ Z axis · ชุดบริการ</text>
+            <text x="14" y="68" font-family="'Anuphan','Sarabun',sans-serif" font-size="14" font-weight="800" fill="#065f46">ชุดสิทธิประโยชน์: คุ้มครองบริการใดบ้าง?</text>
+            <text x="14" y="92" font-family="'Plus Jakarta Sans',sans-serif" font-size="12.4" font-weight="700" fill="#475569">Services: which services are covered?</text>
+            <text x="14" y="114" font-family="'Anuphan','Sarabun',sans-serif" font-size="11.6" font-weight="700" fill="#0f766e">(OPD · IPD · ยาจำเป็น · P&amp;P · โรคค่าใช้จ่ายสูง)</text>
+          </g>
+        </g>
+
+        <text x="48" y="588" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="600" fill="#64748b">ที่มา: ดัดแปลงจาก WHO World Health Report 2010 — Health Systems Financing: The Path to Universal Coverage</text>
+      </svg>
+    `;
+  }
+
+  function buildFinancialRiskContinuumSvgMarkup() {
+    return `
+      <svg class="hs6-fw-cube-svg" viewBox="0 0 920 600" role="img" aria-label="ภาพที่ 1 รูปแบบการจ่ายค่ารักษาพยาบาลและความเสี่ยงทางการเงินระหว่างกองทุนและหน่วยบริการ">
+        <defs>
+          <marker id="hs6RiskBlueArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#1d4ed8"/>
+          </marker>
+          <marker id="hs6RiskRoseArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+          <marker id="hs6RiskAxisArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.8" markerHeight="5.8" orient="auto-start-reverse">
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="#334155"/>
+          </marker>
+          <linearGradient id="hs6RiskPayerShade" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.01"/>
+          </linearGradient>
+          <linearGradient id="hs6RiskProvShade" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.01"/>
+            <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.14"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Title Header (Exact Thai Figure Title) -->
+        <text x="28" y="34" font-family="'Anuphan','Sarabun',sans-serif" font-size="18.5" font-weight="800" fill="#0f172a">ภาพที่ 1: รูปแบบการจ่ายค่ารักษาพยาบาลและความเสี่ยงทางการเงินระหว่างกองทุนและหน่วยบริการ</text>
+
+        <!-- Main Plot Frame -->
+        <rect x="28" y="50" width="868" height="486" rx="16" fill="#ffffff" stroke="#93c5fd" stroke-width="1.8"/>
+
+        <!-- Y-Axis Label Header -->
+        <text x="60" y="92" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="25" font-weight="800" fill="#0f172a">Financial risk</text>
+        <text x="230" y="91" font-family="'Anuphan','Sarabun',sans-serif" font-size="15.5" font-weight="700" fill="#475569">(ระดับความเสี่ยงทางการเงินส่วนเกินต้นทุน)</text>
+
+        <!-- High / Low Y-axis pills -->
+        <g transform="translate(46, 122)">
+          <rect x="0" y="0" width="66" height="28" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.4"/>
+          <text x="33" y="19" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="12.5" font-weight="800" fill="#be123c">สูง (High)</text>
+        </g>
+        <g transform="translate(46, 358)">
+          <rect x="0" y="0" width="66" height="28" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.4"/>
+          <text x="33" y="19" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="12.5" font-weight="800" fill="#1d4ed8">ต่ำ (Low)</text>
+        </g>
+
+        <!-- Vertical Grid Guides for the 6 Payment Steps -->
+        <g stroke="#e2e8f0" stroke-width="1.4" stroke-dasharray="5 5">
+          <line x1="175" y1="118" x2="175" y2="396"/>
+          <line x1="305" y1="118" x2="305" y2="396"/>
+          <line x1="435" y1="118" x2="435" y2="396"/>
+          <line x1="565" y1="118" x2="565" y2="396"/>
+          <line x1="695" y1="118" x2="695" y2="396"/>
+          <line x1="825" y1="118" x2="825" y2="396"/>
+        </g>
+
+        <!-- Subtle Shaded Risk Triangles -->
+        <polygon points="145,134 850,368 145,368" fill="url(#hs6RiskPayerShade)"/>
+        <polygon points="145,368 850,134 850,368" fill="url(#hs6RiskProvShade)"/>
+
+        <!-- Axes -->
+        <line x1="126" y1="396" x2="126" y2="112" stroke="#1e293b" stroke-width="2.4" marker-end="url(#hs6RiskAxisArr)"/>
+        <line x1="126" y1="396" x2="872" y2="396" stroke="#1e293b" stroke-width="2.4" marker-end="url(#hs6RiskAxisArr)"/>
+
+        <!-- PAYER LINE (Downward Sloping: High Risk at FFS -> Low Risk at Capitation) -->
+        <line x1="145" y1="134" x2="848" y2="366" stroke="#1d4ed8" stroke-width="3.2" stroke-opacity="0.28"/>
+        <line x1="145" y1="134" x2="848" y2="366" stroke="#1d4ed8" stroke-width="4.2" class="hs6-svg-flow-dash" marker-end="url(#hs6RiskBlueArr)"/>
+
+        <!-- PROVIDER LINE (Upward Sloping: Low Risk at FFS -> High Risk at Capitation) -->
+        <line x1="145" y1="366" x2="848" y2="134" stroke="#e11d48" stroke-width="3.2" stroke-opacity="0.28"/>
+        <line x1="145" y1="366" x2="848" y2="134" stroke="#e11d48" stroke-width="4.2" class="hs6-svg-flow-dash" marker-end="url(#hs6RiskRoseArr)"/>
+
+        <!-- Crossover Risk-Sharing Node (x=496.5, y=250) -->
+        <circle cx="496.5" cy="250" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
+        <g transform="translate(402, 200)">
+          <rect x="0" y="0" width="190" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="95" y="20" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="12" font-weight="800" fill="#334155">⚖️ จุดแบ่งรับความเสี่ยงร่วมกัน</text>
+        </g>
+
+        <!-- Angled PROVIDER Label Badge (Upward Slope ~ -18.25 deg) -->
+        <g transform="translate(656, 174) rotate(-18.2)">
+          <g class="hs6-svg-nudge-x">
+            <rect x="-126" y="-44" width="252" height="38" rx="11" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
+            <text x="0" y="-20" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="16.5" font-weight="800" fill="#be123c">provider (รพ./หน่วยบริการ) ↗</text>
+          </g>
+        </g>
+
+        <!-- Angled PAYER Label Badge (Downward Slope ~ +18.25 deg) -->
+        <g transform="translate(656, 326) rotate(18.2)">
+          <g class="hs6-svg-nudge-x">
+            <rect x="-126" y="8" width="252" height="38" rx="11" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+            <text x="0" y="32" text-anchor="middle" font-family="'Plus Jakarta Sans','Anuphan',sans-serif" font-size="16.5" font-weight="800" fill="#1d4ed8">payer (กองทุนประกันฯ) ↘</text>
+          </g>
+        </g>
+
+        <!-- Start-Point Callouts on Left (FFS) -->
+        <g transform="translate(150, 102)">
+          <rect x="0" y="0" width="166" height="26" rx="8" fill="#dbeafe"/>
+          <text x="83" y="17" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.6" font-weight="800" fill="#1e3a8a">กองทุนรับความเสี่ยงสูงสุด</text>
+        </g>
+        <g transform="translate(150, 370)">
+          <rect x="0" y="0" width="156" height="24" rx="8" fill="#ffe4e6"/>
+          <text x="78" y="16" text-anchor="middle" font-family="'Anuphan',sans-serif" font-size="11.4" font-weight="800" fill="#9f1239">รพ. ความเสี่ยงต่ำสุด</text>
+        </g>
+
+        <!-- 6 X-Axis Payment Mechanisms (English + Thai + Country A/B markers) -->
+        <g font-family="'Plus Jakarta Sans','Anuphan',sans-serif" text-anchor="middle">
+          <g transform="translate(175, 422)">
+            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f172a">Fee for</text>
+            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f172a">service</text>
+            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#475569">จ่ายตามรายชิ้น</text>
+          </g>
+          <g transform="translate(305, 422)">
+            <text x="0" y="0" font-size="16" font-weight="800" fill="#1e3a8a">Fee</text>
+            <text x="0" y="20" font-size="16" font-weight="800" fill="#1e3a8a">schedule</text>
+            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#2563eb">ตารางราคา [ประเทศ A]</text>
+          </g>
+          <g transform="translate(435, 422)">
+            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f172a">Per</text>
+            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f172a">diem</text>
+            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#475569">เหมาจ่ายรายวันนอน</text>
+          </g>
+          <g transform="translate(565, 422)">
+            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f766e">Per Case</text>
+            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f766e">(DRG)</text>
+            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#0d9488">เหมาจ่ายรายกลุ่มโรค</text>
+          </g>
+          <g transform="translate(695, 422)">
+            <text x="0" y="0" font-size="16" font-weight="800" fill="#0f172a">Per</text>
+            <text x="0" y="20" font-size="16" font-weight="800" fill="#0f172a">episode</text>
+            <text x="0" y="40" font-size="12.2" font-weight="700" fill="#475569">เหมาจ่ายต่อช่วงโรค</text>
+          </g>
+          <g transform="translate(822, 422)">
+            <text x="0" y="10" font-size="16.5" font-weight="900" fill="#9f1239">Capitation</text>
+            <text x="0" y="34" font-size="12.2" font-weight="800" fill="#be123c">เหมาจ่ายรายหัว</text>
+            <text x="0" y="50" font-size="11.6" font-weight="800" fill="#e11d48">[ประเทศ B]</text>
+          </g>
+        </g>
+
+        <!-- Bundling Direction Bar inside Plot Bottom -->
+        <g transform="translate(150, 488)">
+          <rect x="0" y="0" width="700" height="32" rx="16" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.3"/>
+          <text x="350" y="21" text-anchor="middle" font-family="'Anuphan','Sarabun',sans-serif" font-size="13" font-weight="800" fill="#1e293b">แยกจ่ายรายรายการ (Unbundled) ━━━━━━━ ระดับการมัดรวมหน่วยการจ่ายเพิ่มขึ้น (Bundling) ➔ ━━━━━━━ มัดรวมสูงสุด (Most Bundled)</text>
+        </g>
+
+        <!-- Exact Thai Note at Bottom -->
+        <text x="28" y="572" font-family="'Anuphan','Sarabun',sans-serif" font-size="16.5" font-weight="700" fill="#0f172a">
+          <tspan font-weight="900">หมายเหตุ:</tspan>  payer หมายถึง กองทุนประกันสุขภาพ  และ  provider หมายถึง หน่วยบริการ / โรงพยาบาล
+        </text>
+      </svg>
+    `;
+  }
+
+  function populateHs6VariantContent(rootEl, variant) {
+    rootEl.innerHTML = "";
+    if (variant === "uhc-effective-coverage") {
+      const split = document.createElement("div");
+      split.className = "hs6-fw-split";
+      split.style.setProperty("--hs6-left-fr", "1.16fr");
+      split.style.setProperty("--hs6-right-fr", "1fr");
+
+      const left = document.createElement("div");
+      left.className = "hs6-fw-panel";
+      const svgWrap = document.createElement("div");
+      svgWrap.className = "hs6-fw-svg-wrap";
+      svgWrap.innerHTML = buildUhcEffectiveCoverageSvgMarkup();
+      left.appendChild(svgWrap);
+
+      const right = document.createElement("div");
+      right.className = "hs6-fw-panel";
+      right.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill">Essential Framework · SDG 3.8.1 Service Coverage</span>
+              <h2 class="hs6-fw-h1">Moving towards UHC: Ensuring Needed Services Are Equally Distributed &amp; Easily Accessed</h2>
+              <p class="hs6-fw-sub">กรอบสังเคราะห์ความครอบคลุมบริการที่จำเป็นและกำลังคนด้านสุขภาพ · ที่มา: Campbell et al. (2013) · WHO (2010) · Tanahashi (1978)</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-blue">
+              <h3 class="hs6-fw-h2">1. สามแกนหลักของ UHC Cube (X · Y · Z Axes)</h3>
+              <ul class="hs6-fw-list">
+                <li><strong>• แกน X (Population — ความครอบคลุมประชากร):</strong> สัดส่วนประชากรที่ได้รับสิทธิความคุ้มครองในระบบบริการสุขภาพ</li>
+                <li><strong>• แกน Z (Services — ชุดสิทธิประโยชน์):</strong> สัดส่วนชุดบริการสุขภาพที่จำเป็น (Essential health services) ที่ระบบครอบคลุม</li>
+                <li><strong>• แกน Y (Direct costs — ความคุ้มครองทางการเงิน):</strong> สัดส่วนค่าใช้จ่ายที่กองทุนจ่ายแทนโดยผู้ป่วยไม่ต้องจ่ายเงินเอง ณ จุดบริการ</li>
+              </ul>
+            </div>
+
+            <div class="hs6-fw-subcard is-teal">
+              <h3 class="hs6-fw-h2">2. บันได 5 ขั้นสู่ความครอบคลุมที่มีประสิทธิผล (Effective Coverage)</h3>
+              <p style="margin:0;font-size:0.93em;line-height:1.38;">การยกระดับดัชนี <strong>Service Coverage Index (SDG 3.8.1)</strong> ไม่ใช่แค่มีสิทธิบนกระดาษ แต่ต้องปิดช่องว่างครบทั้ง 5 ขั้น:</p>
+              <div class="hs6-fw-flow-strip">
+                <span class="hs6-fw-flow-step is-teal">1. Availability (มีบริการ/กำลังคน)</span>
+                <span class="hs6-fw-flow-arrow is-teal">➔</span>
+                <span class="hs6-fw-flow-step is-teal">2. Accessibility (เข้าถึงสะดวก)</span>
+                <span class="hs6-fw-flow-arrow is-teal">➔</span>
+                <span class="hs6-fw-flow-step is-teal">3. Acceptability (ยอมรับได้)</span>
+                <span class="hs6-fw-flow-arrow is-teal">➔</span>
+                <span class="hs6-fw-flow-step is-teal">4. Utilization (ใช้จริง)</span>
+                <span class="hs6-fw-flow-arrow is-teal">➔</span>
+                <span class="hs6-fw-flow-step is-amber">5. Quality (คุณภาพได้ผลจริง)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      split.append(left, right);
+      rootEl.appendChild(split);
+      return;
+    }
+
+    if (variant === "uhc-financial-protection") {
+      const split = document.createElement("div");
+      split.className = "hs6-fw-split";
+      split.style.setProperty("--hs6-left-fr", "1.12fr");
+      split.style.setProperty("--hs6-right-fr", "1fr");
+
+      const left = document.createElement("div");
+      left.className = "hs6-fw-panel";
+      const svgWrap = document.createElement("div");
+      svgWrap.className = "hs6-fw-svg-wrap";
+      svgWrap.innerHTML = buildUhcFinancialProtectionSvgMarkup();
+      left.appendChild(svgWrap);
+
+      const right = document.createElement("div");
+      right.className = "hs6-fw-panel";
+      right.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill is-rose">Essential Framework · SDG 3.8.2 Financial Risk Protection</span>
+              <h2 class="hs6-fw-h1">UHC Cube: Expanding Financial Risk Protection</h2>
+              <p class="hs6-fw-sub">กรอบวิเคราะห์สาเหตุของภาวะล้มละลายจากค่ารักษาพยาบาล (Catastrophic Out-of-Pocket Health Spending) · WHO (2010)</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-blue">
+              <h3 class="hs6-fw-h2">→ แกน X — Population: ใครได้รับความคุ้มครอง? (Extend to non-covered)</h3>
+              <p style="margin:0;font-size:0.94em;line-height:1.38;">หากความครอบคลุมประชากรในระบบหลักประกันสุขภาพยังจำกัด (เช่น แรงงานนอกระบบ/กลุ่มเปราะบางตกหล่น) ผู้ไร้สิทธิต้องควักเงินจ่ายค่ารักษาเองทั้งหมด (100% OOP)</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-teal">
+              <h3 class="hs6-fw-h2">↗ แกน Z — Services: คุ้มครองบริการใดบ้าง? (Include other services)</h3>
+              <p style="margin:0;font-size:0.94em;line-height:1.38;">หากชุดสิทธิประโยชน์แคบ ไม่ครอบคลุมโรคเรื้อรัง ยาราคาแพง หรือการรักษาซับซ้อน ประชาชนแม้มีสิทธิก็ยังต้องจ่ายเงินเองสำหรับบริการนอกชุดสิทธิประโยชน์</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-rose">
+              <h3 class="hs6-fw-h2">↑ แกน Y — Direct Costs: กองทุนจ่ายแทนสัดส่วนเท่าใด? (Reduce cost sharing)</h3>
+              <p style="margin:0;font-size:0.94em;line-height:1.38;">หากอัตราการร่วมจ่าย ณ จุดบริการ (Co-payment / User fees / เพดานเบิกต่ำ) ยังสูง เมื่อเจ็บป่วยรุนแรงครัวเรือนจึงเผชิญ <strong>Catastrophic OOP Spending</strong></p>
+            </div>
+          </div>
+        </div>
+      `;
+      split.append(left, right);
+      rootEl.appendChild(split);
+      return;
+    }
+
+    if (variant === "insurance-basic-assumptions") {
+      const split = document.createElement("div");
+      split.className = "hs6-fw-split";
+      split.style.setProperty("--hs6-left-fr", "1.16fr");
+      split.style.setProperty("--hs6-right-fr", "1fr");
+
+      const left = document.createElement("div");
+      left.className = "hs6-fw-panel";
+      left.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill">Health Insurance Theory · 5 Actuarial Assumptions</span>
+              <h2 class="hs6-fw-h1">Basic Assumptions: Health Insurance Theory (5 สมมติฐานพื้นฐาน)</h2>
+              <p class="hs6-fw-sub">เงื่อนไขพื้นฐาน 5 ประการที่ทำให้ตลาดประกันสุขภาพภาคสมัครใจคำนวณเบี้ยและถัวเฉลี่ยความเสี่ยง (Risk Pooling) ได้จริง</p>
+            </div>
+
+            <div class="hs6-fw-num-stack">
+              <div class="hs6-fw-num-item">
+                <span class="hs6-fw-num-badge">1</span>
+                <div class="hs6-fw-num-text"><strong>Known <em>p</em> &amp; <em>E</em>:</strong> ผู้รับประกันสามารถคาดการณ์ความน่าจะเป็นของการเจ็บป่วย (<em>p</em>) และค่าใช้จ่ายคาดหมาย (<em>E</em>) ของกลุ่มประชากรเป้าหมายได้</div>
+              </div>
+              <div class="hs6-fw-num-item is-alert-rose">
+                <span class="hs6-fw-num-badge">2</span>
+                <div class="hs6-fw-num-text"><strong style="color:#be123c;"><em>p</em> &lt; 1 (ความน่าจะเป็นของการเกิดโรค/เคลมต้องไม่เข้าใกล้ 1):</strong> หากเกิดแน่นอน (<em>p</em> → 1) เบี้ยประกันจะสูงเท่าค่ารักษาจริงจนถัวเฉลี่ยความเสี่ยงไม่ได้</div>
+              </div>
+              <div class="hs6-fw-num-item is-alert-amber">
+                <span class="hs6-fw-num-badge">3</span>
+                <div class="hs6-fw-num-text"><strong style="color:#b45309;"><em>p</em> is not known to the insured (ไม่มีความไม่สมมาตรของข้อมูล):</strong> หากผู้ซื้อรู้ความเสี่ยงตนมากกว่าบริษัท ➔ เกิด <strong>Adverse Selection</strong></div>
+              </div>
+              <div class="hs6-fw-num-item">
+                <span class="hs6-fw-num-badge">4</span>
+                <div class="hs6-fw-num-text"><strong>Independent Risk (ความเสี่ยงเป็นอิสระต่อกัน ไม่เกิดพร้อมกันทั้งกลุ่ม):</strong> ความเจ็บป่วยไม่เป็น Covariate risk เช่น โรคระบาดใหญ่หรือภัยพิบัติ</div>
+              </div>
+              <div class="hs6-fw-num-item">
+                <span class="hs6-fw-num-badge">5</span>
+                <div class="hs6-fw-num-text"><strong>No Moral Hazard Gain (การเจ็บป่วยต้องไม่สร้างผลประโยชน์ส่วนเกินแก่ผู้เอาประกัน):</strong> ป้องกันแรงจูงใจการใช้บริการเกินความจำเป็นทางการแพทย์</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const right = document.createElement("div");
+      right.className = "hs6-fw-panel is-ghost";
+      right.innerHTML = `
+        <div class="hs6-fw-panel is-rose" style="flex:1 1 0%;">
+          <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+            <div class="hs6-fw-fit-inner">
+              <div>
+                <span class="hs6-fw-kicker-pill is-rose">เชื่อมโยงข้อ 2.1 (ส่วนแรก: โรคติดต่อทางเพศสัมพันธ์ &amp; HIV)</span>
+                <h3 class="hs6-fw-h1 is-rose" style="font-size:1.26em;">เหตุใดประกันเอกชนจึงยกเว้น STI และ HIV?</h3>
+              </div>
+              <div class="hs6-fw-flow-strip">
+                <span class="hs6-fw-flow-step is-amber">ผู้ซื้อรู้ความเสี่ยงตนมากกว่า (ขัดข้อ 3)</span>
+                <span class="hs6-fw-flow-arrow">➔</span>
+                <span class="hs6-fw-flow-step is-rose">Adverse Selection + <em>p</em> → 1 (ขัดข้อ 2)</span>
+              </div>
+              <ul class="hs6-fw-list">
+                <li><strong>• ความไม่สมมาตรของข้อมูล (Information Asymmetry):</strong> ผู้มีพฤติกรรมเสี่ยงทางเพศรู้ระดับความเสี่ยงของตนดีกว่าบริษัทและตัดสินใจเข้ามาซื้อประกันมากกว่ากลุ่มความเสี่ยงต่ำ (<strong>Adverse Selection</strong>)</li>
+                <li><strong>• ความน่าจะเป็นของการเคลมสูง (<em>p</em> เข้าใกล้ 1):</strong> และ HIV เป็นโรคเรื้อรังที่ต้องรับยาต้านไวรัสต่อเนื่องระยะยาว ทำให้บริษัทถัวเฉลี่ยความเสี่ยงในตลาดสมัครใจไม่ได้ จึงตั้งข้อยกเว้น</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="hs6-fw-panel is-teal" style="flex:1 1 0%;">
+          <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+            <div class="hs6-fw-fit-inner">
+              <div>
+                <span class="hs6-fw-kicker-pill is-teal">เชื่อมโยงข้อ 2.1 (ส่วนหลัง: บริการป้องกันเชิงรุก PrEP &amp; PEP)</span>
+                <h3 class="hs6-fw-h1 is-teal" style="font-size:1.26em;">เหตุใดจึงไม่คุ้มครองบริการป้องกันเชิงรุก PrEP / PEP?</h3>
+              </div>
+              <div class="hs6-fw-flow-strip">
+                <span class="hs6-fw-flow-step is-teal">ตั้งใจใช้แน่นอน (<em>p</em> → 1)</span>
+                <span class="hs6-fw-flow-arrow is-teal">+</span>
+                <span class="hs6-fw-flow-step is-blue">Positive Externalities ➔ บทบาทภาครัฐ</span>
+              </div>
+              <ul class="hs6-fw-list">
+                <li><strong>• ผู้ซื้อตั้งใจเบิกใช้แน่นอน (<em>p</em> เข้าใกล้ 1):</strong> มีเฉพาะกลุ่มเสี่ยงที่ต้องการรับยาป้องกันเข้ามาซื้อ ทำให้การเคลมเกิดเกือบแน่นอน ไม่สามารถเฉลี่ยความเสี่ยงกับคนทั่วไปได้</li>
+                <li><strong>• ผลกระทบภายนอกทางบวก (Positive Externalities):</strong> การตัดวงจรแพร่เชื้อ HIV เป็นประโยชน์ต่อสังคมส่วนรวม ตลาดเอกชนจึงจัดสรรต่ำกว่าจุดเหมาะสม ต้องใช้ <strong>งบ P&amp;P ถ้วนหน้าของรัฐ</strong> คุ้มครองแทน</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      split.append(left, right);
+      rootEl.appendChild(split);
+      return;
+    }
+
+    if (variant === "oic-21-exclusions") {
+      const panel = document.createElement("div");
+      panel.className = "hs6-fw-panel";
+      panel.style.flex = "1 1 0%";
+      panel.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="11" data-hs6-max-fs="26">
+          <div class="hs6-fw-fit-inner">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;padding-right:280px;">
+              <div>
+                <h2 class="hs6-fw-h1" style="margin:0;">ข้อยกเว้นสำคัญ (21 ข้อ) ตามแบบมาตรฐานสัญญาประกันสุขภาพของ คปภ. (คำสั่งนายทะเบียนที่ 56/2562)</h2>
+                <p class="hs6-fw-sub">บริษัทประกันอาจตัดบางข้อออกได้ตามแผนความคุ้มครอง · <strong>กรอบสีแดง/ส้ม = ข้อยกเว้นที่เชื่อมโยงโดยตรงกับกรณีศึกษาที่ 2 (STI/HIV &amp; บริการป้องกันโรคเชิงรุก)</strong></p>
+              </div>
+              <span class="hs6-fw-kicker-pill is-rose">OIC Standard Health Policy Exclusions</span>
+            </div>
+
+            <div class="hs6-fw-oic-grid">
+              <div class="hs6-fw-oic-col">
+                <div class="hs6-fw-oic-item">1. ภาวะที่เป็นผลจากความผิดปกติที่เกิดขึ้นแต่กำเนิด หรือระบบสร้างอวัยวะบกพร่อง</div>
+                <div class="hs6-fw-oic-item">2. การตรวจรักษาหรือการผ่าตัดเพื่อเสริมสวย หรือการแก้ไขปัญหาผิวพรรณ</div>
+                <div class="hs6-fw-oic-item">3. การตั้งครรภ์ แท้งบุตร ทำแท้ง การคลอดบุตร โรคแทรกซ้อนจากการตั้งครรภ์ การมีบุตรยาก</div>
+                <div class="hs6-fw-oic-item is-hit-rose">★ 4. โรคเอดส์ (AIDS) หรือกามโรค หรือโรคติดต่อทางเพศสัมพันธ์ (STI) — [ตรงกับโจทย์ข้อ 2.1]</div>
+                <div class="hs6-fw-oic-item">5. การตรวจรักษา/ป้องกันเพื่อชะลอความเสื่อมของวัย ฮอร์โมนทดแทนวัยใกล้หมดระดู เสื่อมสมรรถภาพทางเพศ</div>
+                <div class="hs6-fw-oic-item is-hit-amber">★ 6. การตรวจสุขภาพทั่วไป และการขอรับบริการป้องกันโรคเชิงรุกโดยไม่มีอาการเจ็บป่วย</div>
+                <div class="hs6-fw-oic-item">7. การตรวจรักษาความผิดปกติเกี่ยวกับสายตา และการทำเลสิค (LASIK)</div>
+                <div class="hs6-fw-oic-item">8. การตรวจรักษาหรือผ่าตัดเกี่ยวกับฟันหรือเหงือก (ยกเว้นอุบัติเหตุฉุกเฉิน)</div>
+                <div class="hs6-fw-oic-item">9. การรักษาบำบัดการติดยาเสพติด บุหรี่ สุรา หรือสารออกฤทธิ์ต่อจิตและประสาท</div>
+                <div class="hs6-fw-oic-item">10. การตรวจรักษาอาการหรือโรคที่เกี่ยวเนื่องกับภาวะทางจิต โรคจิตเวช หรือพฤติกรรม</div>
+                <div class="hs6-fw-oic-item">11. การตรวจรักษาที่ยังอยู่ในระหว่างทดลอง ภาวะหยุดหายใจขณะหลับ การนอนกรน</div>
+              </div>
+              <div class="hs6-fw-oic-col">
+                <div class="hs6-fw-oic-item is-hit-amber">★ 12. การฉีดวัคซีน/เวชภัณฑ์ป้องกันโรค (ยกเว้นวัคซีนพิษสุนัขบ้าหลังถูกสัตว์กัด &amp; บาดทะยักหลังบาดเจ็บ)</div>
+                <div class="hs6-fw-oic-item">13. การตรวจรักษาที่ไม่ใช่การแพทย์แผนปัจจุบัน รวมถึงการแพทย์ทางเลือก</div>
+                <div class="hs6-fw-oic-item">14. ค่าบริการทางการแพทย์ที่ผู้เอาประกันภัยซึ่งเป็นแพทย์สั่งให้แก่ตนเอง</div>
+                <div class="hs6-fw-oic-item">15. การฆ่าตัวตาย การพยายามฆ่าตัวตาย หรือการทำร้ายร่างกายตนเองโดยเจตนา</div>
+                <div class="hs6-fw-oic-item">16. การบาดเจ็บขณะอยู่ใต้ฤทธิ์สารเสพติด หรือมีแอลกอฮอล์ในเลือด ≥ 150 mg% จนครองสติไม่ได้</div>
+                <div class="hs6-fw-oic-item">17. การบาดเจ็บที่เกิดขึ้นขณะผู้เอาประกันภัยก่ออาชญากรรมความผิดอาญาร้ายแรง</div>
+                <div class="hs6-fw-oic-item">18. การบาดเจ็บจากการแข่งรถ แข่งเรือ สกี เจ็ตสกี ชกมวย โดดร่ม บันจี้จั๊มพ์ ดำน้ำลึกใช้ถังอากาศ</div>
+                <div class="hs6-fw-oic-item">19. สงคราม สงครามกลางเมือง การกบฏ การจลาจล การปฏิวัติ การประกาศกฎอัยการศึก</div>
+                <div class="hs6-fw-oic-item">20. การก่อการร้าย (Terrorism)</div>
+                <div class="hs6-fw-oic-item">21. การแผ่รังสีหรือกัมมันตภาพรังสีจากเชื้อเพลิงนิวเคลียร์ หรืออาวุธนิวเคลียร์</div>
+                <div class="hs6-fw-oic-item is-summary-note">💡 บทสรุปเชิงระบบ: ช่องว่างตลาดประกันสมัครใจ (ข้อ 4, 6, 12) จึงต้องอาศัยงบสร้างเสริมสุขภาพและป้องกันโรค (P&amp;P) ของภาครัฐดูแลประชากรทุกคน</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      rootEl.appendChild(panel);
+      return;
+    }
+
+    if (variant === "sss-sections-comparison") {
+      const panel = document.createElement("div");
+      panel.className = "hs6-fw-panel";
+      panel.style.flex = "1 1 0%";
+      panel.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="29">
+          <div class="hs6-fw-fit-inner">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;padding-right:280px;">
+              <div>
+                <h2 class="hs6-fw-h1 is-teal" style="margin:0;">Social Security Scheme — เปรียบเทียบสิทธิประกันสังคม มาตรา 33 · 39 · 40</h2>
+                <p class="hs6-fw-sub">กรอบวิเคราะห์แนวทางเพิ่มหลักประกันความมั่นคงด้านรายได้และสังคมสำหรับแรงงานนอกระบบ (เชื่อมโยงโจทย์ข้อ 2.2)</p>
+              </div>
+              <span class="hs6-fw-kicker-pill is-teal">Social Security Act · Section 33 / 39 / 40</span>
+            </div>
+
+            <div class="hs6-fw-table-wrap">
+              <table class="hs6-fw-table">
+                <colgroup>
+                  <col style="width:24%;"/>
+                  <col style="width:24%;"/>
+                  <col style="width:24%;"/>
+                  <col style="width:28%;"/>
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>สิทธิประโยชน์ (Benefits)</th>
+                    <th>มาตรา 33 (Section 33)<br/><span style="font-size:0.82em;font-weight:600;opacity:0.9;">ลูกจ้างในระบบบริษัท/โรงงาน</span></th>
+                    <th>มาตรา 39 (Section 39)<br/><span style="font-size:0.82em;font-weight:600;opacity:0.9;">ผู้เคยอยู่ ม.33 สมัครต่อเอง</span></th>
+                    <th class="is-highlight-teal">★ มาตรา 40 (Section 40)<br/><span style="font-size:0.82em;font-weight:700;opacity:0.95;">แรงงานนอกระบบ / อาชีพอิสระ</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="is-subhead-row">
+                    <td>รูปแบบ &amp; เงินสมทบผู้ประกันตน</td>
+                    <td>บังคับ (Mandatory) · 5% ของค่าจ้าง<br/>(สูงสุด 750–875 บาท/เดือน)</td>
+                    <td>สมัครใจ (Voluntary · เคยส่ง ม.33)<br/>432 บาท/เดือน</td>
+                    <td class="is-highlight-teal is-col-s40">สมัครใจ 3 ทางเลือก + รัฐร่วมสมทบ<br/><strong>70 / 100 / 300 บาท/เดือน</strong></td>
+                  </tr>
+                  <tr>
+                    <td>1. เจ็บป่วย / อุบัติเหตุ (Sickness)</td>
+                    <td>✓ ค่ารักษา + เงินทดแทนขาดรายได้ 50% (≤90 วัน)</td>
+                    <td>✓ ค่ารักษา + เงินทดแทนขาดรายได้ 50% (≤90 วัน)</td>
+                    <td class="is-col-s40" style="color:#065f46;font-weight:800;">✓ เงินทดแทนขาดรายได้ 300 บาท/วัน*<br/>(ครบทุกทางเลือก 70 / 100 / 300)</td>
+                  </tr>
+                  <tr>
+                    <td>2. คลอดบุตร (Maternity)</td>
+                    <td style="color:#059669;font-weight:800;">✓ เหมาจ่ายคลอด + ลาคลอด 50%</td>
+                    <td style="color:#059669;font-weight:800;">✓ เหมาจ่ายคลอด + เงินสงเคราะห์</td>
+                    <td class="is-col-s40" style="color:#e11d48;font-weight:800;">✗ (ใช้สิทธิฝากครรภ์/คลอดในบัตรทอง UCS)</td>
+                  </tr>
+                  <tr>
+                    <td>3. ทุพพลภาพ (Disability)</td>
+                    <td style="color:#059669;font-weight:800;">✓ เงินทดแทนตลอดชีวิต</td>
+                    <td style="color:#059669;font-weight:800;">✓ เงินทดแทนตลอดชีวิต</td>
+                    <td class="is-col-s40" style="color:#059669;font-weight:800;">✓ เงินทดแทน (ทุกทางเลือก 70 / 100 / 300)</td>
+                  </tr>
+                  <tr>
+                    <td>4. เสียชีวิต (Death / ค่าทำศพ)</td>
+                    <td style="color:#059669;font-weight:800;">✓ ค่าทำศพ + เงินสงเคราะห์</td>
+                    <td style="color:#059669;font-weight:800;">✓ ค่าทำศพ + เงินสงเคราะห์</td>
+                    <td class="is-col-s40" style="color:#059669;font-weight:800;">✓ ค่าทำศพ (ทุกทางเลือก 70 / 100 / 300)</td>
+                  </tr>
+                  <tr>
+                    <td>5. ชราภาพ (Old Age Pension/Lump-sum)</td>
+                    <td style="color:#059669;font-weight:800;">✓ บำนาญ / บำเหน็จชราภาพ</td>
+                    <td style="color:#059669;font-weight:800;">✓ บำนาญ / บำเหน็จชราภาพ</td>
+                    <td class="is-col-s40" style="color:#b45309;font-weight:800;">✓✓ บำเหน็จชราภาพ (ทางเลือก 100 &amp; 300 บาท)</td>
+                  </tr>
+                  <tr class="is-pink-row">
+                    <td>6. สงเคราะห์บุตร (Child Allowance)</td>
+                    <td style="color:#059669;font-weight:800;">✓ รายเดือนต่อบุตร</td>
+                    <td style="color:#059669;font-weight:800;">✓ รายเดือนต่อบุตร</td>
+                    <td class="is-col-s40">★ ✓✓✓ เฉพาะทางเลือกที่ 3 (300 บาท/เดือน) เท่านั้น!</td>
+                  </tr>
+                  <tr>
+                    <td>7. ว่างงาน (Unemployment)</td>
+                    <td style="color:#059669;font-weight:800;">✓ เงินทดแทนระหว่างว่างงาน</td>
+                    <td style="color:#e11d48;font-weight:800;">✗ ไม่คุ้มครอง</td>
+                    <td class="is-col-s40" style="color:#e11d48;font-weight:800;">✗ ไม่คุ้มครอง</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hs6-fw-foot-strip">
+              <span>📌 สรุป มาตรา 40: <strong>70 บ./ด.</strong> (✓ 3 กรณีพื้นฐาน) · <strong>100 บ./ด.</strong> (✓✓ เพิ่มบำเหน็จชราภาพ) · <strong style="color:#9d174d;">300 บ./ด. (✓✓✓ ครบ 5 กรณี รวมบำเหน็จชราภาพ &amp; สงเคราะห์บุตร)</strong></span>
+              <span style="color:#065f46;">*ค่ารักษาพยาบาลยังคงใช้สิทธิบัตรทอง (UCS) ควบคู่กันได้เต็มสิทธิ · กองทุนเงินทดแทน (WCF) เฉพาะลูกจ้าง ม.33</span>
+            </div>
+          </div>
+        </div>
+      `;
+      rootEl.appendChild(panel);
+      return;
+    }
+
+    if (variant === "fee-for-service") {
+      const split = document.createElement("div");
+      split.className = "hs6-fw-split";
+      split.style.setProperty("--hs6-left-fr", "1.04fr");
+      split.style.setProperty("--hs6-right-fr", "1fr");
+
+      const left = document.createElement("div");
+      left.className = "hs6-fw-panel";
+      left.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill">Provider Payment Mechanism #1 · ประเทศ A</span>
+              <h2 class="hs6-fw-h1">Fee-for-Services (FFS) — การจ่ายตามรายบริการ</h2>
+              <p class="hs6-fw-sub">กองทุนหรือผู้ป่วยจ่ายเงินให้โรงพยาบาลตามจำนวนรายการบริการที่สั่งตรวจ/รักษาจริงในแต่ละครั้ง</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-blue" style="justify-content:space-around;">
+              <h3 class="hs6-fw-h2">3 รูปแบบย่อยของอัตราค่าบริการภายใต้ระบบ FFS (Pay per item of service)</h3>
+              <ul class="hs6-fw-list">
+                <li><strong>▸ 1. Open-ended fees (อัตราปลายเปิด):</strong> ผู้ให้บริการตั้งราคาเรียกเก็บเองโดยไม่มีเพดานควบคุม</li>
+                <li><strong>▸ 2. Negotiated fee schedule (อัตราตามที่เจรจาตกลง):</strong> กองทุนและเครือข่ายหน่วยบริการต่อรองตารางราคากลางร่วมกัน</li>
+                <li><strong>▸ 3. Regulated fee schedule (ตารางราคาที่รัฐ/กองทุนกำหนด — ตรงกับประเทศ A):</strong> แม้คุมราคาต่อหน่วย (Price) คงที่ แต่ไม่จำกัดปริมาณการสั่งบริการ (Volume &amp; Intensity)</li>
+              </ul>
+            </div>
+
+            <div class="hs6-fw-subcard is-amber" style="flex:0 0 auto;">
+              <div style="font-size:0.95em;line-height:1.36;font-weight:700;color:#92400e;">
+                💡 <strong>ทิศทางความเสี่ยงทางการเงิน (Financial Risk):</strong> ความเสี่ยงส่วนเกินต้นทุนอยู่ที่ <strong>“กองทุน/ผู้จ่ายเงิน”</strong> 100% — แพทย์และโรงพยาบาลมีอิสระเต็มที่ในการสั่งตรวจ ยา และหัตถการแล้วเบิกได้ทุกรายการ
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const right = document.createElement("div");
+      right.className = "hs6-fw-panel is-rose";
+      right.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill is-rose">สมการรายจ่ายสุขภาพภายใต้ระบบ FFS</span>
+              <h2 class="hs6-fw-h1 is-rose">Expenditure Determinants under FFS</h2>
+            </div>
+
+            <div class="hs6-fw-formula-box">
+              <div style="font-size:1.06em;font-weight:900;color:#0f172a;">รายจ่ายรวม (Total Expenditure) =</div>
+              <div style="padding-left:0.7em;display:flex;flex-direction:column;gap:0.22em;font-size:0.98em;font-weight:800;color:#be123c;">
+                <div>Quantity of inputs per unit* <span style="font-weight:600;color:#475569;">(ปริมาณปัจจัยต่อหน่วย)</span></div>
+                <div>× Price of inputs* <span style="font-weight:600;color:#475569;">(ราคาต่อหน่วยตามตาราง Fee Schedule)</span></div>
+                <div>× Volume of services* <span style="font-weight:700;color:#9f1239;">(จำนวนครั้งการนัด/มารับบริการ)</span></div>
+                <div>× Intensity of services* <span style="font-weight:700;color:#9f1239;">(ความเข้มข้นของแล็บ/หัตถการ/ยาราคาแพง)</span></div>
+              </div>
+            </div>
+
+            <div class="hs6-fw-flow-strip">
+              <span class="hs6-fw-flow-step is-rose">Volume ↑ × Intensity ↑</span>
+              <span class="hs6-fw-flow-arrow">➔</span>
+              <span class="hs6-fw-flow-step is-amber">Supplier-Induced Demand (SID)</span>
+              <span class="hs6-fw-flow-arrow">➔</span>
+              <span class="hs6-fw-flow-step is-rose">งบบานปลาย คุมค่าใช้จ่ายยาก</span>
+            </div>
+
+            <div class="hs6-fw-subcard is-rose" style="flex:0 0 auto;">
+              <h3 class="hs6-fw-h2">* ผลต่อพฤติกรรมผู้ให้บริการ (Provider Behavior — ประเทศ A)</h3>
+              <p style="margin:0;font-size:0.93em;line-height:1.38;">เนื่องจากแพทย์มีความรู้เหนือผู้ป่วย (Information Asymmetry) และยิ่งให้บริการมากยิ่งมีรายรับเพิ่ม จึงจูงใจให้เพิ่มทั้งความถี่การนัด (<strong>Volume</strong>) และตรวจ/จ่ายยาราคาแพงเกินจำเป็น (<strong>Intensity / SID</strong>)</p>
+            </div>
+          </div>
+        </div>
+      `;
+      split.append(left, right);
+      rootEl.appendChild(split);
+      return;
+    }
+
+    if (variant === "capitation-mechanism") {
+      const split = document.createElement("div");
+      split.className = "hs6-fw-split";
+      split.style.setProperty("--hs6-left-fr", "1.08fr");
+      split.style.setProperty("--hs6-right-fr", "1fr");
+
+      const left = document.createElement("div");
+      left.className = "hs6-fw-panel";
+      left.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="29">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill is-teal">Provider Payment Mechanism #2 · ประเทศ B</span>
+              <h2 class="hs6-fw-h1 is-teal">Capitation — กลไกการเหมาจ่ายรายหัวประชากร</h2>
+              <p class="hs6-fw-sub">จ่ายงบประมาณล่วงหน้าตามจำนวนผู้มีสิทธิที่ลงทะเบียนกับหน่วยบริการประจำ (Gatekeeper) ไม่ว่าจะป่วยมารับบริการกี่ครั้งก็ตาม</p>
+            </div>
+
+            <div class="hs6-fw-num-stack">
+              <div class="hs6-fw-num-item">
+                <span class="hs6-fw-num-badge" style="background:#0f766e;">1</span>
+                <div class="hs6-fw-num-text"><strong>Gatekeeper Registration:</strong> ประชาชนลงทะเบียนหน่วยบริการปฐมภูมิประจำเพื่อดูแลต่อเนื่องและคัดกรองก่อนส่งต่อ</div>
+              </div>
+              <div class="hs6-fw-num-item">
+                <span class="hs6-fw-num-badge" style="background:#0f766e;">2</span>
+                <div class="hs6-fw-num-text"><strong>การคำนวณอัตราต่อหัว (Rate Calculation):</strong> <strong>Flat rate</strong> (เท่ากันทุกคน) เทียบกับ <strong>Risk-adjusted capitation</strong> (ปรับตามอายุ เพศ โรคเรื้อรัง พื้นที่ห่างไกล)</div>
+              </div>
+              <div class="hs6-fw-num-item" style="background:#ecfdf5;border-color:#5eead4;">
+                <span class="hs6-fw-num-badge" style="background:#059669;">3</span>
+                <div class="hs6-fw-num-text"><strong>ขอบเขตการมัดรวม:</strong> <strong>Inclusive capitation</strong> มัดรวมทั้ง OP + IP (<em>เช่น ประกันสังคม SSS และประเทศ B</em>) vs <strong>Exclusive capitation</strong> เฉพาะ OP แล้วแยก IP จ่ายด้วย DRGs (<em>เช่น บัตรทอง UCS</em>)</div>
+              </div>
+              <div class="hs6-fw-num-item">
+                <span class="hs6-fw-num-badge" style="background:#0f766e;">4</span>
+                <div class="hs6-fw-num-text"><strong>การประยุกต์ในไทย:</strong> ผู้ประกันตน SSS เลือกขึ้นทะเบียน รพ.คู่สัญญาได้เอง vs สิทธิ UCS ลงทะเบียนหน่วยบริการปฐมภูมิใกล้บ้าน</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const right = document.createElement("div");
+      right.className = "hs6-fw-panel is-teal";
+      right.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill is-teal">สมการรายจ่ายสุขภาพภายใต้ระบบ Capitation</span>
+              <h2 class="hs6-fw-h1 is-teal">Expenditure Determinants under Capitation</h2>
+            </div>
+
+            <div class="hs6-fw-formula-box is-teal">
+              <div style="font-size:1.05em;font-weight:900;color:#0f172a;">รายจ่ายรวมของกองทุน (Total Expenditure) =</div>
+              <div style="font-size:1.18em;font-weight:900;color:#065f46;text-align:center;padding:0.28em 0;">
+                Number of beneficiaries* × Capitation rate*
+              </div>
+              <div style="font-size:0.9em;font-weight:700;color:#0f766e;text-align:center;">
+                (จำนวนประชากรผู้ลงทะเบียนรับสิทธิ × อัตราเหมาจ่ายรายหัวต่อปีที่กำหนดล่วงหน้า)
+              </div>
+            </div>
+
+            <div class="hs6-fw-flow-strip">
+              <span class="hs6-fw-flow-step is-teal">งบรวมคงที่แม่นยำ</span>
+              <span class="hs6-fw-flow-arrow is-teal">➔</span>
+              <span class="hs6-fw-flow-step is-blue">โอนความเสี่ยงสู่ รพ.</span>
+              <span class="hs6-fw-flow-arrow is-teal">➔</span>
+              <span class="hs6-fw-flow-step is-amber">เน้น P&amp;P / ระวัง Under-provision</span>
+            </div>
+
+            <div class="hs6-fw-subcard is-teal">
+              <h3 class="hs6-fw-h2">* ผลต่อพฤติกรรมผู้ให้บริการ (Provider Behavior — ประเทศ B)</h3>
+              <ul class="hs6-fw-list">
+                <li><strong>• ควบคุมงบประมาณระดับมหภาคได้ดีเยี่ยม:</strong> กองทุนทราบงบประมาณล่วงหน้าชัดเจน โดยโอนความเสี่ยงส่วนเกินต้นทุนมายังโรงพยาบาล</li>
+                <li><strong>• แรงจูงใจสองด้าน:</strong> แพทย์เน้นส่งเสริมป้องกันโรคและใช้ยาคุ้มค่า แต่หากรับความเสี่ยงมากเกินไปอาจเสี่ยงเกิดการให้บริการต่ำกว่าเกณฑ์ (<strong>Under-provision</strong>) หรือเลี่ยงผู้ป่วยหนัก (<strong>Cream-skimming</strong>)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      split.append(left, right);
+      rootEl.appendChild(split);
+      return;
+    }
+
+    if (variant === "financial-risk-continuum") {
+      const split = document.createElement("div");
+      split.className = "hs6-fw-split";
+      split.style.setProperty("--hs6-left-fr", "1.22fr");
+      split.style.setProperty("--hs6-right-fr", "1fr");
+
+      const left = document.createElement("div");
+      left.className = "hs6-fw-panel";
+      const svgWrap = document.createElement("div");
+      svgWrap.className = "hs6-fw-svg-wrap";
+      svgWrap.innerHTML = buildFinancialRiskContinuumSvgMarkup();
+      left.appendChild(svgWrap);
+
+      const right = document.createElement("div");
+      right.className = "hs6-fw-panel";
+      right.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="29">
+          <div class="hs6-fw-fit-inner">
+            <div>
+              <span class="hs6-fw-kicker-pill">Key Takeaway #6 · Essential Framework (1/2)</span>
+              <h2 class="hs6-fw-h1">การมัดรวมหน่วยการจ่าย (Payment Bundling) และการโอนความเสี่ยงทางการเงิน</h2>
+              <p class="hs6-fw-sub">ความสัมพันธ์ผกผันระหว่างความเสี่ยงของกองทุนประกันสุขภาพ (Payer) กับหน่วยบริการ/โรงพยาบาล (Provider)</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-blue">
+              <h3 class="hs6-fw-h2">1. แยกจ่ายตามรายบริการ (FFS &amp; Fee Schedule · ประเทศ A)</h3>
+              <p style="margin:0;font-size:0.93em;line-height:1.38;"><strong>Payer รับความเสี่ยงสูงสุด:</strong> เบิกตามจำนวนรายการที่ตรวจจริง โรงพยาบาลแทบไม่มีความเสี่ยงขาดทุน จึงจูงใจเพิ่มปริมาณและความเข้มข้นบริการ (<strong>เสี่ยงเกิด SID &amp; งบบานปลาย</strong>)</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-teal">
+              <h3 class="hs6-fw-h2">2. แบ่งรับความเสี่ยงระดับกลาง (Per Diem · DRG · Per Episode)</h3>
+              <p style="margin:0;font-size:0.93em;line-height:1.38;"><strong>มัดรวมต่อวันนอน/ต่อเคสโรค:</strong> เช่น ระบบ <strong>DRGs ผู้ป่วยใน</strong> โรงพยาบาลรับความเสี่ยงต้นทุนภายใน 1 ครั้งของการรับไว้รักษา จูงใจลดวันนอนและบริหารต้นทุนต่อเคส</p>
+            </div>
+
+            <div class="hs6-fw-subcard is-rose">
+              <h3 class="hs6-fw-h2">3. มัดรวมรายหัวประชากร (Capitation · ประเทศ B)</h3>
+              <p style="margin:0;font-size:0.93em;line-height:1.38;"><strong>Provider รับความเสี่ยงสูงสุด:</strong> กองทุนคุมงบรวมได้แม่นยำ โอนความเสี่ยงส่วนเกินต้นทุนมายังโรงพยาบาล จูงใจเน้นป้องกันโรค แต่ต้องกำกับไม่ให้เกิด <strong>Under-provision</strong></p>
+            </div>
+          </div>
+        </div>
+      `;
+      split.append(left, right);
+      rootEl.appendChild(split);
+      return;
+    }
+
+    if (variant === "whr2000-payment-behavior") {
+      const panel = document.createElement("div");
+      panel.className = "hs6-fw-panel";
+      panel.style.flex = "1 1 0%";
+      panel.innerHTML = `
+        <div class="hs6-fw-fit-zone" data-hs6-min-fs="12" data-hs6-max-fs="30">
+          <div class="hs6-fw-fit-inner">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1em;flex-wrap:wrap;padding-right:280px;">
+              <div>
+                <h2 class="hs6-fw-h1" style="margin:0;">Payment &amp; Provider Behavior — เปรียบเทียบแรงจูงใจของกลไกการจ่ายเงิน</h2>
+                <p class="hs6-fw-sub">ที่มา: WHO World Health Report 2000 — กรอบทฤษฎีหลักสำหรับวิเคราะห์จุดแข็ง–จุดอ่อนของประเทศ A (FFS) และประเทศ B (Capitation) ในโจทย์ข้อ 3.1 &amp; 3.2</p>
+              </div>
+              <span class="hs6-fw-kicker-pill">WHO World Health Report 2000</span>
+            </div>
+
+            <div class="hs6-fw-table-wrap">
+              <table class="hs6-fw-table">
+                <colgroup>
+                  <col style="width:28%;"/>
+                  <col style="width:18%;"/>
+                  <col style="width:18%;"/>
+                  <col style="width:18%;"/>
+                  <col style="width:18%;"/>
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>กลไกการจ่ายเงินแก่หน่วยบริการ<br/><span style="font-size:0.84em;font-weight:600;opacity:0.9;">(Provider Payment Mechanism)</span></th>
+                    <th>Prevent health problem<br/><span style="font-size:0.84em;font-weight:600;opacity:0.9;">(การส่งเสริมป้องกันโรค)</span></th>
+                    <th>Deliver services<br/><span style="font-size:0.84em;font-weight:600;opacity:0.9;">(ปริมาณการให้บริการ)</span></th>
+                    <th>Responsiveness<br/><span style="font-size:0.84em;font-weight:600;opacity:0.9;">(การตอบสนองผู้ป่วย)</span></th>
+                    <th>Contain costs<br/><span style="font-size:0.84em;font-weight:600;opacity:0.9;">(การควบคุมค่าใช้จ่าย)</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="is-ffs-row">
+                    <td>
+                      <div style="color:#1e3a8a;font-size:1.04em;">Fee-For-Services (FFS) <span style="color:#2563eb;">[ประเทศ A]</span></div>
+                      <div style="font-size:0.84em;font-weight:600;color:#475569;">จ่ายตามรายการบริการจริงทุกชิ้น (ผู้จ่ายรับความเสี่ยง)</div>
+                    </td>
+                    <td style="color:#64748b;font-size:1.15em;font-weight:800;">+ / −</td>
+                    <td>
+                      <div style="color:#059669;font-size:1.22em;font-weight:900;">+ + +</div>
+                      <div style="color:#be123c;font-size:0.84em;font-weight:800;">(เสี่ยงเกิด SID สั่งเกินจำเป็น)</div>
+                    </td>
+                    <td>
+                      <div style="color:#059669;font-size:1.22em;font-weight:900;">+ + +</div>
+                      <div style="color:#047857;font-size:0.82em;font-weight:700;">(ดูแลเอาใจใส่ รอคอยสั้น)</div>
+                    </td>
+                    <td>
+                      <div style="color:#e11d48;font-size:1.22em;font-weight:900;">− − −</div>
+                      <div style="color:#be123c;font-size:0.82em;font-weight:800;">(งบบานปลายคุมยากที่สุด)</div>
+                    </td>
+                  </tr>
+                  <tr class="is-cap-row">
+                    <td>
+                      <div style="color:#065f46;font-size:1.04em;">Capitation <span style="color:#059669;">[ประเทศ B]</span></div>
+                      <div style="font-size:0.84em;font-weight:600;color:#475569;">เหมาจ่ายรายหัวล่วงหน้า (รพ.รับความเสี่ยง)</div>
+                    </td>
+                    <td>
+                      <div style="color:#059669;font-size:1.22em;font-weight:900;">+ + +</div>
+                      <div style="color:#047857;font-size:0.82em;font-weight:700;">(จูงใจป้องกันไม่ให้คนป่วย)</div>
+                    </td>
+                    <td>
+                      <div style="color:#e11d48;font-size:1.22em;font-weight:900;">− −</div>
+                      <div style="color:#be123c;font-size:0.84em;font-weight:800;">(เสี่ยง Under-provision)</div>
+                    </td>
+                    <td>
+                      <div style="color:#059669;font-size:1.18em;font-weight:900;">+ +</div>
+                      <div style="color:#047857;font-size:0.82em;font-weight:700;">(เมื่อเปิดให้เลือกย้ายหน่วยได้)</div>
+                    </td>
+                    <td>
+                      <div style="color:#059669;font-size:1.22em;font-weight:900;">+ + +</div>
+                      <div style="color:#047857;font-size:0.82em;font-weight:800;">(คุมเพดานงบรวมได้แม่นยำ)</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div style="font-size:1.02em;">Case-based payment (DRGs)</div>
+                      <div style="font-size:0.84em;font-weight:600;color:#475569;">จ่ายรายกรณีผู้ป่วยในตามกลุ่มวินิจฉัยโรคร่วม</div>
+                    </td>
+                    <td style="color:#64748b;font-size:1.15em;font-weight:800;">+ / −</td>
+                    <td>
+                      <div style="color:#059669;font-size:1.18em;font-weight:900;">+ +</div>
+                      <div style="color:#64748b;font-size:0.8em;font-weight:700;">(ลดวันนอน รพ. / ระวัง Upcoding)</div>
+                    </td>
+                    <td style="color:#059669;font-size:1.18em;font-weight:900;">+ +</td>
+                    <td>
+                      <div style="color:#059669;font-size:1.18em;font-weight:900;">+ +</div>
+                      <div style="color:#047857;font-size:0.8em;font-weight:700;">(ดียิ่งขึ้นเมื่อคู่ Global Budget)</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div style="font-size:1.02em;">Global budget (งบประมาณรวม)</div>
+                      <div style="font-size:0.84em;font-weight:600;color:#475569;">จัดสรรงบก้อนรวมคงที่ให้หน่วยบริการรายปี</div>
+                    </td>
+                    <td style="color:#059669;font-size:1.18em;font-weight:900;">+ +</td>
+                    <td style="color:#e11d48;font-size:1.18em;font-weight:900;">− −</td>
+                    <td style="color:#64748b;font-size:1.15em;font-weight:800;">+ / −</td>
+                    <td style="color:#059669;font-size:1.22em;font-weight:900;">+ + +</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hs6-fw-foot-strip">
+              <span>⚖️ <strong>ข้อสรุปเชิงนโยบาย:</strong> ไม่มีวิธีจ่ายเงินเดี่ยววิธีใดสมบูรณ์แบบ จึงต้องออกแบบระบบผสมผสาน (<strong>Blended Payment</strong> เช่น บัตรทองไทยใช้ Capitation + DRGs under Global Budget + Fee Schedule เฉพาะบริการสำคัญ) ควบคู่ระบบกำกับคุณภาพ</span>
+            </div>
+          </div>
+        </div>
+      `;
+      rootEl.appendChild(panel);
+    }
+  }
+
+  function fitHs6NativeFrameworkStage(stageEl) {
+    if (!stageEl || !stageEl.isConnected) return;
+    const zones = Array.from(stageEl.querySelectorAll(".hs6-fw-fit-zone"));
+    if (!zones.length) return;
+    zones.forEach((zone) => {
+      const inner = zone.querySelector(".hs6-fw-fit-inner") || zone.firstElementChild;
+      if (!inner) return;
+      const availH = zone.clientHeight;
+      const availW = zone.clientWidth;
+      if (availH < 40 || availW < 80) return;
+
+      const tableWraps = Array.from(zone.querySelectorAll(".hs6-fw-table-wrap"));
+      const minFs = Number(zone.getAttribute("data-hs6-min-fs")) || 11;
+      const maxFs = Number(zone.getAttribute("data-hs6-max-fs")) || 32;
+      let lo = minFs;
+      let hi = maxFs;
+      let best = minFs;
+      for (let i = 0; i < 14; i += 1) {
+        const mid = (lo + hi) / 2;
+        zone.style.setProperty("--hs6-zone-fs", `${mid.toFixed(2)}px`);
+        const fitsOuter = zone.scrollHeight <= availH + 1 && inner.offsetHeight <= availH + 1 && zone.scrollWidth <= availW + 2;
+        const fitsTables = tableWraps.every((tw) => {
+          const tbl = tw.querySelector("table");
+          return tw.scrollHeight <= tw.clientHeight + 2 && (!tbl || tbl.offsetHeight <= tw.clientHeight + 2);
+        });
+        if (fitsOuter && fitsTables) {
+          best = mid;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      const adjusted = Math.max(9.5, Math.min(maxFs + 4, best * 0.98 + hs6FwFontDeltaPx));
+      zone.style.setProperty("--hs6-zone-fs", `${adjusted.toFixed(2)}px`);
+    });
+  }
+
+  function buildHs6NativeFrameworkStageDOM(fw, opts) {
+    const variant = resolveHs6FwVariant(fw);
+    if (!variant) return null;
+    const isAnimatedCube =
+      variant === "uhc-effective-coverage" ||
+      variant === "uhc-financial-protection" ||
+      variant === "financial-risk-continuum";
+
+    const stage = document.createElement("div");
+    stage.className = "ppt-concept-summary-stage is-16x9-canvas is-framework-visual-stage is-hs6-native-fw-stage";
+    stage.setAttribute("data-hs6-fw-variant", variant);
+
+    const rootWrap = document.createElement("div");
+    rootWrap.className = "hs6-fw-root";
+    populateHs6VariantContent(rootWrap, variant);
+    stage.appendChild(rootWrap);
+
+    if (!opts || !opts.isStaticExport) {
+      const bar = document.createElement("div");
+      bar.className = "hs6-fw-float-bar hsd-no-print";
+
+      if (isAnimatedCube) {
+        const replayBtn = document.createElement("button");
+        replayBtn.type = "button";
+        replayBtn.className = "hs6-fw-ctrl-btn is-accent";
+        replayBtn.textContent = "✨ เล่นลูกศรซ้ำ";
+        replayBtn.title = "เล่น Animation ลูกศรและลำดับขั้นใหม่อีกครั้ง";
+        replayBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          populateHs6VariantContent(rootWrap, variant);
+          requestAnimationFrame(() => fitHs6NativeFrameworkStage(stage));
+        });
+        bar.appendChild(replayBtn);
+      }
+
+      const minusBtn = document.createElement("button");
+      minusBtn.type = "button";
+      minusBtn.className = "hs6-fw-ctrl-btn";
+      minusBtn.textContent = "ก−";
+      minusBtn.title = "ลดขนาดตัวอักษร";
+      minusBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        hs6FwFontDeltaPx = Math.max(-5, hs6FwFontDeltaPx - 1);
+        fitHs6NativeFrameworkStage(stage);
+      });
+
+      const autoBtn = document.createElement("button");
+      autoBtn.type = "button";
+      autoBtn.className = "hs6-fw-ctrl-btn";
+      autoBtn.textContent = "Auto Fit";
+      autoBtn.title = "ปรับขนาดตัวอักษรพอดีพื้นที่อัตโนมัติ";
+      autoBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        hs6FwFontDeltaPx = 0;
+        fitHs6NativeFrameworkStage(stage);
+      });
+
+      const plusBtn = document.createElement("button");
+      plusBtn.type = "button";
+      plusBtn.className = "hs6-fw-ctrl-btn";
+      plusBtn.textContent = "ก+";
+      plusBtn.title = "เพิ่มขนาดตัวอักษร";
+      plusBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        hs6FwFontDeltaPx = Math.min(6, hs6FwFontDeltaPx + 1);
+        fitHs6NativeFrameworkStage(stage);
+      });
+
+      bar.append(minusBtn, autoBtn, plusBtn);
+
+      if (opts && typeof opts.buildExtraControls === "function") {
+        opts.buildExtraControls(bar);
+      }
+      stage.appendChild(bar);
+
+      if (typeof ResizeObserver !== "undefined") {
+        let roRaf = 0;
+        const ro = new ResizeObserver(() => {
+          if (roRaf) cancelAnimationFrame(roRaf);
+          roRaf = requestAnimationFrame(() => fitHs6NativeFrameworkStage(stage));
+        });
+        ro.observe(stage);
+      }
+      if (typeof document !== "undefined" && document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (stage.isConnected) fitHs6NativeFrameworkStage(stage);
+        }).catch(() => {});
+      }
+    }
+
+    requestAnimationFrame(() => fitHs6NativeFrameworkStage(stage));
+    setTimeout(() => fitHs6NativeFrameworkStage(stage), 90);
+    return stage;
+  }
+
+  if (root) {
+    root.RACM_HS6_FW_VISUALS = {
+      canRender: (fw) => Boolean(resolveHs6FwVariant(fw)),
+      resolveVariant: resolveHs6FwVariant,
+      buildStageDOM: buildHs6NativeFrameworkStageDOM,
+      fitStageDOM: fitHs6NativeFrameworkStage
+    };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
   }
