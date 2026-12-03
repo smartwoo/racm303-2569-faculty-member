@@ -3536,6 +3536,7 @@ html[data-theme="dark"] .hsd-live-cell-gchip {
 }
 
 /* ==========================================================================
+<<<<<<< HEAD
    4. HS6 Full-Bleed Native Framework Visuals (Animated Arrows + Auto-Fit Text)
    ========================================================================== */
 @keyframes hs6ArrowDashFlow {
@@ -4457,5 +4458,512 @@ html[data-theme="dark"] .hs6-fw-foot-strip {
   .hs6-fw-float-bar {
     display: none !important;
   }
+=======
+   HS6 Unified Shared QR + Blank Live Lobby + 9 Color-Coded Group Counters
+   ========================================================================== */
+
+.ppt-ok-hs6-all-pill-row {
+  margin-top: 6px;
+  display: flex;
+}
+
+.ppt-ok-room-pill.is-hs6-all-pill {
+  width: 100%;
+  justify-content: space-between;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border-radius: 9px;
+}
+
+.ppt-ok-room-pill.is-hs6-all-pill.is-active {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+.ppt-ok-room-pills.is-hs6-nine-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px !important;
+  margin-top: 5px;
+}
+
+.ppt-ok-room-pill.is-hs6-site-pill {
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 3.5px 6px !important;
+  font-size: 10.5px !important;
+  border-radius: 8px;
+  min-width: 0;
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 32%, #cbd5e1);
+}
+
+.ppt-ok-room-pill.is-hs6-site-pill .ppt-ok-rp-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.ppt-ok-room-pill.is-hs6-site-pill.has-joined {
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 13%, #ffffff);
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 58%, transparent);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 88%, #0f172a);
+}
+
+.ppt-ok-room-pill.is-hs6-site-pill.is-active {
+  background: var(--grp-color, #2563eb) !important;
+  border-color: var(--grp-color, #2563eb) !important;
+  color: #ffffff !important;
+}
+
+.ppt-ok-room-pill .ppt-ok-rp-cnt.is-ratio {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9.8px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(15, 23, 42, 0.07);
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.ppt-ok-room-pill.has-joined .ppt-ok-rp-cnt.is-ratio {
+  background: var(--grp-color, #16a34a);
+  color: #ffffff;
+}
+
+.ppt-ok-room-pill.is-active .ppt-ok-rp-cnt.is-ratio {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .ppt-ok-room-pill.is-hs6-site-pill {
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 35%, #334155);
+}
+
+html[data-theme="dark"] .ppt-ok-room-pill.is-hs6-site-pill.has-joined {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 22%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 62%, transparent);
+  color: #f8fafc;
+}
+
+/* Slide 1 Right Pane: 9-Group Color-Coded Scoreboard + Blank Live Lobby */
+.is-hs6-blank-lobby-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ppt-ok-hs6-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ppt-ok-hs6-score-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--grp-color, #2563eb) 32%, #cbd5e1);
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 5%, #f8fafc);
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  text-align: left;
+  min-width: 0;
+}
+
+.ppt-ok-hs6-score-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--grp-color, #2563eb);
+}
+
+.ppt-ok-hs6-score-pill.has-joined {
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 14%, #ffffff);
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 68%, transparent);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 88%, #0f172a);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--grp-color, #2563eb) 16%, transparent);
+}
+
+.ppt-ok-hs6-score-pill.is-active {
+  background: var(--grp-color, #2563eb) !important;
+  border-color: var(--grp-color, #2563eb) !important;
+  color: #ffffff !important;
+}
+
+.ppt-ok-hs6-score-pill.is-active .hsd-ans-group-dot {
+  background: #ffffff;
+}
+
+.ppt-ok-hs6-sname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppt-ok-hs6-scnt {
+  margin-left: auto;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(15, 23, 42, 0.07);
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.ppt-ok-hs6-score-pill.has-joined .ppt-ok-hs6-scnt {
+  background: var(--grp-color, #2563eb);
+  color: #ffffff;
+}
+
+.ppt-ok-hs6-score-pill.is-active .ppt-ok-hs6-scnt {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .ppt-ok-hs6-score-pill {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 10%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 36%, #334155);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .ppt-ok-hs6-score-pill.has-joined {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 24%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 68%, transparent);
+  color: #ffffff;
+}
+
+.ppt-ok-blank-lobby-empty {
+  flex: 1 1 auto;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 22px 20px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(37, 99, 235, 0.32);
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(239, 246, 255, 0.55));
+}
+
+html[data-theme="dark"] .ppt-ok-blank-lobby-empty {
+  border-color: rgba(96, 165, 250, 0.35);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78), rgba(30, 41, 59, 0.55));
+}
+
+.ppt-ok-blank-lobby-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+html[data-theme="dark"] .ppt-ok-blank-lobby-badge {
+  background: rgba(96, 165, 250, 0.2);
+  color: #93c5fd;
+}
+
+.ppt-ok-blank-lobby-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  max-width: 560px;
+}
+
+html[data-theme="dark"] .ppt-ok-blank-lobby-title {
+  color: #f8fafc;
+}
+
+.ppt-ok-blank-lobby-sub {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #475569;
+  max-width: 560px;
+}
+
+html[data-theme="dark"] .ppt-ok-blank-lobby-sub {
+  color: #94a3b8;
+}
+
+.ppt-ok-roster-grid.is-hs6-colored-grid {
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)) !important;
+  gap: 7px !important;
+}
+
+.ppt-ok-stu-chip.is-hs6-colored {
+  border-left: 4px solid var(--grp-color, #2563eb) !important;
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 45%, #cbd5e1) !important;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 10%, #ffffff) !important;
+  color: #0f172a !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px !important;
+}
+
+html[data-theme="dark"] .ppt-ok-stu-chip.is-hs6-colored {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 20%, #0f172a) !important;
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 55%, #334155) !important;
+  color: #f8fafc !important;
+}
+
+.ppt-ok-stu-chip.is-hs6-colored .ppt-ok-stu-check {
+  background: var(--grp-color, #2563eb) !important;
+  color: #ffffff !important;
+}
+
+.ppt-ok-stu-grp-pill {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 18%, #ffffff);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 90%, #0f172a);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .ppt-ok-stu-grp-pill {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 28%, #020617);
+  color: #f8fafc;
+}
+
+/* Student Check-in Gate: Group-Colored Verify Box, Submit Button, & 9-Group Live Strip */
+.hsd-qcg-verify-box.is-group-colored {
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 65%, transparent) !important;
+  border-left: 5px solid var(--grp-color, #2563eb) !important;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 10%, #ffffff) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] .hsd-qcg-verify-box.is-group-colored {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 20%, #0f172a) !important;
+  color: #f8fafc !important;
+}
+
+.hsd-qcg-submit-btn.is-group-colored {
+  background: var(--grp-color, #16a34a) !important;
+  border-color: var(--grp-color, #16a34a) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--grp-color, #16a34a) 35%, transparent) !important;
+}
+
+.hsd-qsp-hs6-group-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 560px) {
+  .hsd-qsp-hs6-group-strip,
+  .ppt-ok-hs6-scoreboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hsd-qsp-hs6-group-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1.5px solid color-mix(in srgb, var(--grp-color, #2563eb) 32%, #cbd5e1);
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 5%, #f8fafc);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  min-width: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hsd-qsp-hs6-group-chip .hsd-qsp-gname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hsd-qsp-hs6-group-chip strong {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(15, 23, 42, 0.07);
+}
+
+.hsd-qsp-hs6-group-chip.has-joined {
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 14%, #ffffff);
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 65%, transparent);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 90%, #0f172a);
+}
+
+.hsd-qsp-hs6-group-chip.has-joined strong {
+  background: var(--grp-color, #2563eb);
+  color: #ffffff;
+}
+
+.hsd-qsp-hs6-group-chip.is-preview-target {
+  background: var(--grp-color, #2563eb) !important;
+  border-color: var(--grp-color, #2563eb) !important;
+  color: #ffffff !important;
+  transform: scale(1.03);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--grp-color, #2563eb) 38%, transparent);
+}
+
+.hsd-qsp-hs6-group-chip.is-preview-target .hsd-ans-group-dot {
+  background: #ffffff;
+}
+
+.hsd-qsp-hs6-group-chip.is-preview-target strong {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .hsd-qsp-hs6-group-chip {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 12%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 38%, #334155);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .hsd-qsp-hs6-group-chip.has-joined {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 24%, #0f172a);
+  color: #ffffff;
+}
+
+.hsd-qsp-blank-lobby {
+  padding: 18px 14px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(37, 99, 235, 0.3);
+  background: rgba(248, 250, 252, 0.85);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+html[data-theme="dark"] .hsd-qsp-blank-lobby {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #cbd5e1;
+}
+
+.hsd-qsp-stu-chip.is-group-colored {
+  border-left: 4px solid var(--grp-color, #2563eb) !important;
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 45%, #cbd5e1) !important;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 9%, #ffffff) !important;
+}
+
+html[data-theme="dark"] .hsd-qsp-stu-chip.is-group-colored {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 20%, #0f172a) !important;
+}
+
+/* Giant QR Zoom Modal: 9-Group Color Pills & Colored Checked-in Chips */
+.hsd-qr-zoom-group-cnt-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.hsd-qr-zoom-group-cnt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 1.5px solid color-mix(in srgb, var(--grp-color, #2563eb) 36%, #cbd5e1);
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 7%, #f8fafc);
+  color: #334155;
+}
+
+.hsd-qr-zoom-group-cnt-pill.has-joined {
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 16%, #ffffff);
+  border-color: var(--grp-color, #2563eb);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 90%, #0f172a);
+}
+
+html[data-theme="dark"] .hsd-qr-zoom-group-cnt-pill {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 14%, #0f172a);
+  border-color: color-mix(in srgb, var(--grp-color, #60a5fa) 42%, #334155);
+  color: #e2e8f0;
+}
+
+.hsd-qr-zoom-stu-pill.is-group-colored {
+  border-left: 4px solid var(--grp-color, #2563eb) !important;
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 50%, #cbd5e1) !important;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 12%, #ffffff) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] .hsd-qr-zoom-stu-pill.is-group-colored {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 22%, #0f172a) !important;
+  color: #f8fafc !important;
+}
+
+.hsd-qr-zoom-blank-hint {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(37, 99, 235, 0.35);
+  font-size: 12.5px;
+  color: #475569;
+  text-align: center;
+}
+
+html[data-theme="dark"] .hsd-qr-zoom-blank-hint {
+  color: #cbd5e1;
+}
+
+.hsd-km-stu-chip.is-hs6-group-colored {
+  border-left: 4px solid var(--grp-color, #2563eb) !important;
+  border-color: color-mix(in srgb, var(--grp-color, #2563eb) 42%, #cbd5e1) !important;
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 8%, #ffffff) !important;
+}
+
+html[data-theme="dark"] .hsd-km-stu-chip.is-hs6-group-colored {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 18%, #0f172a) !important;
+}
+
+.hsd-drr-pin.is-hs6-colored {
+  border-left: 4px solid var(--grp-color, #2563eb);
+  background: color-mix(in srgb, var(--grp-color, #2563eb) 14%, #ffffff);
+  color: color-mix(in srgb, var(--grp-color, #2563eb) 90%, #0f172a);
+}
+
+html[data-theme="dark"] .hsd-drr-pin.is-hs6-colored {
+  background: color-mix(in srgb, var(--grp-color, #60a5fa) 24%, #0f172a);
+  color: #f8fafc;
+>>>>>>> c30b5d8 (feat(hs6): unify single QR code across all 9 fieldwork groups with Blank Live Lobby & colored group check-in counters)
 }
 

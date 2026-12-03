@@ -26,6 +26,8 @@
   const HS6_SHARED_INSTRUCTOR = "ผศ. นพ.สัมฤทธิ์ / นพ.พีรสิชฌ์ และคณาจารย์ทีมระบบสุขภาพ";
   const HS6_SHARED_INSTRUCTOR_TOOLTIP =
     "ผศ. นพ.สัมฤทธิ์ ศรีธำรงสวัสดิ์, นพ.พีรสิชฌ์ สิทธิรัตน์, อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์, อ. นพ.ภูษิต ประคองสาย, รศ. พญ.เริงฤดี ปธานวนิช, อ. นพ.ฉัตรชัย อิ่มอารมย์, อ. พญ.วริษา สุนทรวินิต, ผศ. นพ.วิชช์ เกษมทรัพย์, นพ.ภรัณยู โอสถธนากร";
+  const HS6_SHARED_STUDENT_QR_URL = `${PROD_STUDENT_BASE}?page=hs-discussion&module=HS6&checkin=1#hs-discussion-HS6`;
+  const HS6_SHARED_SHORT_URL = "racm303-2569-student/#hs-discussion-HS6";
 
   const HS6_FIELD_SITE_ROOMS = [
     { id: 1, siteName: "กุฉินารายณ์", siteLabel: "1.กุฉินารายณ์", slug: "kuchinarai", color: "#007aff", physicalRoom: "2C2-03 ชั้น 2 อาคารพรีคลินิก", shortRoom: "2C2-03", count: 20 },
@@ -652,20 +654,28 @@
     const isHs1 = modCode === "HS1";
     const hasDedicatedHtml = hasDedicatedRoomHtml(modCode);
     const htmlFile = hasDedicatedHtml ? getDedicatedRoomHtmlFile(modCode, roomId) : "";
-    const studentQrUrl = hasDedicatedHtml
+    const studentQrUrl = isFieldSiteMode
+      ? HS6_SHARED_STUDENT_QR_URL
+      : hasDedicatedHtml
       ? `${PROD_STUDENT_BASE}${htmlFile}`
       : `${PROD_STUDENT_BASE}?page=hs-discussion&module=${modCode}&room=${roomId}#hs-discussion-${modCode}-R${roomId}`;
-    const displayShortUrl = hasDedicatedHtml
+    const displayShortUrl = isFieldSiteMode
+      ? HS6_SHARED_SHORT_URL
+      : hasDedicatedHtml
       ? `racm303-2569-student/${htmlFile}`
       : `racm303-2569-student/#hs-discussion-${modCode}-R${roomId}`;
     const facultyRoomHref = hasDedicatedHtml
       ? htmlFile
+      : isFieldSiteMode
+      ? `?page=hs-discussion&module=${modCode}#hs-discussion-${modCode}`
       : `?page=hs-discussion&module=${modCode}&room=${roomId}#hs-discussion-${modCode}-R${roomId}`;
     const facultyRoomFullUrl = hasDedicatedHtml
       ? `${PROD_FACULTY_BASE}${htmlFile}`
       : `${PROD_FACULTY_BASE}${facultyRoomHref}`;
     const studentRoomHref = hasDedicatedHtml
       ? htmlFile
+      : isFieldSiteMode
+      ? `?page=hs-discussion&module=${modCode}&checkin=1#hs-discussion-${modCode}`
       : `?page=hs-discussion&module=${modCode}&room=${roomId}#hs-discussion-${modCode}-R${roomId}`;
     const pptxFileName = `RACM303_2569_${modCode}_Room${roomId}_${cleanRoomSlug}.pptx`;
     const staticPptxHref = isHs1 ? `exports/pptx/${pptxFileName}` : "";
@@ -1053,6 +1063,60 @@
     };
   }
 
+  function getAllFieldSiteGroupsLiveStats(modCodeOpt) {
+    const effMod = /^HS[1-6]$/i.test(String(modCodeOpt || "")) ? String(modCodeOpt).toUpperCase() : "HS6";
+    const roomIds = getModuleRoomIds(effMod);
+    let totalJoined = 0;
+    let totalExpected = 0;
+    const allJoinedStudents = [];
+    const seenSids = new Set();
+
+    const groups = roomIds.map((rId) => {
+      const st = getLiveRoomJoinedStats(rId, effMod);
+      totalJoined += st.joinedCount;
+      totalExpected += st.expectedCount;
+      st.joinedList.forEach((p) => {
+        const sid = String(
+          p.studentId || (p.participantId && p.participantId.startsWith("sid_") ? p.participantId.slice(4) : "") || ""
+        ).trim();
+        const dedupKey = sid || String(p.participantId || "");
+        if (dedupKey && seenSids.has(dedupKey)) return;
+        if (dedupKey) seenSids.add(dedupKey);
+        allJoinedStudents.push(
+          Object.assign({}, p, {
+            groupId: rId,
+            siteName: st.roomMeta.siteName,
+            siteLabel: st.roomMeta.siteLabel,
+            siteColor: st.roomMeta.siteColor,
+            groupJoinedCount: st.joinedCount,
+            groupExpectedCount: st.expectedCount
+          })
+        );
+      });
+      return {
+        roomId: rId,
+        meta: st.roomMeta,
+        siteName: st.roomMeta.siteName,
+        siteLabel: st.roomMeta.siteLabel,
+        siteColor: st.roomMeta.siteColor,
+        joinedList: st.joinedList,
+        bySid: st.bySid,
+        joinedCount: st.joinedCount,
+        expectedCount: st.expectedCount
+      };
+    });
+
+    allJoinedStudents.sort((a, b) => (Number(b.joinedWallMs) || 0) - (Number(a.joinedWallMs) || 0));
+
+    return {
+      modCode: effMod,
+      groups,
+      totalJoined,
+      totalExpected,
+      allJoinedStudents
+    };
+  }
+
   /* ---------- 6. Faculty CSV Attendance Export ---------- */
   function closeResetCheckinConfirmModal() {}
 
@@ -1060,7 +1124,78 @@
 
   function exportRoomCheckinCsv(modCodeOpt, roomIdOpt) {
     if (typeof document === "undefined") return;
-    const meta = getRoomMeta(modCodeOpt, roomIdOpt);
+    const effMod = /^HS[1-6]$/i.test(String(modCodeOpt || "")) ? String(modCodeOpt).toUpperCase() : "HS1";
+    const isAllFieldSites =
+      isFieldSiteBreakoutModule(effMod) &&
+      (roomIdOpt === 0 || roomIdOpt === "0" || roomIdOpt === "ALL" || roomIdOpt === undefined || roomIdOpt === null);
+
+    if (isAllFieldSites) {
+      const allStats = getAllFieldSiteGroupsLiveStats(effMod);
+      const rows = [
+        [
+          "ลำดับ",
+          "รหัสนักศึกษา",
+          "เลขท้าย 3 ตัว",
+          "ชื่อ-นามสกุล",
+          "ชื่อเล่น",
+          "กลุ่มพื้นที่ภาคสนาม",
+          "ยอด Check-in กลุ่ม",
+          "สถานะ Check-in",
+          "เวลา Check-in"
+        ]
+      ];
+      let seq = 0;
+      allStats.groups.forEach((g) => {
+        g.meta.assignedStudents.forEach((stu) => {
+          seq += 1;
+          const sid = String(stu.id || "");
+          const pres = g.bySid.get(sid);
+          const timeStr =
+            pres && pres.joinedWallMs
+              ? new Date(pres.joinedWallMs).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+              : "";
+          rows.push([
+            String(seq),
+            sid,
+            sid.slice(-3),
+            stu.fullName || stu.name || "",
+            stu.nickname || "",
+            g.siteLabel,
+            `${g.joinedCount}/${g.expectedCount}`,
+            pres ? "Check-in แล้ว (ออนไลน์)" : "ยังไม่ Check-in",
+            timeStr
+          ]);
+        });
+      });
+
+      const csvText =
+        "\uFEFF" +
+        rows
+          .map((r) =>
+            r
+              .map((cell) => {
+                const s = String(cell == null ? "" : cell).replace(/"/g, '""');
+                return `"${s}"`;
+              })
+              .join(",")
+          )
+          .join("\r\n");
+
+      const blob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Checkin_${effMod}_All_9_Fieldwork_Groups_2C2-03.csv`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 1200);
+      return;
+    }
+
+    const meta = getRoomMeta(effMod, roomIdOpt);
     const stats = getLiveRoomJoinedStats(meta.roomId, meta.modCode);
     const rows = [
       [
@@ -1156,11 +1291,12 @@
     if (typeof document === "undefined") return;
     const live = root && root.RACM_LIVE_CLASSROOM;
     const effMod = /^HS[1-6]$/i.test(String(modCodeOpt || "")) ? String(modCodeOpt).toUpperCase() : "HS1";
+    const isSharedFieldQr = isFieldSiteBreakoutModule(effMod);
     const effRoom = clampRoomId(roomIdOpt || (live ? live.getRoomId() : 1), effMod);
     const meta = getRoomMeta(effMod, effRoom);
     const isFaculty = root.PORTAL_ROLE === "faculty";
 
-    if (isFaculty && live && live.getRoomId() !== effRoom) {
+    if (isFaculty && !isSharedFieldQr && live && live.getRoomId() !== effRoom) {
       live.setRoom(effRoom, false);
     }
 
@@ -1183,27 +1319,60 @@
     }
 
     function renderDialog() {
-      const stats = getLiveRoomJoinedStats(meta.roomId, meta.modCode);
       const qrSvg = buildQrSvg(
         meta.studentQrUrl,
         "is-giant-modal-qr",
-        `QR Code เข้าห้อง ${meta.pinCode} ห้อง ${meta.roomCode}`
+        isSharedFieldQr
+          ? `QR Code รวมทั้ง 9 กลุ่มพื้นที่ภาคสนาม คาบ ${meta.modCode}`
+          : `QR Code เข้าห้อง ${meta.pinCode} ห้อง ${meta.roomCode}`
       );
-      const pillsHtml = stats.joinedList.length
-        ? stats.joinedList
-            .map((p) => {
-              const sNo = p.shortNo || (p.studentId ? String(p.studentId).slice(-3) : "");
-              return `<span class="hsd-qr-zoom-stu-pill">🟢 ${escHtml(sNo)} ${escHtml(p.nickname || p.fullName || "")}</span>`;
-            })
-            .join("")
-        : `<span style="font-size:13px;opacity:0.8">รอนักศึกษาเปิดหน้าสไลด์ห้องนี้ (เปิดแท็บค้างไว้ = ออนไลน์ทันที)…</span>`;
 
-      const pinHeadText = meta.isFieldSiteMode
-        ? `📍 ${escHtml(meta.pinCode)} · กลุ่มพื้นที่ภาคสนาม ${escHtml(meta.siteLabel)}`
+      let liveBoxInnerHtml = "";
+      if (isSharedFieldQr) {
+        const allStats = getAllFieldSiteGroupsLiveStats(meta.modCode);
+        const groupChipsHtml = allStats.groups
+          .map((g) => {
+            const hasIn = g.joinedCount > 0;
+            return `<span class="hsd-qr-zoom-group-cnt-pill${hasIn ? " has-joined" : ""}" style="--grp-color:${escHtml(g.siteColor)}"><span class="hsd-ans-group-dot"></span><span>${escHtml(g.siteLabel)}</span><strong>${g.joinedCount}/${g.expectedCount}</strong></span>`;
+          })
+          .join("");
+        const stuPillsHtml = allStats.allJoinedStudents.length
+          ? allStats.allJoinedStudents
+              .map((p) => {
+                const sNo = p.shortNo || (p.studentId ? String(p.studentId).slice(-3) : "");
+                return `<span class="hsd-qr-zoom-stu-pill is-group-colored" style="--grp-color:${escHtml(p.siteColor)}"><span class="hsd-ans-group-dot"></span><strong>${escHtml(sNo)} ${escHtml(p.nickname || p.fullName || "")}</strong><span class="hsd-qr-zoom-stu-gbadge">${escHtml(p.siteLabel)} (${p.groupJoinedCount}/${p.groupExpectedCount})</span></span>`;
+              })
+              .join("")
+          : `<span class="hsd-qr-zoom-blank-hint">✨ Blank Live Lobby — รอนักศึกษาทั้ง 9 กลุ่มสแกน QR และกดรหัส 3 ตัวท้ายเพื่อ Check-in…</span>`;
+
+        liveBoxInnerHtml = `
+          <div class="hsd-qr-zoom-live-count">🟢 Check-in รวมทั้ง 9 กลุ่มตอนนี้ ${allStats.totalJoined} / ${allStats.totalExpected} คน</div>
+          <div class="hsd-qr-zoom-group-cnt-row">${groupChipsHtml}</div>
+          <div class="hsd-qr-zoom-live-pills">${stuPillsHtml}</div>
+        `;
+      } else {
+        const stats = getLiveRoomJoinedStats(meta.roomId, meta.modCode);
+        const pillsHtml = stats.joinedList.length
+          ? stats.joinedList
+              .map((p) => {
+                const sNo = p.shortNo || (p.studentId ? String(p.studentId).slice(-3) : "");
+                return `<span class="hsd-qr-zoom-stu-pill">🟢 ${escHtml(sNo)} ${escHtml(p.nickname || p.fullName || "")}</span>`;
+              })
+              .join("")
+          : `<span style="font-size:13px;opacity:0.8">รอนักศึกษาเปิดหน้าสไลด์ห้องนี้ (เปิดแท็บค้างไว้ = ออนไลน์ทันที)…</span>`;
+        liveBoxInnerHtml = `
+          <div class="hsd-qr-zoom-live-count">🟢 ออนไลน์ในห้อง ${escHtml(meta.roomCode)} ตอนนี้ ${stats.joinedCount} / ${stats.expectedCount} คน</div>
+          <div class="hsd-qr-zoom-live-pills">${pillsHtml}</div>
+        `;
+      }
+
+      const pinHeadText = isSharedFieldQr
+        ? `📍 ${escHtml(meta.modCode)} · QR เดียวกันทั้ง 9 กลุ่มพื้นที่ภาคสนาม`
         : `📍 ${escHtml(meta.pinCode)} · ห้องอภิปรายที่ ${meta.roomId}`;
-      const roomInfoText = meta.isFieldSiteMode
-        ? `กลุ่ม ${escHtml(meta.siteLabel)} · ห้อง ${escHtml(meta.physicalRoom)} · อ.ผู้สอน: ${escHtml(meta.instructor)}`
+      const roomInfoText = isSharedFieldQr
+        ? `รวม 9 กลุ่มพื้นที่ภาคสนาม (1.กุฉินารายณ์ – 9.อุ้มผาง) · ห้อง ${escHtml(meta.physicalRoom)} · อ.ผู้สอน: ${escHtml(meta.instructor)}`
         : `ห้อง ${escHtml(meta.roomCode)} · อ.ประจำห้อง: ${escHtml(meta.instructor)}`;
+      const copyBtnLabel = isSharedFieldQr ? `📋 คัดลอกลิงก์ Check-in รวม 9 กลุ่ม (${meta.modCode})` : `📋 คัดลอกลิงก์ห้อง ${meta.roomCode}`;
 
       bd.innerHTML = `
         <div class="hsd-qr-zoom-dialog">
@@ -1222,19 +1391,24 @@
             <h3 class="hsd-qr-zoom-title">Case Discussion: ${escHtml(meta.modCode)}</h3>
             <div class="hsd-qr-zoom-room">${roomInfoText}</div>
             <div class="ppt-ok-qr-steps" style="text-align:left">
-              <div class="ppt-ok-qr-step"><span class="ppt-ok-qr-step-num">1</span><span>ใช้กล้องมือถือหรือ LINE สแกน <strong>QR Code ประจำ${meta.isFieldSiteMode ? `กลุ่ม ${escHtml(meta.siteLabel)}` : `ห้อง ${escHtml(meta.roomCode)}`}</strong> ด้านซ้าย</span></div>
-              <div class="ppt-ok-qr-step"><span class="ppt-ok-qr-step-num">2</span><span>กรอกรหัส 3 ตัวท้ายครั้งแรกครั้งเดียว — <strong>เปิดแท็บค้างไว้ = 🟢 ออนไลน์อัตโนมัติ</strong> · ปิดแท็บ/ออกจากหน้า = ⚪ ออฟไลน์ทันที</span></div>
+              <div class="ppt-ok-qr-step"><span class="ppt-ok-qr-step-num">1</span><span>${
+                isSharedFieldQr
+                  ? `ใช้กล้องมือถือหรือ LINE สแกน <strong>QR Code เดียวกันทั้ง 9 กลุ่มพื้นที่</strong> ด้านซ้าย`
+                  : `ใช้กล้องมือถือหรือ LINE สแกน <strong>QR Code ประจำห้อง ${escHtml(meta.roomCode)}</strong> ด้านซ้าย`
+              }</span></div>
+              <div class="ppt-ok-qr-step"><span class="ppt-ok-qr-step-num">2</span><span>${
+                isSharedFieldQr
+                  ? `เริ่มจาก <strong>Blank Live Lobby</strong> — พอกดรหัส 3 ตัวท้ายเสร็จ ระบบจะแยกสีตามกลุ่มพื้นที่ (1–9) และขึ้นยอด Check-in ของกลุ่มนั้นทันที`
+                  : `กรอกรหัส 3 ตัวท้ายครั้งแรกครั้งเดียว — <strong>เปิดแท็บค้างไว้ = 🟢 ออนไลน์อัตโนมัติ</strong> · ปิดแท็บ/ออกจากหน้า = ⚪ ออฟไลน์ทันที`
+              }</span></div>
             </div>
             <div class="hsd-qr-zoom-url" title="${escHtml(meta.studentQrUrl)}">🔗 ${escHtml(meta.studentQrUrl)}</div>
-            <div class="hsd-qr-zoom-live-box" id="hsdQrZoomLiveBox">
-              <div class="hsd-qr-zoom-live-count">🟢 ออนไลน์ใน${meta.isFieldSiteMode ? `กลุ่ม ${escHtml(meta.siteLabel)}` : `ห้อง ${escHtml(meta.roomCode)}`} ตอนนี้ ${stats.joinedCount} / ${stats.expectedCount} คน</div>
-              <div class="hsd-qr-zoom-live-pills">${pillsHtml}</div>
-            </div>
+            <div class="hsd-qr-zoom-live-box" id="hsdQrZoomLiveBox">${liveBoxInnerHtml}</div>
             <div class="hsd-qr-zoom-actions">
-              <button type="button" class="btn sm primary" id="hsdQrZoomCopyBtn">📋 คัดลอกลิงก์ห้อง ${escHtml(meta.roomCode)}</button>
-              <a class="btn sm teal" href="${escHtml(meta.studentQrUrl)}" target="_blank" rel="noopener">↗ เปิดหน้าห้องเรียน นศพ. (${escHtml(meta.htmlFile || meta.pinCode)})</a>
+              <button type="button" class="btn sm primary" id="hsdQrZoomCopyBtn">${escHtml(copyBtnLabel)}</button>
+              <a class="btn sm teal" href="${escHtml(meta.studentQrUrl)}" target="_blank" rel="noopener">↗ เปิดหน้า Check-in นศพ. (${escHtml(isSharedFieldQr ? `${meta.modCode} · รวม 9 กลุ่ม` : (meta.htmlFile || meta.pinCode))})</a>
               ${isFaculty && meta.hasDedicatedHtml ? `<button type="button" class="btn sm" id="hsdQrZoomCopyFacBtn">🔴 คัดลอกลิงก์ PPT อาจารย์ (${escHtml(meta.htmlFile)})</button>` : ""}
-              ${isFaculty ? `<button type="button" class="btn sm" id="hsdQrZoomCsvBtn">📥 ส่งออกรายชื่อออนไลน์ (.csv)</button>` : ""}
+              ${isFaculty ? `<button type="button" class="btn sm" id="hsdQrZoomCsvBtn">📥 ส่งออกรายชื่อ Check-in (.csv)</button>` : ""}
               <button type="button" class="btn sm" id="hsdQrZoomCloseBtn">✕ ปิดหน้าต่าง (Esc)</button>
             </div>
           </div>
@@ -1248,7 +1422,7 @@
             navigator.clipboard.writeText(meta.studentQrUrl).then(() => {
               copyBtn.textContent = "✓ คัดลอกลิงก์แล้ว!";
               setTimeout(() => {
-                if (copyBtn.isConnected) copyBtn.textContent = `📋 คัดลอกลิงก์ห้อง ${meta.roomCode}`;
+                if (copyBtn.isConnected) copyBtn.textContent = copyBtnLabel;
               }, 1500);
             }).catch(() => {});
           }
@@ -1269,7 +1443,7 @@
       }
       const csvBtn = bd.querySelector("#hsdQrZoomCsvBtn");
       if (csvBtn) {
-        csvBtn.addEventListener("click", () => exportRoomCheckinCsv(meta.modCode, meta.roomId));
+        csvBtn.addEventListener("click", () => exportRoomCheckinCsv(meta.modCode, isSharedFieldQr ? 0 : meta.roomId));
       }
       bd.querySelectorAll("#hsdQrZoomCloseBtn, #hsdQrZoomTopCloseBtn").forEach((btn) => {
         btn.addEventListener("click", () => closeRoomQrZoomModal());
@@ -1612,29 +1786,36 @@
         <h4 class="hsd-srp-title">${
           isFaculty
             ? isFieldMode
-              ? `📊 เลือกห้องเรียน PPT, ใบงานเปล่า 16:9 (.PDF) &amp; Live Lobby — Case Discussion: ${escHtml(modCode)} (ครบ 9 กลุ่มพื้นที่ภาคสนาม)`
+              ? `📊 เลือกกลุ่มพื้นที่ภาคสนาม, ใบงานเปล่า 16:9 (.PDF) &amp; Blank Live Lobby — Case Discussion: ${escHtml(modCode)} (ครบ 9 กลุ่ม)`
               : `📊 เลือกห้องเรียน PPT, ใบงานเปล่า 16:9 (.PDF) &amp; Live Lobby — Case Discussion: ${escHtml(modCode)} (ครบ 6 ห้อง)`
             : isFieldMode
-            ? `🚪 เข้าห้องย่อย Breakout Room ตามกลุ่มพื้นที่ภาคสนาม — Case Discussion: ${escHtml(modCode)} (1.กุฉินารายณ์ – 9.อุ้มผาง)`
+            ? `🚪 Check-in เข้ากลุ่มพื้นที่ภาคสนาม (QR เดียวกันทั้ง 9 กลุ่ม) — Case Discussion: ${escHtml(modCode)}`
             : `🚪 เข้าห้องย่อย Breakout Room — Case Discussion: ${escHtml(modCode)} (Room 1–6)`
         }</h4>
         <p class="hsd-srp-sub">${
           isFaculty
             ? isFieldMode
-              ? `แบ่ง Breakout Room ตามกลุ่มพื้นที่ภาคสนามทั้ง 9 กลุ่ม (1.กุฉินารายณ์ – 9.อุ้มผาง) ณ ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก พร้อมสถานะออนไลน์เรียลไทม์และ QR Code ประจำกลุ่ม`
+              ? `ทั้ง 9 กลุ่มพื้นที่ภาคสนาม (1.กุฉินารายณ์ – 9.อุ้มผาง) ใช้ QR Code เดียวกัน ณ ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก · เริ่มจาก Blank Live Lobby และแยกนับยอดแต่ละกลุ่มตามสีอัตโนมัติ`
               : `แต่ละห้องมีสไลด์ 16:9 แยกห้อง (Room 1–6), สถานะออนไลน์เรียลไทม์แบบ Google Docs, QR Code ประจำห้อง และไฟล์ .PDF ใบงานเปล่า 16:9 ชุดเดียวใช้ร่วมกันทั้งคาบ`
             : isFieldMode
-            ? `คาบ ${escHtml(modCode)} แยกเข้า Breakout Room ตามกลุ่มพื้นที่ภาคสนาม 1–9 (ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก) · เปิดหน้าสไลด์ค้างไว้ = 🟢 ออนไลน์อัตโนมัติ`
+            ? `ทั้ง 9 กลุ่มพื้นที่ใช้ QR Code เดียวกัน (ห้อง 2C2-03) · เริ่มจาก Blank Live Lobby แล้วกดรหัส 3 ตัวท้ายเพื่อขึ้นยอด Check-in ของกลุ่มคุณตามสีทันที`
             : `เปิดหน้าสไลด์ค้างไว้ = 🟢 ออนไลน์อัตโนมัติ · ปิดแท็บหรือออกจากหน้าสไลด์ = ⚪ ออฟไลน์ทันที (จำรหัสในเบราว์เซอร์ ไม่ต้องกรอกใหม่ทุกคาบ)`
         }</p>
       `;
 
       const akBtnUnlocked = Boolean(isFaculty || cPdf.answerKeyUnlocked);
       headRight.innerHTML =
+        (isFieldMode
+          ? `<button type="button" class="hsd-srp-central-pdf-btn is-shared-qr" data-open-shared-hs6-qr="1" title="แสดง QR Code เดียวกันสำหรับทั้ง 9 กลุ่มพื้นที่ภาคสนาม (${escHtml(modCode)})">📱 QR รวมทั้ง 9 กลุ่ม (${escHtml(modCode)})</button>`
+          : "") +
         `<a class="hsd-srp-central-pdf-btn is-mod" href="${escHtml(cPdf.modulePdfHref)}" download="${escHtml(cPdf.modulePdfFileName)}" title="ดาวน์โหลดไฟล์ PDF ใบงานเปล่าประจำคาบ ${escHtml(modCode)} (16:9 Optimal Font)">⬇ PDF ใบงานเปล่า ${escHtml(modCode)} (16:9)</a>` +
         (akBtnUnlocked
           ? `<a class="hsd-srp-central-pdf-btn is-all" href="${escHtml(cPdf.answerKeyPdfHref)}" download="${escHtml(cPdf.answerKeyPdfFileName)}" title="ดาวน์โหลด ${escHtml(cPdf.answerKeyPdfFileName)} — เฉลยแนวคำตอบมาตรฐาน &amp; Key Takeaways ประจำคาบ ${escHtml(modCode)} (16:9)">⬇ PDF พร้อม Answer Key คาบ ${escHtml(modCode)} (16:9)</a>`
           : `<button type="button" class="hsd-srp-central-pdf-btn is-all is-locked-ak" data-locked-ak-btn="1" title="ไฟล์ ${escHtml(cPdf.answerKeyPdfFileName)} จะเปิดให้ดาวน์โหลดหลังจบคาบเรียน (${escHtml(cPdf.unlockAfterLabel)})" style="opacity:0.78;cursor:not-allowed;background:#f8fafc;border:1.5px dashed #94a3b8;color:#475569;font-family:inherit;">🔒 PDF พร้อม Answer Key คาบ ${escHtml(modCode)} (เปิด ${escHtml(cPdf.unlockShortLabel)})</button>`);
+      const sharedQrBtn = headRight.querySelector("[data-open-shared-hs6-qr]");
+      if (sharedQrBtn) {
+        sharedQrBtn.addEventListener("click", () => openRoomQrZoomModal(modCode, 1));
+      }
       const lockedAkBtn = headRight.querySelector("[data-locked-ak-btn]");
       if (lockedAkBtn) {
         lockedAkBtn.addEventListener("click", () => {
@@ -1661,7 +1842,11 @@
         const lMeta = getRoomMeta(modCode, stuRoom);
         const stuStats = getLiveRoomJoinedStats(stuRoom, modCode);
         const myLivePres = stuStats.bySid.get(String(lockedStudent.id));
-        const liveTxt = myLivePres ? " · 🟢 ออนไลน์ในห้องอยู่ตอนนี้" : "";
+        const liveTxt = isFieldMode
+          ? ` · Check-in กลุ่ม ${lMeta.siteLabel}: ${stuStats.joinedCount}/${stuStats.expectedCount} คน`
+          : myLivePres
+          ? " · 🟢 ออนไลน์ในห้องอยู่ตอนนี้"
+          : "";
         lockBar.classList.add("is-locked-ready");
 
         const pillAssignedText = manualUnlockedAll
@@ -1670,7 +1855,7 @@
           ? `Breakout Room ${escHtml(lMeta.siteLabel)} (${escHtml(lMeta.shortPhysicalRoom)})`
           : `Breakout Room ห้อง ${stuRoom} (${escHtml(lMeta.roomCode)})`;
         const detailLineHtml = isFieldMode
-          ? `📍 กลุ่มพื้นที่ภาคสนาม <strong>${escHtml(lMeta.siteLabel)}</strong> · <strong>ห้อง ${escHtml(lMeta.physicalRoom)}</strong> · อ.ผู้สอน: ${escHtml(lMeta.instructor)}`
+          ? `<span class="hsd-ans-group-pill" style="--grp-color:${escHtml(lMeta.siteColor)};margin-right:6px"><span class="hsd-ans-group-dot"></span>${escHtml(lMeta.siteLabel)} (${stuStats.joinedCount}/${stuStats.expectedCount} คน)</span><strong>ห้อง ${escHtml(lMeta.physicalRoom)}</strong> · อ.ผู้สอน: ${escHtml(lMeta.instructor)}`
           : `📍 กลุ่มอภิปรายที่ ${stuRoom} · <strong>ห้อง ${escHtml(lMeta.roomCode)}</strong> · อ.ประจำห้อง: ${escHtml(lMeta.instructor)}`;
 
         const infoDiv = document.createElement("div");
@@ -1693,7 +1878,7 @@
             ? `▶ เปิด PPT ${lMeta.siteLabel} (${lMeta.shortPhysicalRoom}) →`
             : `▶ เปิด PPT ห้อง ${stuRoom} (${lMeta.roomCode}) →`
           : isFieldMode
-          ? `▶ เข้าห้องของฉัน: Breakout Room ${lMeta.siteLabel} (${lMeta.shortPhysicalRoom}) →`
+          ? `▶ Check-in เข้ากลุ่ม ${lMeta.siteLabel} (${stuStats.joinedCount}/${stuStats.expectedCount} คน) →`
           : `▶ เข้าห้องของฉัน: Breakout Room ห้อง ${stuRoom} (${lMeta.roomCode}) →`;
         goCheckinBtn.addEventListener("click", () => commitStudentProfileAndNavigate(stuRoom, lockedStudent));
 
@@ -1826,13 +2011,14 @@
           const isPillActive = isLockedTarget || (!isRoomLocked && (activeRoom === rId || myDiscRoom === rId || (!activeRoom && !myDiscRoom && rId === 1)));
           const pillBtn = document.createElement("button");
           pillBtn.type = "button";
-          pillBtn.className = `hsd-srp-site-pill${isPillActive ? " is-active" : ""}${isLockedOut ? " is-locked-other" : ""}`;
+          pillBtn.className = `hsd-srp-site-pill${isPillActive ? " is-active" : ""}${isLockedOut ? " is-locked-other" : ""}${sStats.joinedCount > 0 ? " has-joined" : ""}`;
+          pillBtn.style.setProperty("--grp-color", sMeta.siteColor);
           pillBtn.disabled = isLockedOut;
-          pillBtn.title = `${sMeta.siteLabel} · ห้อง ${sMeta.physicalRoom} (${sStats.joinedCount}/${sStats.expectedCount} คนออนไลน์)`;
+          pillBtn.title = `${sMeta.siteLabel} · ห้อง ${sMeta.physicalRoom} (Check-in แล้ว ${sStats.joinedCount}/${sStats.expectedCount} คน)`;
           pillBtn.innerHTML =
             `<span class="hsd-srp-site-dot" style="background:${escHtml(sMeta.siteColor)}"></span>` +
             `<span>${escHtml(sMeta.siteLabel)}</span>` +
-            (sStats.joinedCount > 0 ? `<span class="hsd-srp-site-cnt">${sStats.joinedCount}/${sStats.expectedCount}</span>` : "");
+            `<span class="hsd-srp-site-cnt${sStats.joinedCount > 0 ? " is-nonzero" : ""}">${sStats.joinedCount}/${sStats.expectedCount}</span>`;
           pillBtn.addEventListener("click", () => {
             if (isLockedOut) return;
             commitStudentProfileAndNavigate(rId, isLockedTarget ? lockedStudent : null);
@@ -2448,6 +2634,7 @@
     const cfg = opts || {};
     const live = root && root.RACM_LIVE_CLASSROOM;
     const modCode = String(cfg.modCode || "HS1").toUpperCase();
+    const isUnifiedFieldSite = isFieldSiteBreakoutModule(modCode) && cfg.unifiedFieldSiteCheckin !== false;
     const roomId = clampRoomId(cfg.roomId || (live ? live.getRoomId() : 1), modCode);
     const meta = getRoomMeta(modCode, roomId);
     const isCompact = cfg.variant === "compact";
@@ -2480,7 +2667,7 @@
     card.setAttribute("data-hsd-checkin-card", "1");
     card.setAttribute("data-hsd-pin-resettable", "1");
     card.setAttribute("data-interactive", interactive ? "1" : "0");
-    card.setAttribute("data-room-id", String(roomId));
+    card.setAttribute("data-room-id", String(isUnifiedFieldSite ? 0 : roomId));
 
     // 1. Room Banner (📍 HS1-RX · ห้อง 1C1-0Y | 🟢 Check-in แล้ว X/28 คน)
     const hero = document.createElement("div");
@@ -2489,7 +2676,9 @@
     heroTop.className = "hsd-qcg-hero-top";
     const pinPill = document.createElement("span");
     pinPill.className = "hsd-qcg-pin-pill";
-    pinPill.textContent = meta.isFieldSiteMode
+    pinPill.textContent = isUnifiedFieldSite
+      ? `📍 ${meta.modCode} · QR เดียวกันทั้ง 9 กลุ่มพื้นที่ (${meta.shortPhysicalRoom})`
+      : meta.isFieldSiteMode
       ? `📍 ${meta.pinCode} · กลุ่ม ${meta.siteLabel} (${meta.shortPhysicalRoom})`
       : `📍 ${meta.pinCode} · ห้อง ${meta.roomCode}`;
     const livePill = document.createElement("span");
@@ -2499,12 +2688,18 @@
     const hTitle = document.createElement("h3");
     hTitle.className = "hsd-qcg-title";
     hTitle.textContent = isCompact
-      ? `Check-in เข้าห้องเรียน (${meta.modCode})`
+      ? isUnifiedFieldSite
+        ? `Check-in รวมทั้ง 9 กลุ่ม (${meta.modCode})`
+        : `Check-in เข้าห้องเรียน (${meta.modCode})`
+      : isUnifiedFieldSite
+      ? `Case Discussion: ${meta.modCode} — Check-in ด้วยรหัส 3 ตัวท้าย`
       : `Case Discussion: ${meta.modCode} — Check-in เข้าห้องเรียน`;
 
     const hSub = document.createElement("p");
     hSub.className = "hsd-qcg-sub";
-    hSub.textContent = meta.isFieldSiteMode
+    hSub.textContent = isUnifiedFieldSite
+      ? `ห้อง ${meta.physicalRoom} · ทั้ง 9 กลุ่มใช้ QR เดียวกัน — กดรหัสเพื่อแยกกลุ่มตามสีและดูยอด Check-in ของกลุ่มคุณ`
+      : meta.isFieldSiteMode
       ? `กลุ่มพื้นที่ภาคสนาม ${meta.siteLabel} (ห้อง ${meta.physicalRoom}) · อ.ผู้สอน: ${meta.instructor}`
       : `ห้องอภิปรายที่ ${meta.roomId} (ห้อง ${meta.roomCode}) · อ.ประจำห้อง: ${meta.instructor}`;
     hero.append(heroTop, hTitle, hSub);
@@ -2681,7 +2876,7 @@
       flashSuccessMsg = "";
       pinDigits = "";
       pickedStudent = null;
-      if (!kioskMode && root && root.RACM_PORTAL_API && typeof root.RACM_PORTAL_API.clearAllPersonalization === "function") {
+      if (!kioskMode && !isUnifiedFieldSite && root && root.RACM_PORTAL_API && typeof root.RACM_PORTAL_API.clearAllPersonalization === "function") {
         root.RACM_PORTAL_API.clearAllPersonalization({ keepCurrentTab: true, skipRenderHsd: true });
       }
       syncUI();
@@ -2773,15 +2968,41 @@
       syncUI();
     }
 
-    function formatCandRoomPill(cand) {
+    function formatCandRoomPillHtml(cand) {
       const cRoom = getStudentAssignedRoom(cand, modCode);
       const cMeta = getRoomMeta(modCode, cRoom);
-      return cMeta.isFieldSiteMode ? `กลุ่ม ${cMeta.siteLabel}` : `Breakout Room ห้อง ${cRoom}`;
+      if (cMeta.isFieldSiteMode) {
+        const cSt = getLiveRoomJoinedStats(cRoom, modCode);
+        return `<span class="hsd-ans-group-pill" style="--grp-color:${escHtml(cMeta.siteColor)}"><span class="hsd-ans-group-dot"></span>${escHtml(cMeta.siteLabel)} (${cSt.joinedCount}/${cSt.expectedCount})</span>`;
+      }
+      return `<span>Breakout Room ห้อง ${cRoom}</span>`;
     }
 
     function syncUI() {
-      const stats = getLiveRoomJoinedStats(roomId, modCode);
-      livePill.textContent = `🟢 ออนไลน์ ${stats.joinedCount}/${stats.expectedCount} คน`;
+      const pickedRoom = pickedStudent ? getStudentAssignedRoom(pickedStudent, modCode) : 0;
+      if (typeof cfg.onHighlightGroup === "function") {
+        cfg.onHighlightGroup(pickedRoom || 0);
+      }
+
+      if (isUnifiedFieldSite) {
+        const allStats = getAllFieldSiteGroupsLiveStats(modCode);
+        if (pickedStudent && pickedRoom) {
+          const pMeta = getRoomMeta(modCode, pickedRoom);
+          const pSt = getLiveRoomJoinedStats(pickedRoom, modCode);
+          const alreadyIn = pSt.bySid.has(String(pickedStudent.id));
+          const afterCnt = alreadyIn ? pSt.joinedCount : pSt.joinedCount + 1;
+          pinPill.textContent = `📍 ${meta.modCode} · กลุ่ม ${pMeta.siteLabel} (${pMeta.shortPhysicalRoom})`;
+          livePill.textContent = alreadyIn
+            ? `🟢 ${pMeta.siteLabel}: Check-in แล้ว ${pSt.joinedCount}/${pSt.expectedCount} คน`
+            : `🟢 ${pMeta.siteLabel}: ${pSt.joinedCount}/${pSt.expectedCount} → ${afterCnt}/${pSt.expectedCount} คน`;
+        } else {
+          pinPill.textContent = `📍 ${meta.modCode} · QR เดียวกันทั้ง 9 กลุ่มพื้นที่ (${meta.shortPhysicalRoom})`;
+          livePill.textContent = `🟢 Check-in รวม ${allStats.totalJoined}/${allStats.totalExpected} คน`;
+        }
+      } else {
+        const stats = getLiveRoomJoinedStats(roomId, modCode);
+        livePill.textContent = `🟢 ออนไลน์ ${stats.joinedCount}/${stats.expectedCount} คน`;
+      }
 
       slotEls.forEach((el, idx) => {
         const ch = pinDigits[idx] || "";
@@ -2791,6 +3012,9 @@
       });
 
       verifyBox.replaceChildren();
+      verifyBox.style.removeProperty("--grp-color");
+      submitBtn.style.removeProperty("--grp-color");
+
       const query = pinDigits;
       if (flashSuccessMsg && !query) {
         verifyBox.className = "hsd-qcg-verify-box is-matched";
@@ -2800,13 +3024,34 @@
         verifyBox.textContent =
           pinDigits.length > 0
             ? `กรอกอีก ${3 - pinDigits.length} หลัก (หรือกด Enter / ยืนยัน หากเป็นเลข ${pinDigits.padStart(3, "0")})`
+            : isUnifiedFieldSite
+            ? `กรอกรหัส 3 ตัวท้ายในช่อง • • • เพื่อ Check-in และดูยอดผู้ Check-in ในกลุ่มพื้นที่ของคุณตามสี`
             : `กรอกรหัส 3 ตัวท้ายใหม่ในช่อง • • • แล้วกดปุ่มยืนยันเพื่อเข้าสู่ Breakout Room ที่ถูกต้อง`;
       } else {
         const res = matchStudentsBy3DigitPin(query, roomId, modCode);
         if (pickedStudent) {
           const sNo = String(pickedStudent.id).slice(-3);
           const stuRoom = getStudentAssignedRoom(pickedStudent, modCode);
-          if (stuRoom === roomId) {
+          if (isUnifiedFieldSite) {
+            const stuMeta = getRoomMeta(modCode, stuRoom);
+            const stuGroupSt = getLiveRoomJoinedStats(stuRoom, modCode);
+            const alreadyIn = stuGroupSt.bySid.has(String(pickedStudent.id));
+            const prevCnt = stuGroupSt.joinedCount;
+            const afterCnt = alreadyIn ? prevCnt : prevCnt + 1;
+            const expCnt = stuGroupSt.expectedCount;
+            verifyBox.className = "hsd-qcg-verify-box is-matched is-group-colored";
+            verifyBox.style.setProperty("--grp-color", stuMeta.siteColor);
+            verifyBox.innerHTML =
+              `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">` +
+              `<span class="hsd-ans-group-pill" style="--grp-color:${escHtml(stuMeta.siteColor)}"><span class="hsd-ans-group-dot"></span>กลุ่ม ${escHtml(stuMeta.siteLabel)}</span>` +
+              `<strong>✅ รหัส ${escHtml(pickedStudent.id)} (เบอร์ ${escHtml(sNo)}) · ${escHtml(pickedStudent.nickname || pickedStudent.name)}</strong>` +
+              `</div>` +
+              `<div>${
+                alreadyIn
+                  ? `Check-in อยู่แล้วในกลุ่ม <strong>${escHtml(stuMeta.siteLabel)}</strong> · ตอนนี้ Check-in แล้ว <strong>${prevCnt}/${expCnt} คน</strong>`
+                  : `ยอด Check-in ของ <strong>${escHtml(stuMeta.siteLabel)}</strong>: จาก <strong>${prevCnt}/${expCnt}</strong> เดิม → เป็น <strong>${afterCnt}/${expCnt} คน</strong>`
+              }</div>`;
+          } else if (stuRoom === roomId) {
             verifyBox.className = "hsd-qcg-verify-box is-matched";
             verifyBox.innerHTML =
               `<div><strong>✅ รหัส ${escHtml(pickedStudent.id)} (เบอร์ ${escHtml(sNo)}) · ${escHtml(pickedStudent.nickname || pickedStudent.name)}</strong></div>` +
@@ -2833,7 +3078,7 @@
               cb.className = `hsd-qcg-cand-btn${pickedStudent && pickedStudent.id === cand.id ? " is-selected" : ""}`;
               cb.innerHTML =
                 `<span>🎓 ${escHtml(cand.id)} · <strong>${escHtml(cand.nickname || cand.name)}</strong></span>` +
-                `<span>${escHtml(formatCandRoomPill(cand))}</span>`;
+                formatCandRoomPillHtml(cand);
               cb.addEventListener("click", () => {
                 pickedStudent = cand;
                 pinDigits = String(cand.id).slice(-3);
@@ -2849,14 +3094,14 @@
           lead.innerHTML = `พบรหัสท้าย "${escHtml(query)}" ตรงกัน <strong>${res.all.length} คน</strong> — แตะเลือกชื่อของคุณก่อนกดยืนยัน:`;
           const candList = document.createElement("div");
           candList.className = "hsd-qcg-cand-list";
-          const ordered = [...res.inRoom, ...res.otherRooms].slice(0, 5);
+          const ordered = isUnifiedFieldSite ? res.all.slice(0, 5) : [...res.inRoom, ...res.otherRooms].slice(0, 5);
           ordered.forEach((cand) => {
             const cb = document.createElement("button");
             cb.type = "button";
             cb.className = "hsd-qcg-cand-btn";
             cb.innerHTML =
               `<span>🎓 ${escHtml(cand.id)} · <strong>${escHtml(cand.nickname || cand.name)}</strong></span>` +
-              `<span>${escHtml(formatCandRoomPill(cand))}</span>`;
+              formatCandRoomPillHtml(cand);
             cb.addEventListener("click", () => {
               pickedStudent = cand;
               pinDigits = String(cand.id).slice(-3);
@@ -2875,7 +3120,15 @@
         const sNo = String(pickedStudent.id).slice(-3);
         const nick = pickedStudent.nickname ? ` ${pickedStudent.nickname}` : "";
         const assignedRoom = getStudentAssignedRoom(pickedStudent, modCode);
-        if (!kioskMode && assignedRoom !== roomId) {
+        if (isUnifiedFieldSite) {
+          const trueMeta = getRoomMeta(modCode, assignedRoom);
+          const gSt = getLiveRoomJoinedStats(assignedRoom, modCode);
+          const alreadyIn = gSt.bySid.has(String(pickedStudent.id));
+          const afterCnt = alreadyIn ? gSt.joinedCount : gSt.joinedCount + 1;
+          submitBtn.className = "hsd-qcg-submit-btn is-ready is-group-colored";
+          submitBtn.style.setProperty("--grp-color", trueMeta.siteColor);
+          submitBtn.textContent = `✅ กดยืนยัน Check-in ${trueMeta.siteLabel} (${afterCnt}/${gSt.expectedCount} คน) · ${sNo}${nick} →`;
+        } else if (!kioskMode && assignedRoom !== roomId) {
           const trueMeta = getRoomMeta(modCode, assignedRoom);
           const trueLbl = trueMeta.isFieldSiteMode
             ? `${trueMeta.siteLabel} (${trueMeta.shortPhysicalRoom})`
@@ -2891,7 +3144,9 @@
         }
       } else {
         submitBtn.className = "hsd-qcg-submit-btn";
-        submitBtn.textContent = `กรอกรหัส 3 ตัวท้ายใหม่แล้วกดยืนยันเข้า Breakout Room`;
+        submitBtn.textContent = isUnifiedFieldSite
+          ? `กรอกรหัส 3 ตัวท้ายแล้วกดยืนยันเพื่อ Check-in เข้ากลุ่มพื้นที่ของคุณ`
+          : `กรอกรหัส 3 ตัวท้ายใหม่แล้วกดยืนยันเข้า Breakout Room`;
       }
     }
 
@@ -2918,33 +3173,39 @@
       const stuDone = pickedStudent;
       const sNo = String(stuDone.id).slice(-3);
       const nick = stuDone.nickname || stuDone.name || "";
+      const assignedRoom = getStudentAssignedRoom(stuDone, modCode);
+      const targetCheckinRoom = isUnifiedFieldSite ? assignedRoom : roomId;
+      const targetMeta = getRoomMeta(modCode, targetCheckinRoom);
 
       if (kioskMode) {
+        const beforeSt = getLiveRoomJoinedStats(targetCheckinRoom, modCode);
+        const wasIn = beforeSt.bySid.has(String(stuDone.id));
         if (live && typeof live.checkinStudentToRoom === "function") {
-          live.checkinStudentToRoom(stuDone, roomId, modCode, 0, { kioskMode: true });
+          live.checkinStudentToRoom(stuDone, targetCheckinRoom, modCode, 0, { kioskMode: true });
         } else if (live && typeof live.joinSessionWithStudent === "function") {
-          live.joinSessionWithStudent(stuDone, roomId, modCode, 0);
+          live.joinSessionWithStudent(stuDone, targetCheckinRoom, modCode, 0);
         }
+        const afterSt = getLiveRoomJoinedStats(targetCheckinRoom, modCode);
+        const shownCnt = Math.max(afterSt.joinedCount, wasIn ? beforeSt.joinedCount : beforeSt.joinedCount + 1);
         pinDigits = "";
         pickedStudent = null;
-        flashSuccessMsg =
-          `<div><strong>✅ Check-in สำเร็จ! เบอร์ ${escHtml(sNo)} · ${escHtml(nick)}</strong></div>` +
-          `<div>อัปเดตขึ้น Live Lobby ห้อง ${escHtml(meta.roomCode)} แล้ว</div>`;
+        flashSuccessMsg = isUnifiedFieldSite
+          ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px"><span class="hsd-ans-group-pill" style="--grp-color:${escHtml(targetMeta.siteColor)}"><span class="hsd-ans-group-dot"></span>กลุ่ม ${escHtml(targetMeta.siteLabel)} · ${shownCnt}/${afterSt.expectedCount} คน</span><strong>✅ Check-in สำเร็จ! เบอร์ ${escHtml(sNo)} · ${escHtml(nick)}</strong></div><div>ยอด Check-in ของ ${escHtml(targetMeta.siteLabel)} อัปเดตจาก ${beforeSt.joinedCount}/${afterSt.expectedCount} เป็น <strong>${shownCnt}/${afterSt.expectedCount} คน</strong></div>`
+          : `<div><strong>✅ Check-in สำเร็จ! เบอร์ ${escHtml(sNo)} · ${escHtml(nick)}</strong></div><div>อัปเดตขึ้น Live Lobby ห้อง ${escHtml(targetMeta.roomCode)} แล้ว</div>`;
         if (flashTimer) clearTimeout(flashTimer);
         flashTimer = setTimeout(() => {
           flashSuccessMsg = "";
           if (card.isConnected) syncUI();
-        }, 4500);
+        }, 4800);
         syncUI();
         if (typeof cfg.onCompletedCheckin === "function") {
-          cfg.onCompletedCheckin(stuDone, roomId, 0, null);
+          cfg.onCompletedCheckin(stuDone, targetCheckinRoom, 0, null);
         }
         return;
       }
 
       saveStepPinPrefillStudent(stuDone);
-      const assignedRoom = getStudentAssignedRoom(stuDone, modCode);
-      if (assignedRoom !== roomId) {
+      if (!isUnifiedFieldSite && assignedRoom !== roomId) {
         const recOther = markStudentCheckedIn(modCode, assignedRoom, stuDone, 0, { skipLiveBroadcast: true });
         if (root.RACM_HSD_ROOM_PAGE && hasDedicatedRoomHtml(modCode)) {
           window.location.href = buildStudentCheckinHrefWithSid(modCode, assignedRoom, stuDone);
@@ -2960,14 +3221,14 @@
         }
         return;
       }
-      const rec = markStudentCheckedIn(modCode, roomId, stuDone, 0);
+      const rec = markStudentCheckedIn(modCode, targetCheckinRoom, stuDone, 0);
       if (root && root.RACM_PORTAL_API && typeof root.RACM_PORTAL_API.applyMyStudent === "function") {
         try {
           root.RACM_PORTAL_API.applyMyStudent(stuDone, true);
         } catch (_) {}
       }
       if (typeof cfg.onCompletedCheckin === "function") {
-        cfg.onCompletedCheckin(stuDone, roomId, 0, rec);
+        cfg.onCompletedCheckin(stuDone, targetCheckinRoom, 0, rec);
       }
     }
 
@@ -3003,17 +3264,148 @@
         ? arg1
         : Object.assign({}, arg3 || {}, { modCode: arg1, roomId: arg2 });
     const modCode = String(cfg.modCode || "HS1").toUpperCase();
+    const isUnifiedFieldSite = isFieldSiteBreakoutModule(modCode) && cfg.unifiedFieldSiteCheckin !== false;
     const roomId = clampRoomId(cfg.roomId || 1, modCode);
     const meta = getRoomMeta(modCode, roomId);
+    let highlightedGroupId = Number(cfg.highlightGroupId) || 0;
 
     const panel = document.createElement("div");
     panel.className = "hsd-qr-status-side-card";
     panel.setAttribute("data-hsd-checkin-status-panel", "1");
 
     function renderPanel() {
+      panel.replaceChildren();
+
+      if (isUnifiedFieldSite) {
+        const allStats = getAllFieldSiteGroupsLiveStats(modCode);
+        const pct = Math.min(100, Math.round((allStats.totalJoined / Math.max(1, allStats.totalExpected)) * 100));
+        const hlGroup = highlightedGroupId ? allStats.groups.find((g) => g.roomId === highlightedGroupId) : null;
+
+        // 1. Dark Unified Blank Live Lobby Header
+        const head = document.createElement("div");
+        head.className = "hsd-qsp-head";
+
+        const headTop = document.createElement("div");
+        headTop.className = "hsd-qsp-head-top";
+        const kicker = document.createElement("span");
+        kicker.className = "hsd-qsp-kicker";
+        kicker.textContent =
+          allStats.totalJoined === 0
+            ? `🟢 BLANK LIVE LOBBY · ห้อง ${meta.shortPhysicalRoom} (ใช้ QR เดียวกันทั้ง 9 กลุ่ม)`
+            : `🟢 LIVE LOBBY · ห้อง ${meta.shortPhysicalRoom} (รวมทั้ง 9 กลุ่มพื้นที่ภาคสนาม)`;
+
+        const qrBtn = document.createElement("button");
+        qrBtn.type = "button";
+        qrBtn.className = "hsd-qsp-qr-btn";
+        qrBtn.textContent = "📱 QR รวม 9 กลุ่ม";
+        qrBtn.addEventListener("click", () => openRoomQrZoomModal(modCode, 1));
+        headTop.append(kicker, qrBtn);
+
+        const titleRow = document.createElement("div");
+        titleRow.className = "hsd-qsp-title-row";
+        const hTitle = document.createElement("h4");
+        hTitle.className = "hsd-qsp-title";
+        if (hlGroup) {
+          hTitle.innerHTML = `<span class="hsd-ans-group-dot" style="background:${escHtml(hlGroup.siteColor)};display:inline-block;vertical-align:middle;margin-right:6px"></span>กลุ่ม ${escHtml(hlGroup.siteLabel)} · Check-in แล้ว ${hlGroup.joinedCount}/${hlGroup.expectedCount} คน`;
+        } else {
+          hTitle.textContent = `Check-in รวมทั้ง 9 กลุ่มตอนนี้ ${allStats.totalJoined}/${allStats.totalExpected} คน`;
+        }
+        const waitSpan = document.createElement("span");
+        waitSpan.className = "hsd-qsp-wait-badge";
+        waitSpan.textContent = hlGroup
+          ? `รวมทั้งห้อง ${allStats.totalJoined}/${allStats.totalExpected} คน`
+          : allStats.totalJoined === 0
+          ? "เริ่มจาก Blank Live Lobby"
+          : `กำลัง Check-in ${allStats.groups.filter((g) => g.joinedCount > 0).length}/9 กลุ่ม`;
+        titleRow.append(hTitle, waitSpan);
+
+        const progTrack = document.createElement("div");
+        progTrack.className = "hsd-qsp-prog-track";
+        const progFill = document.createElement("div");
+        progFill.className = "hsd-qsp-prog-fill";
+        if (hlGroup) {
+          const gPct = Math.min(100, Math.round((hlGroup.joinedCount / Math.max(1, hlGroup.expectedCount)) * 100));
+          progFill.style.width = `${gPct}%`;
+          progFill.style.background = hlGroup.siteColor;
+        } else {
+          progFill.style.width = `${pct}%`;
+        }
+        progTrack.appendChild(progFill);
+
+        head.append(headTop, titleRow, progTrack);
+        panel.appendChild(head);
+
+        // 2. 9 Color-Coded Fieldwork Group Scoreboard (0/20 .. 0/18 -> 5/18)
+        const groupStrip = document.createElement("div");
+        groupStrip.className = "hsd-qsp-hs6-group-strip";
+        allStats.groups.forEach((g) => {
+          const isTarget = highlightedGroupId === g.roomId;
+          const badge = document.createElement("div");
+          badge.className =
+            `hsd-qsp-hs6-group-chip` +
+            `${g.joinedCount > 0 ? " has-joined" : " is-zero"}` +
+            `${isTarget ? " is-preview-target" : ""}`;
+          badge.style.setProperty("--grp-color", g.siteColor);
+          badge.innerHTML =
+            `<span class="hsd-ans-group-dot"></span>` +
+            `<span class="hsd-qsp-hs6-gname">${escHtml(g.siteLabel)}</span>` +
+            `<strong class="hsd-qsp-hs6-gcnt">${g.joinedCount}/${g.expectedCount}</strong>`;
+          groupStrip.appendChild(badge);
+        });
+        panel.appendChild(groupStrip);
+
+        // 3. Blank Live Lobby Body (shows ONLY checked-in students colored by group — starts blank!)
+        if (!allStats.allJoinedStudents.length) {
+          const blankBox = document.createElement("div");
+          blankBox.className = "hsd-qsp-blank-lobby";
+          blankBox.innerHTML =
+            `<div class="hsd-qsp-blank-badge">✨ BLANK LIVE LOBBY</div>` +
+            `<div class="hsd-qsp-blank-title">เริ่มจากหน้าว่าง — รอนักศึกษาทั้ง 9 กลุ่มกดรหัส 3 ตัวท้ายเพื่อ Check-in</div>` +
+            `<div class="hsd-qsp-blank-sub">พอกดรหัสเสร็จ ระบบจะแสดงชื่อพร้อมสีประจำกลุ่มพื้นที่ (1–9) และอัปเดตยอดผู้ Check-in ของกลุ่มนั้นทันที</div>`;
+          panel.appendChild(blankBox);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = "hsd-qsp-roster-grid is-hs6-colored-feed";
+          allStats.allJoinedStudents.forEach((p) => {
+            const sid = String(p.studentId || "");
+            const sNo = p.shortNo || (sid ? sid.slice(-3) : "");
+            const dispName = p.nickname
+              ? `${p.nickname}`
+              : String(p.name || p.fullName || "นักศึกษา").split(" ")[0];
+            const item = document.createElement("div");
+            item.className = "hsd-qsp-stu-chip is-checked-in is-group-colored";
+            item.style.setProperty("--grp-color", p.siteColor);
+            item.title = `${sid} · ${p.fullName || dispName} — ${p.siteLabel} (${p.groupJoinedCount}/${p.groupExpectedCount} คน)`;
+            item.innerHTML =
+              `<span class="hsd-qsp-stu-code">${escHtml(sNo)}</span>` +
+              `<span class="hsd-qsp-stu-name">${escHtml(dispName)}</span>` +
+              `<span class="hsd-ans-group-pill" style="--grp-color:${escHtml(p.siteColor)}"><span class="hsd-ans-group-dot"></span>${escHtml(p.siteLabel)} · ${p.groupJoinedCount}/${p.groupExpectedCount}</span>`;
+            grid.appendChild(item);
+          });
+          panel.appendChild(grid);
+        }
+
+        // 4. Footer
+        const foot = document.createElement("div");
+        foot.className = "hsd-qsp-foot";
+        const hint = document.createElement("span");
+        hint.className = "hsd-qsp-foot-hint";
+        hint.textContent = "💡 ทั้ง 9 กลุ่มใช้ QR Code เดียวกัน — แยกสีประจำกลุ่มพื้นที่ (1–9) และนับยอด Check-in รายกลุ่มอัตโนมัติ";
+        foot.appendChild(hint);
+        if (typeof cfg.onPreviewSlides === "function") {
+          const slideBtn = document.createElement("button");
+          slideBtn.type = "button";
+          slideBtn.className = "btn sm";
+          slideBtn.textContent = `เปิดดูสไลด์ ${meta.modCode} →`;
+          slideBtn.addEventListener("click", () => cfg.onPreviewSlides());
+          foot.appendChild(slideBtn);
+        }
+        panel.appendChild(foot);
+        return;
+      }
+
       const stats = getLiveRoomJoinedStats(roomId, modCode);
       const pct = Math.min(100, Math.round((stats.joinedCount / Math.max(1, stats.expectedCount)) * 100));
-      panel.replaceChildren();
 
       // 1. Dark Status Header (mirrors Slide 1 Room PIN + Live Online Status header)
       const head = document.createElement("div");
@@ -3030,7 +3422,7 @@
       const qrBtn = document.createElement("button");
       qrBtn.type = "button";
       qrBtn.className = "hsd-qsp-qr-btn";
-      qrBtn.textContent = meta.isFieldSiteMode ? "📱 QR กลุ่มนี้" : "📱 QR ห้องนี้";
+      qrBtn.textContent = meta.isFieldSiteMode ? "📱 QR รวม 9 กลุ่ม" : "📱 QR ห้องนี้";
       qrBtn.addEventListener("click", () => openRoomQrZoomModal(modCode, roomId));
       headTop.append(kicker, qrBtn);
 
@@ -3104,6 +3496,13 @@
       panel.appendChild(foot);
     }
 
+    panel._setHighlightGroup = (gId) => {
+      const next = Number(gId) || 0;
+      if (next !== highlightedGroupId) {
+        highlightedGroupId = next;
+        renderPanel();
+      }
+    };
     panel._syncStatus = renderPanel;
     renderPanel();
     return panel;
@@ -3116,13 +3515,14 @@
     const cfg = opts || {};
     const live = root && root.RACM_LIVE_CLASSROOM;
     const modCode = String(cfg.modCode || "HS1").toUpperCase();
+    const isUnifiedFieldSite = isFieldSiteBreakoutModule(modCode) && cfg.unifiedFieldSiteCheckin !== false;
     const roomId = clampRoomId(cfg.roomId || (live ? live.getRoomId() : 1), modCode);
     const meta = getRoomMeta(modCode, roomId);
 
     if (live && typeof live.setActiveModule === "function") {
       live.setActiveModule(modCode);
     }
-    if (live && live.getRoomId() !== roomId) {
+    if (!isUnifiedFieldSite && live && live.getRoomId() !== roomId) {
       live.setRoom(roomId, false);
     }
 
@@ -3130,18 +3530,29 @@
     gateNavRow.className = "hsd-no-print";
     gateNavRow.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px;";
     gateNavRow.innerHTML = `
-      <span style="font-size:12.5px;color:var(--muted, #64748b);font-weight:600">📍 ยืนยันตัวตนเข้าห้องกลุ่มย่อย ${escHtml(modCode)} (${meta.isFieldSiteMode ? `กลุ่มพื้นที่ ${escHtml(meta.siteLabel)}` : `ห้องที่ ${roomId}`})</span>
+      <span style="font-size:12.5px;color:var(--muted, #64748b);font-weight:600">📍 ${
+        isUnifiedFieldSite
+          ? `Check-in คาบ ${escHtml(modCode)} — ใช้ QR เดียวกันทั้ง 9 กลุ่มพื้นที่ภาคสนาม (ห้อง ${escHtml(meta.shortPhysicalRoom)})`
+          : `ยืนยันตัวตนเข้าห้องกลุ่มย่อย ${escHtml(modCode)} (${meta.isFieldSiteMode ? `กลุ่มพื้นที่ ${escHtml(meta.siteLabel)}` : `ห้องที่ ${roomId}`})`
+      }</span>
     `;
     container.appendChild(gateNavRow);
 
     const wrap = document.createElement("div");
     wrap.className = "hsd-qr-checkin-gate-wrap is-side-by-side";
 
+    let statusPanel = null;
     const checkinCard = buildRoomCheckinCardElement({
       modCode,
       roomId,
+      unifiedFieldSiteCheckin: isUnifiedFieldSite,
       variant: "full",
       kioskMode: false,
+      onHighlightGroup: (gId) => {
+        if (statusPanel && typeof statusPanel._setHighlightGroup === "function") {
+          statusPanel._setHighlightGroup(gId);
+        }
+      },
       onCompletedCheckin: (pickedStudent, rId, finalTeam, rec) => {
         teardownCheckinGateListeners();
         if (typeof cfg.onCompletedCheckin === "function") {
@@ -3150,9 +3561,10 @@
       }
     });
 
-    const statusPanel = buildRoomCheckinStatusPanelDOM({
+    statusPanel = buildRoomCheckinStatusPanelDOM({
       modCode,
       roomId,
+      unifiedFieldSiteCheckin: isUnifiedFieldSite,
       onPickStudent: (stu) => {
         if (checkinCard && typeof checkinCard._prefillStudent === "function") {
           checkinCard._prefillStudent(stu);
@@ -3180,6 +3592,8 @@
     PROD_FACULTY_BASE,
     HS6_FIELD_SITE_ROOMS,
     HS6_SHARED_INSTRUCTOR,
+    HS6_SHARED_STUDENT_QR_URL,
+    HS6_SHARED_SHORT_URL,
     isFieldSiteBreakoutModule,
     getModuleRoomCount,
     getModuleRoomIds,
@@ -3207,6 +3621,7 @@
     clearStudentCheckin,
     matchStudentsBy3DigitPin,
     getLiveRoomJoinedStats,
+    getAllFieldSiteGroupsLiveStats,
     exportRoomCheckinCsv,
     openResetCheckinConfirmModal,
     closeResetCheckinConfirmModal,
