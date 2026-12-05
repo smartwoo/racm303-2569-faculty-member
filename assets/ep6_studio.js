@@ -436,11 +436,15 @@
                 ? `สอบ ${m.meta.examWeight}`
                 : m.meta.cardTag || m.meta.sessionTag || standaloneCode || "VDO";
               const active = code === modCode;
+              const hasDoc =
+                window.RACM_HS_DATA &&
+                Array.isArray(window.RACM_HS_DATA.docs) &&
+                window.RACM_HS_DATA.docs.some((d) => d.id === (standaloneCode === "RAGE301" ? "RAGE301" : code));
               return `
                 <button type="button" role="tab" aria-selected="${active}" class="ep6-ms-card ${active ? "is-active" : ""}" data-switch-ep-mod="${code}">
                   <div class="ep6-ms-top">
                     <span class="ep6-ms-code">${esc(code)} · ${esc(cardBadgeRight)}</span>
-                    <span class="ep6-ms-dur">⏱ ${esc(m.meta.durationLabel || fmtTime(m.meta.durationSec))} · ${m.slides.length} สไลด์</span>
+                    <span class="ep6-ms-dur">⏱ ${esc(m.meta.durationLabel || fmtTime(m.meta.durationSec))} · ${m.slides.length} สไลด์${hasDoc ? " · 📘 คำสอน" : ""}</span>
                   </div>
                   <div class="ep6-ms-title">${esc(info.short)}</div>
                   <div class="ep6-ms-sub">${esc(m.meta.lecturer || "")}${info.sub ? ` — ${esc(info.sub)}` : ""}</div>
@@ -478,6 +482,25 @@
     const archiveNoticeHtml = DATA.meta.archiveNotice
       ? `<div class="ep6-archive-notice" style="margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.34);color:var(--ink,#0f172a);font-size:13.2px;line-height:1.45;"><strong>🕰️ คลิปบรรยายเก่าสำหรับทบทวน (Archive Review Clip):</strong> ${esc(DATA.meta.archiveNotice)}</div>`
       : "";
+    const targetDocCode =
+      standaloneCode === "RAGE301" || /^R301-/i.test(modCode)
+        ? "RAGE301"
+        : standaloneCode && /^(HS[1-6]|ST1)$/i.test(standaloneCode)
+        ? String(standaloneCode).toUpperCase()
+        : /^EP[1-9]$/i.test(modCode)
+        ? String(modCode).toUpperCase()
+        : "";
+    const linkedDocObj =
+      targetDocCode && window.RACM_HS_DATA && Array.isArray(window.RACM_HS_DATA.docs)
+        ? window.RACM_HS_DATA.docs.find((d) => d.id === targetDocCode)
+        : null;
+    const teachingDocBtnHtml = linkedDocObj
+      ? `<button type="button" class="btn sm primary" data-open-teaching-doc="${esc(linkedDocObj.id)}" title="เปิดอ่านเอกสารประกอบคำสอน ${esc(linkedDocObj.code)}: ${esc(linkedDocObj.title)}">📘 เอกสารประกอบคำสอน ${esc(linkedDocObj.code === "RAGE301" ? "Medical Statistics" : linkedDocObj.code)}</button>` +
+        `<a class="btn sm teal" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}.pdf?v=20261205epdoc3" download="RACM303_2569_${esc(linkedDocObj.id)}_Teaching_Document.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารประกอบคำสอน ${esc(linkedDocObj.code)}">📄 คำสอน ${esc(linkedDocObj.code === "RAGE301" ? "Stat" : linkedDocObj.code)} (.PDF)</a>` +
+        (linkedDocObj.docUrl
+          ? `<a class="btn sm" href="${esc(linkedDocObj.docUrl)}" target="_blank" rel="noopener" title="เปิดเอกสารประกอบคำสอน ${esc(linkedDocObj.code)} บน Google Docs">📝 Google Docs ↗</a>`
+          : "")
+      : "";
     const header = document.createElement("div");
     header.className = "ep6-studio-header";
     header.innerHTML = `
@@ -493,12 +516,26 @@
       </div>
       <div class="ep6-head-actions">
         ${studioUnavHtml}
+        ${teachingDocBtnHtml}
         ${DATA.meta.pdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.pdfDownloadPath)}" download="${esc(pdfFilename)}">📥 ดาวน์โหลดสไลด์ ${esc(modCode)} (.PDF)</a>` : ""}
         ${DATA.meta.masterPdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.masterPdfDownloadPath)}" download="${esc(masterPdfFilename)}">${esc(DATA.meta.masterPdfLabel || "📚 รวมครบ 6 ตอน (.PDF)")}</a>` : ""}
         ${DATA.meta.showExternalDriveBtn && DATA.meta.externalUrl ? `<a class="btn sm" href="${esc(DATA.meta.externalUrl)}" target="_blank" rel="noopener">🔗 ไฟล์ต้นฉบับ Drive ↗</a>` : ""}
         <span class="ep6-protected-pill" title="สตรีมวิดีโอตรงประจำคาบเรียนสำหรับนักศึกษา RACM 303">🔒 สตรีมประจำคาบ ${esc(modCode)}</span>
       </div>
     `;
+    header.querySelectorAll("[data-open-teaching-doc]").forEach((docBtn) => {
+      docBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const docId = docBtn.getAttribute("data-open-teaching-doc");
+        if (docId && typeof window.racmOpenTextbookDoc === "function") {
+          const vEl = root.querySelector("#ep6NativeVideoEl");
+          if (vEl && !vEl.paused) {
+            try { vEl.pause(); } catch (_) {}
+          }
+          window.racmOpenTextbookDoc(docId);
+        }
+      });
+    });
     if (!isCompactEmbed) {
       root.appendChild(header);
     }

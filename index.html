@@ -804,16 +804,30 @@
 
       <div class="filter-panel">
         <div class="filter-field">
-          <label for="practiceModuleFilter">กรองตามบทเรียน (ST1 &amp; HS1–HS6)</label>
+          <label for="practiceModuleFilter">กรองตามบทเรียน (ST1, HS1–HS6, EP1–EP9 &amp; RAGE 301)</label>
           <select id="practiceModuleFilter">
-            <option value="">ครบทุกบทเรียน (ST1 &amp; HS1–HS6)</option>
-            <option value="ST1">ST1: แนวคิดเบื้องต้นเกี่ยวกับระบบและการคิดเชิงระบบ (Systems and Systems Thinking)</option>
-            <option value="HS1">HS1: สุขภาพ (Health) ปัจจัยกำหนดสุขภาพ (Determinants of Health) และระดับการป้องกันโรค (Level of Disease Prevention)</option>
-            <option value="HS2">HS2: โครงสร้างของระบบสุขภาพ (Structure of Health Systems) และรูปแบบการดูแล (Models of Care)</option>
-            <option value="HS3">HS3: หน้าที่ของระบบสุขภาพ (Functions of Health Systems) และคุณลักษณะของระบบบริการสุขภาพที่พึงประสงค์ (Desirable Characteristics of Health Services Systems)</option>
-            <option value="HS4">HS4: พฤติกรรมสุขภาพ (Health Behavior) การปรับเปลี่ยนพฤติกรรม (Behavior Change) และการสร้างเสริมสุขภาพ (Health Promotion)</option>
-            <option value="HS5">HS5: ระบบสุขภาพปฐมภูมิ (Primary Health Care) และบริการปฐมภูมิ (Primary Care)</option>
-            <option value="HS6">HS6: การประกันสุขภาพ (Health Insurance) หลักประกันสุขภาพถ้วนหน้า (Universal Health Coverage) และกลไกการจ่ายเงินแก่ผู้ให้บริการ (Provider Payment Methods)</option>
+            <option value="">ครบทุกบทเรียน (ST1, HS1–HS6, EP1–EP9 &amp; RAGE 301)</option>
+            <optgroup label="ระบบสุขภาพและการคิดเชิงระบบ (ST1 &amp; HS1–HS6)">
+              <option value="ST1">ST1: แนวคิดเบื้องต้นเกี่ยวกับระบบและการคิดเชิงระบบ (Systems and Systems Thinking)</option>
+              <option value="HS1">HS1: สุขภาพ (Health) ปัจจัยกำหนดสุขภาพ (Determinants of Health) และระดับการป้องกันโรค (Level of Disease Prevention)</option>
+              <option value="HS2">HS2: โครงสร้างของระบบสุขภาพ (Structure of Health Systems) และรูปแบบการดูแล (Models of Care)</option>
+              <option value="HS3">HS3: หน้าที่ของระบบสุขภาพ (Functions of Health Systems) และคุณลักษณะของระบบบริการสุขภาพที่พึงประสงค์ (Desirable Characteristics of Health Services Systems)</option>
+              <option value="HS4">HS4: พฤติกรรมสุขภาพ (Health Behavior) การปรับเปลี่ยนพฤติกรรม (Behavior Change) และการสร้างเสริมสุขภาพ (Health Promotion)</option>
+              <option value="HS5">HS5: ระบบสุขภาพปฐมภูมิ (Primary Health Care) และบริการปฐมภูมิ (Primary Care)</option>
+              <option value="HS6">HS6: การประกันสุขภาพ (Health Insurance) หลักประกันสุขภาพถ้วนหน้า (Universal Health Coverage) และกลไกการจ่ายเงินแก่ผู้ให้บริการ (Provider Payment Methods)</option>
+            </optgroup>
+            <optgroup label="ระบาดวิทยาและชีวสถิติ (EP1–EP9 &amp; RAGE 301)">
+              <option value="EP1">EP1: บทนำสู่ระบาดวิทยาคลินิกและชุมชน (Introduction to Epidemiology)</option>
+              <option value="EP2">EP2: การประเมินเครื่องมือตรวจวินิจฉัยและการคัดกรองโรค (Diagnostic and Screening Tests)</option>
+              <option value="EP3">EP3: ความคลาดเคลื่อน อคติ ตัวแปรกวน และการอนุมานเชิงสาเหตุ (Errors, Bias, Confounding &amp; Causation)</option>
+              <option value="EP4">EP4: รูปแบบการศึกษาทางระบาดวิทยาและการวัดขนาดความสัมพันธ์และผลกระทบ (Study Designs &amp; Impact)</option>
+              <option value="EP5">EP5: การเฝ้าระวังทางระบาดวิทยาและการสอบสวนการระบาด (Disease Surveillance &amp; Outbreak Investigation)</option>
+              <option value="EP6">EP6: การวัดการเจ็บป่วย การตาย ภาระโรค และการปรับมาตรฐานอัตรา (Morbidity, Mortality &amp; Standardization)</option>
+              <option value="EP7">EP7: การสำรวจสุขภาพชุมชนและการสุ่มตัวอย่าง (Health Survey &amp; Sampling Methods)</option>
+              <option value="EP8">EP8: การศึกษาเชิงทดลองและการทดลองแบบสุ่มและมีกลุ่มควบคุม (Experimental Studies &amp; RCT)</option>
+              <option value="EP9">EP9: เวชปฏิบัติอิงหลักฐานเชิงประจักษ์ PICO 5S และลำดับขั้นหลักฐาน (Evidence-Based Medicine)</option>
+              <option value="RAGE301">RAGE 301: ชีวสถิติทางการแพทย์ สถิติเชิงพรรณนาและสถิติเชิงอนุมาน (Medical Statistics)</option>
+            </optgroup>
           </select>
         </div>
         <div class="filter-field">
@@ -897,7 +911,8 @@
   <script src="assets/data_schedule.js?v=20261203hs6r9"></script>
   <script src="assets/data_roster.js?v=20261124sbp1"></script>
   <script src="assets/data_manual.js?v=20261124spss1"></script>
-  <script src="assets/data_hs_docs.js?v=20261128nb12"></script>
+  <script src="assets/data_hs_docs.js?v=20261205concise2"></script>
+  <script src="assets/data_ep_docs.js?v=20261205concise2"></script>
   <script src="assets/data_hs_discussion.js?v=20261203hs6fw5"></script>
   <script src="assets/data_hs_discussion_key.js?v=20261130hs4kt2"></script>
   <script src="assets/data_faculty.js?v=20261129hs2bb2"></script>
@@ -916,7 +931,7 @@
   <script src="assets/data_hs4_vdo.js?v=20261128nb12"></script>
   <script src="assets/data_hs6_vdo.js?v=20261124hs1v1"></script>
   <script src="assets/data_rage301_vdo.js?v=20261203r301v1"></script>
-  <script src="assets/ep6_studio.js?v=20261203r301v1"></script>
+  <script src="assets/ep6_studio.js?v=20261205concise2"></script>
   <script src="assets/he_video_bridge.js?v=20261126unav2"></script>
   <script src="assets/section_takeaways.js?v=20261128nb12"></script>
   <script src="assets/interactive_qa.js?v=20261128nb12"></script>
@@ -930,7 +945,7 @@
   <script src="assets/hs2_slides.js?v=20261129hs2finalv4"></script>
   <script src="assets/spss_slides.js?v=20261126unav2"></script>
   <script src="assets/ep_design_samplesize_tree.js?v=20261203hsd4"></script>
-  <script src="assets/portal.js?v=20261203hsd4"></script>
+  <script src="assets/portal.js?v=20261205concise2"></script>
   <script src="assets/tv_launcher.js?v=20261203hsd4"></script>
   <script src="assets/gdrive_pdf_preview.js?v=20261128nb12"></script>
 </body>
