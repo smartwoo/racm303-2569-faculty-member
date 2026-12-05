@@ -408,11 +408,11 @@
     };
     activeInstance = instance;
 
-    // 0. Multi-Lecture Switcher Ribbon
+    // 0. Multi-Lecture Switcher Ribbon (hidden when parent page already renders segmented module pills)
     const pendingClipCards = Array.isArray(standaloneData && standaloneData.pendingClips)
       ? standaloneData.pendingClips
       : [];
-    if (availableCodes.length > 1 || (standaloneData && standaloneData.alwaysShowSwitcher)) {
+    if (!(opts && opts.hideModuleSwitcher) && (availableCodes.length > 1 || (standaloneData && standaloneData.alwaysShowSwitcher))) {
       const switcherHeading =
         (opts && opts.switcherLabel) ||
         (standaloneData
@@ -473,12 +473,12 @@
 
     const studioUnavHtml = "";
 
-    // 1. Header Banner
+    // 1. Header Banner (Simplified UI with Clear Numbered Teaching Document Steps ① Full · ② Abridged · ③ Self-Quiz · ④ Slide)
     const pdfFilename = ((DATA.meta.pdfDownloadPath || "").split("?")[0]).split("/").pop() || `${modCode}_Slides.pdf`;
     const masterPdfFilename = ((DATA.meta.masterPdfDownloadPath || "").split("?")[0]).split("/").pop() || `${standaloneCode || modCode}_Complete_Slides.pdf`;
     const badgeRightTxt = DATA.meta.examWeight
       ? `สอบ ${DATA.meta.examWeight}`
-      : DATA.meta.sessionTag || "STEP 06 · VDO Lecture";
+      : DATA.meta.sessionTag || "STEP 05 · VDO Lecture";
     const archiveNoticeHtml = DATA.meta.archiveNotice
       ? `<div class="ep6-archive-notice" style="margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.34);color:var(--ink,#0f172a);font-size:13.2px;line-height:1.45;"><strong>🕰️ คลิปบรรยายเก่าสำหรับทบทวน (Archive Review Clip):</strong> ${esc(DATA.meta.archiveNotice)}</div>`
       : "";
@@ -494,11 +494,29 @@
       targetDocCode && window.RACM_HS_DATA && Array.isArray(window.RACM_HS_DATA.docs)
         ? window.RACM_HS_DATA.docs.find((d) => d.id === targetDocCode)
         : null;
+    const hasConciseDocObj =
+      targetDocCode && window.RACM_HS_DATA && Array.isArray(window.RACM_HS_DATA.docs)
+        ? window.RACM_HS_DATA.docs.some((d) => d.id === `${targetDocCode}-CONCISE`)
+        : false;
+    const linkedQaCount =
+      targetDocCode && window.RACM_HS_DATA && Array.isArray(window.RACM_HS_DATA.selfCheck)
+        ? window.RACM_HS_DATA.selfCheck.filter((q) => q.module === targetDocCode).length
+        : 0;
+    const shortDocCode = linkedDocObj ? (linkedDocObj.code === "RAGE301" ? "RAGE 301" : linkedDocObj.code) : "";
     const teachingDocBtnHtml = linkedDocObj
-      ? `<button type="button" class="btn sm primary" data-open-teaching-doc="${esc(linkedDocObj.id)}" title="เปิดอ่านเอกสารประกอบคำสอน ${esc(linkedDocObj.code)}: ${esc(linkedDocObj.title)}">📘 เอกสารประกอบคำสอน ${esc(linkedDocObj.code === "RAGE301" ? "Medical Statistics" : linkedDocObj.code)}</button>` +
-        `<a class="btn sm teal" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}.pdf?v=20261205epdoc3" download="RACM303_2569_${esc(linkedDocObj.id)}_Teaching_Document.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารประกอบคำสอน ${esc(linkedDocObj.code)}">📄 คำสอน ${esc(linkedDocObj.code === "RAGE301" ? "Stat" : linkedDocObj.code)} (.PDF)</a>` +
+      ? `<button type="button" class="btn sm primary" data-open-teaching-doc="${esc(linkedDocObj.id)}" title="ขั้นที่ 1: เปิดอ่านเอกสารคำสอนฉบับเต็ม (${esc(shortDocCode)})">① ฉบับเต็ม · Full (${esc(shortDocCode)})</button>` +
+        (hasConciseDocObj
+          ? `<button type="button" class="btn sm teal" data-open-teaching-doc="${esc(linkedDocObj.id)}-CONCISE" title="ขั้นที่ 2: เปิดอ่านเอกสารคำสอนฉบับย่อ (${esc(shortDocCode)})">② ฉบับย่อ · Abridged (${esc(shortDocCode)})</button>`
+          : "") +
+        (linkedQaCount > 0
+          ? `<button type="button" class="btn sm" data-open-ep-quiz="${esc(linkedDocObj.id)}" title="ขั้นที่ 3: ทำ Self-Quiz และดูตารางทบทวนเร็ว Rapid Review (${esc(shortDocCode)})">③ Self-Quiz (${linkedQaCount} ข้อ)</button>`
+          : "") +
+        `<a class="btn sm" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}.pdf?v=20261205ui1" download="RACM303_2569_${esc(linkedDocObj.id)}_Full.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารคำสอนฉบับเต็ม">📄 PDF เต็ม</a>` +
+        (hasConciseDocObj
+          ? `<a class="btn sm" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}-CONCISE.pdf?v=20261205ui1" download="RACM303_2569_${esc(linkedDocObj.id)}_Concise.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารคำสอนฉบับย่อ">📄 PDF ย่อ</a>`
+          : "") +
         (linkedDocObj.docUrl
-          ? `<a class="btn sm" href="${esc(linkedDocObj.docUrl)}" target="_blank" rel="noopener" title="เปิดเอกสารประกอบคำสอน ${esc(linkedDocObj.code)} บน Google Docs">📝 Google Docs ↗</a>`
+          ? `<a class="btn sm" href="${esc(linkedDocObj.docUrl)}" target="_blank" rel="noopener" title="เปิดเอกสารประกอบคำสอน ${esc(shortDocCode)} บน Google Docs">📝 Google Docs ↗</a>`
           : "")
       : "";
     const header = document.createElement("div");
@@ -508,19 +526,18 @@
         ${archiveNoticeHtml}
         <div class="ep6-head-eyebrow">
           <span class="ep6-badge-code">${esc(modCode)} · ${esc(badgeRightTxt)}</span>
-          <span class="ep6-badge-meta">${TOTAL_SLIDES} Captured Slides · Verbatim → Conceptualized</span>
+          <span class="ep6-badge-meta">${TOTAL_SLIDES} สไลด์ซิงก์ตามเวลา</span>
           <span class="ep6-badge-meta">⏱ ${esc(DATA.meta.durationLabel || fmtTime(MAX_SEC))}</span>
         </div>
         <h3 class="ep6-head-title">${esc(DATA.meta.courseTitle)}</h3>
-        <p class="ep6-head-sub">${esc(DATA.meta.recordedInfo)} — เล่นวิดีโอบรรยายพร้อมเสียงครบเต็มรูปแบบ ปรับความเร็ว 0.5x–2x ข้าม ±10 วินาที มีคำบรรยายไทย CC แยกใต้จอวิดีโอไม่บังปุ่มควบคุม และรองรับโหมดหน้าต่างลอย PiP อัตโนมัติเมื่อเลื่อนอ่านด้านล่าง</p>
+        <p class="ep6-head-sub">${esc(DATA.meta.recordedInfo)} · เลือกอ่าน <strong>① ฉบับเต็ม</strong> หรือ <strong>② ฉบับย่อ</strong> คู่กับการดูวิดีโอและสไลด์ด้านล่างได้ทันที</p>
       </div>
       <div class="ep6-head-actions">
         ${studioUnavHtml}
         ${teachingDocBtnHtml}
-        ${DATA.meta.pdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.pdfDownloadPath)}" download="${esc(pdfFilename)}">📥 ดาวน์โหลดสไลด์ ${esc(modCode)} (.PDF)</a>` : ""}
-        ${DATA.meta.masterPdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.masterPdfDownloadPath)}" download="${esc(masterPdfFilename)}">${esc(DATA.meta.masterPdfLabel || "📚 รวมครบ 6 ตอน (.PDF)")}</a>` : ""}
-        ${DATA.meta.showExternalDriveBtn && DATA.meta.externalUrl ? `<a class="btn sm" href="${esc(DATA.meta.externalUrl)}" target="_blank" rel="noopener">🔗 ไฟล์ต้นฉบับ Drive ↗</a>` : ""}
-        <span class="ep6-protected-pill" title="สตรีมวิดีโอตรงประจำคาบเรียนสำหรับนักศึกษา RACM 303">🔒 สตรีมประจำคาบ ${esc(modCode)}</span>
+        ${DATA.meta.pdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.pdfDownloadPath)}" download="${esc(pdfFilename)}">④ สไลด์อาจารย์ ${esc(modCode)} (.PDF)</a>` : ""}
+        ${DATA.meta.masterPdfDownloadPath ? `<a class="btn sm" href="${esc(DATA.meta.masterPdfDownloadPath)}" download="${esc(masterPdfFilename)}">${esc(DATA.meta.masterPdfLabel || "📚 รวมครบทุกตอน (.PDF)")}</a>` : ""}
+        <button type="button" class="btn sm" id="ep6ToggleWsBarBtn" aria-expanded="false" title="เปิด/ซ่อน ตัวเลือกปรับแต่ง Layout และซ่อน/แสดงส่วนต่างๆ">⚙️ ปรับมุมมอง ▾</button>
       </div>
     `;
     header.querySelectorAll("[data-open-teaching-doc]").forEach((docBtn) => {
@@ -536,14 +553,28 @@
         }
       });
     });
+    header.querySelectorAll("[data-open-ep-quiz]").forEach((qzBtn) => {
+      qzBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const modTarget = qzBtn.getAttribute("data-open-ep-quiz");
+        const vEl = root.querySelector("#ep6NativeVideoEl");
+        if (vEl && !vEl.paused) {
+          try { vEl.pause(); } catch (_) {}
+        }
+        if (modTarget && window.RACM_PORTAL_API && typeof window.RACM_PORTAL_API.openSelfQuizForModule === "function") {
+          window.RACM_PORTAL_API.openSelfQuizForModule(modTarget, "qa");
+        }
+      });
+    });
     if (!isCompactEmbed) {
       root.appendChild(header);
     }
 
-    // 2. Workspace Layout Switcher & Hide/Unhide Section Control Bar
+    // 2. Workspace Layout Switcher & Hide/Unhide Section Control Bar (Collapsed by default for clean Simplified UI)
     const workspaceBar = document.createElement("div");
     workspaceBar.className = "ep6-workspace-bar";
     workspaceBar.id = "ep6WorkspaceBar";
+    workspaceBar.hidden = !isCompactEmbed;
     workspaceBar.innerHTML = `
       <div class="ep6-ws-row">
         ${isCompactEmbed ? studioUnavHtml : ""}
@@ -586,6 +617,15 @@
         </div>
       </div>
     `;
+    const wsToggleBtn = header.querySelector("#ep6ToggleWsBarBtn");
+    if (wsToggleBtn) {
+      wsToggleBtn.addEventListener("click", () => {
+        const nextOpen = workspaceBar.hidden;
+        workspaceBar.hidden = !nextOpen;
+        wsToggleBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        wsToggleBtn.textContent = nextOpen ? "⚙️ ซ่อนตัวเลือกมุมมอง ▴" : "⚙️ ปรับมุมมอง ▾";
+      });
+    }
     root.appendChild(workspaceBar);
 
     // 3. 5-Stage Logical Flow Stepper Ribbon

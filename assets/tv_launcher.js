@@ -344,15 +344,35 @@
     dock.querySelectorAll("[data-tv-nav]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const navKey = btn.dataset.tvNav;
-        if (navKey === "home" || navKey === "schedule" || navKey === "epidemiology" || navKey === "survey-design" || navKey === "manual") {
+        const api = getApi();
+        const st = api && api.getState ? api.getState() : null;
+        if (navKey === "epidemiology") {
+          hideCourseDriveBrowser();
+          if (api && api.openEpidemiology) {
+            api.openEpidemiology("all");
+            syncSubpageBar();
+          } else {
+            navigateTvTab("epidemiology");
+          }
+        } else if (navKey === "home" || navKey === "schedule" || navKey === "survey-design" || navKey === "manual") {
           navigateTvTab(navKey);
         } else if (navKey === "health-systems") {
-          const api = getApi();
-          const st = api && api.getState ? api.getState() : null;
-          if (st && st.activeTab === "textbooks" && (st.textbookSubMode !== "docs-drive" || st.tbDriveScope !== "folders") && api.openTextbookDriveFolder) {
+          const targetHsTab = rememberedSubTab["health-systems"] || "textbooks";
+          const pracVal = ($("practiceModuleFilter") && $("practiceModuleFilter").value) || "";
+          const hasStaleEpReaderOrPractice =
+            st &&
+            (/^(EP[1-9]|RAGE301)/i.test(String(st.activeHsModule || st.activeDocId || "")) ||
+              (targetHsTab === "practice" && /^(EP[1-9]|RAGE301)$/i.test(String(pracVal || st.activeHsModule || ""))) ||
+              (targetHsTab === "textbooks" && (st.textbookSubMode !== "docs-drive" || st.tbDriveScope !== "folders")));
+          if (api && api.openTextbookDriveFolder && (targetHsTab === "textbooks" || hasStaleEpReaderOrPractice)) {
+            hideCourseDriveBrowser();
+            if (st && !/^HS[1-6]$/i.test(String(st.activeHsModule || ""))) {
+              st.activeHsModule = "HS1";
+            }
             api.openTextbookDriveFolder("FOLDERS");
+            syncSubpageBar();
           } else {
-            navigateTvTab(rememberedSubTab["health-systems"] || "textbooks");
+            navigateTvTab(targetHsTab);
           }
         } else if (navKey === "groups") {
           navigateTvTab(rememberedSubTab.groups || "fieldwork");
@@ -1351,10 +1371,14 @@
               id: "app-epi",
               tone: "tone-teal",
               icon: ICONS.chart,
-              title: t("ระบาดวิทยา (EP1–EP9)", "Epidemiology (EP1–EP9)"),
-              sub: t("🎬 Video + Conceptualized Slides คาบ EP6 (Morbidity & Mortality) · อัปโหลด Slide · Zoom · SPSS & ฟอร์ม 4A", "🎬 EP6 Synced Video & Conceptualized Slides · Slide upload, Zoom, SPSS & Form 4A"),
-              badge: "🎬 EP6 Player · EP1–EP9",
-              action: () => navigateFromTile("app-epi", () => navigateTvTab("epidemiology"))
+              title: t("ระบาดวิทยา · 5 ขั้นตอน (EP1–EP9 & Stat)", "Epidemiology · 5-Step Flow (EP1–9 & Stat)"),
+              sub: t("①\u00a0ฉบับเต็ม (Full) → ②\u00a0ฉบับย่อ (Abridged) → ③\u00a0Self-Quiz & Rapid Review → ④\u00a0Slide อาจารย์ → ⑤\u00a0VDO Lecture", "5-step flow across EP1–EP9 & RAGE 301: Full → Abridged → Self-Quiz → Slides → VDO Lecture"),
+              badge: "EP1–EP9 + RAGE 301",
+              action: () => navigateFromTile("app-epi", () => {
+                const a = getApi();
+                if (a && a.openEpidemiology) a.openEpidemiology("all");
+                else navigateTvTab("epidemiology");
+              })
             },
             {
               id: "app-admin",
@@ -1416,9 +1440,9 @@
               id: "app-books",
               tone: "tone-amber",
               icon: ICONS.quiz,
-              title: t("Self-Quiz ตรง Table Spec (42 ข้อ) & คำศัพท์ 125 คำ", "Table-Spec Self-Quiz (42 Qs) & 125 Flashcards"),
-              sub: t("ทดสอบความเข้าใจ Active Recall พร้อมตรวจความเข้าใจรายประเด็น บัตรคำศัพท์ และตาราง Rapid Review ครบ ST1 & HS1–HS6", "Active recall Self-Quiz with concept feedback & reading links, 125 flashcards & Rapid Review"),
-              badge: t("STEP 03 · ST1 & HS1–6", "STEP 03 · ST1 & HS1–6"),
+              title: t("Self-Quiz & คำศัพท์ครบ 17 บท (ระบบสุขภาพ & ระบาดวิทยา)", "Self-Quiz & Flashcards Across All 17 Modules"),
+              sub: t("ฝึกทำโจทย์ Active Recall พร้อมเฉลยและพิกัดอ่านต่อ บัตรคำศัพท์ และตาราง Rapid Review ครบ ST1, HS1–HS6, EP1–EP9 & RAGE 301", "Active recall Self-Quiz with reading links, flashcards & Rapid Review across ST1, HS1–HS6, EP1–EP9 & RAGE 301"),
+              badge: t("STEP 03 · ครบ 17 บท", "STEP 03 · All 17 Modules"),
               action: () => navigateFromTile("app-books", () => {
                 const a = getApi();
                 if (a && a.openPractice) a.openPractice("", "qa");
@@ -1429,10 +1453,14 @@
               id: "app-epi",
               tone: "tone-slate",
               icon: ICONS.chart,
-              title: t("ระบาดวิทยา (EP1–EP9)", "Epidemiology (EP1–EP9)"),
-              sub: t("🎬 Video + Conceptualized Slides คาบ EP6 (Morbidity & Mortality) · คาบเรียน EP1–EP9 · Zoom · SPSS & ฟอร์ม 4A", "🎬 EP6 Synced Video & Conceptualized Slides · EP1–EP9 lectures, Zoom, SPSS & Form 4A"),
-              badge: t("🎬 EP6 Player · EP1–EP9", "🎬 EP6 Player · EP1–EP9"),
-              action: () => navigateFromTile("app-epi", () => navigateTvTab("epidemiology"))
+              title: t("ระบาดวิทยา · 5 ขั้นตอน (EP1–EP9 & Stat)", "Epidemiology · 5-Step Flow (EP1–9 & Stat)"),
+              sub: t("①\u00a0ฉบับเต็ม (Full) → ②\u00a0ฉบับย่อ (Abridged) → ③\u00a0Self-Quiz & Rapid Review → ④\u00a0Slide อาจารย์ → ⑤\u00a0VDO Lecture", "Coherent 5-step flow across EP1–EP9 & RAGE 301: Full → Abridged → Self-Quiz → Slides → VDO Lecture"),
+              badge: t("EP1–EP9 + RAGE 301", "EP1–EP9 + RAGE 301"),
+              action: () => navigateFromTile("app-epi", () => {
+                const a = getApi();
+                if (a && a.openEpidemiology) a.openEpidemiology("all");
+                else navigateTvTab("epidemiology");
+              })
             },
             {
               id: "app-submit",
@@ -1513,7 +1541,7 @@
         num: "01",
         tone: "epi-1",
         sec: "ep1",
-        tag: t("🎬 Video Studio · ปูพื้นฐาน RACM 303", "🎬 Video Studio · RACM 303 Intro"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · ปูพื้นฐาน", "📘 Full/Abridged + 🎬 VDO · Intro"),
         title: t("Introduction to Epidemiology (แนวคิดพื้นฐานทางระบาดวิทยา)", "Introduction to Epidemiology"),
         date: t("ศ. 27 พ.ย. 69 (08.30 – 11.00 น.) · อ. นพ.จักรกฤษณ์", "Fri 27 Nov 26 (08:30–11:00) · Dr. Jakris")
       },
@@ -1523,7 +1551,7 @@
         num: "02",
         tone: "epi-2",
         sec: "ep2",
-        tag: t("🎬 Video Studio · สอบ 15%", "🎬 Video Studio · Exam 15%"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 15%", "📘 Full/Abridged + 🎬 VDO · Exam 15%"),
         title: t("Diagnostic Test (การประเมินการตรวจวินิจฉัยทางคลินิก)", "Diagnostic Test (Sens, Spec, PPV, NPV & LR)"),
         date: t("ศ. 27 พ.ย. 69 (08.30 – 11.00 น.) · อ. นพ.จักรกฤษณ์", "Fri 27 Nov 26 (08:30–11:00) · Dr. Jakris")
       },
@@ -1533,8 +1561,8 @@
         num: "03",
         tone: "epi-3",
         sec: "ep3",
-        tag: t("🎬 Video Studio · สอบ 15%", "🎬 Video Studio · Exam 15%"),
-        title: t("Errors in Epidemiology (Random Error, Bias & Confounding)", "Errors in Epidemiology (Random Error, Bias & Confounding)"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 15%", "📘 Full/Abridged + 🎬 VDO · Exam 15%"),
+        title: t("Observational Study 2 & Errors in Epidemiology (Case-Control, Cross-sectional, Ecological, Bias)", "Observational Study 2 & Errors in Epidemiology"),
         date: t("ศ. 27 พ.ย. 69 (08.30 – 11.00 น.) · อ. นพ.จักรกฤษณ์", "Fri 27 Nov 26 (08:30–11:00) · Dr. Jakris")
       },
       {
@@ -1543,8 +1571,8 @@
         num: "04",
         tone: "epi-4",
         sec: "ep4",
-        tag: t("🎬 Video Studio · สอบ 10%", "🎬 Video Studio · Exam 10%"),
-        title: t("Overview of Study Designs & Measurement of Impact (AR, AR%, PAR, PAR%)", "Overview of Study Designs & Measurement of Impact (AR, AR%, PAR, PAR%)"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 10%", "📘 Full/Abridged + 🎬 VDO · Exam 10%"),
+        title: t("Observational Study 1 & Measurement of Impact (Cohort, RR, AR, AR%, PAR, PAR%)", "Observational Study 1 & Measurement of Impact"),
         date: t("พ. 2 ธ.ค. 69 (08.30 – 12.00 น.) · อ. พญ.สวนีย์", "Wed 2 Dec 26 (08:30–12:00) · Dr. Sawanee")
       },
       {
@@ -1553,7 +1581,7 @@
         num: "05",
         tone: "epi-5",
         sec: "ep5",
-        tag: t("🎬 Video Studio · สอบ 15%", "🎬 Video Studio · Exam 15%"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 15%", "📘 Full/Abridged + 🎬 VDO · Exam 15%"),
         title: t("Disease Surveillance & Outbreak Investigation (การเฝ้าระวังและสอบสวนโรค)", "Disease Surveillance & Outbreak Investigation"),
         date: t("พ. 2 ธ.ค. 69 (08.30 – 12.00 น.) · อ. พญ.สวนีย์", "Wed 2 Dec 26 (08:30–12:00) · Dr. Sawanee")
       },
@@ -1563,7 +1591,7 @@
         num: "06",
         tone: "epi-6",
         sec: "ep6",
-        tag: t("🎬 Video Studio · สอบ 15%", "🎬 Video Studio · Exam 15%"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 15%", "📘 Full/Abridged + 🎬 VDO · Exam 15%"),
         title: t("Measures of Morbidity & Mortality (Measure of Burden of Disease)", "Measures of Morbidity & Mortality (Burden of Disease)"),
         date: t("พฤ. 3 ธ.ค. 69 (08.30 – 12.00 น.) · อ. นพ.ปวินท์", "Thu 3 Dec 26 (08:30–12:00) · Dr. Pawin")
       },
@@ -1573,7 +1601,7 @@
         num: "07",
         tone: "epi-7",
         sec: "ep7",
-        tag: t("🎬 Video Studio · สอบ 7.5%", "🎬 Video Studio · Exam 7.5%"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 7.5%", "📘 Full/Abridged + 🎬 VDO · Exam 7.5%"),
         title: t("Health Survey (การสำรวจสุขภาพชุมชนและการสุ่มตัวอย่าง)", "Health Survey & Community Sampling"),
         date: t("พฤ. 3 ธ.ค. 69 (08.30 – 12.00 น.) · ศ. นพ.วิชัย", "Thu 3 Dec 26 (08:30–12:00) · Prof. Wichai")
       },
@@ -1583,7 +1611,7 @@
         num: "08",
         tone: "epi-8",
         sec: "ep8",
-        tag: t("🎬 Video Studio · สอบ 15%", "🎬 Video Studio · Exam 15%"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 15%", "📘 Full/Abridged + 🎬 VDO · Exam 15%"),
         title: t("Experimental Study (การศึกษาระบาดวิทยาเชิงทดลอง & RCT)", "Experimental Study & Randomized Controlled Trials"),
         date: t("พฤ. 3 ธ.ค. 69 (08.30 – 12.00 น.) · ผศ. พญ.ฉัฐญาณ์", "Thu 3 Dec 26 (08:30–12:00) · Asst. Prof. Chataya")
       },
@@ -1593,19 +1621,19 @@
         num: "09",
         tone: "epi-9",
         sec: "ep9",
-        tag: t("🎬 Video Studio · สอบ 7.5%", "🎬 Video Studio · Exam 7.5%"),
+        tag: t("📘 คำสอน (เต็ม/ย่อ) + 🎬 VDO · สอบ 7.5%", "📘 Full/Abridged + 🎬 VDO · Exam 7.5%"),
         title: t("Evidence-Based Medicine (EBM · PICO, 5S & Critical Appraisal)", "Evidence-Based Medicine (EBM · PICO, 5S & Appraisal)"),
         date: t("พฤ. 3 ธ.ค. 69 (13.30 – 14.30 น.) · ผศ. พญ.ฉัฐญาณ์", "Thu 3 Dec 26 (13:30–14:30) · Asst. Prof. Chataya")
       },
       {
         id: "RAGE",
-        code: "RAGE 201/301",
+        code: "RAGE 301",
         num: "10",
         tone: "epi-1",
-        sec: "rage-review",
-        tag: t("🎬 Video Studio 5 ตอน · พื้นฐาน Survey", "🎬 5-Part Video Studio · Survey Prep"),
-        title: t("ทบทวน RAGE 201 (Overview, Descriptive) & RAGE 301 (Medical Statistics, Statistical & Clinical Significance)", "RAGE 201 & RAGE 301 Foundation Review for Health Survey"),
-        date: t("วิดีโอทบทวน RAGE 301 ครบ 5 ตอน (66:40 นาที · อ. นพ.จักรกฤษณ์) & พื้นฐาน Health Survey", "5-Part RAGE 301 Video Studio (66:40 · Dr. Jakris) & Survey Prep")
+        sec: "rage301",
+        tag: t("📘 คำสอนชีวสถิติ (เต็ม/ย่อ) + 🎬 VDO 5 ตอน", "📘 Biostat Docs + 🎬 5-Part VDO"),
+        title: t("Medical Statistics & RAGE 201/301 Foundation Review (สถิติเชิงพรรณนา · สถิติเชิงอนุมาน · เลือกใช้สถิติ)", "Medical Statistics & RAGE 201/301 Foundation Review"),
+        date: t("เอกสารคำสอนฉบับเต็ม & ย่อ + Self-Quiz 16 ข้อ + วิดีโอ RAGE 301 ครบ 5 ตอน (66:40 นาที)", "Full & Abridged Textbooks + 16-Q Self-Quiz + 5-Part RAGE 301 Video Studio")
       },
       {
         id: "DSS",
@@ -1784,15 +1812,15 @@
             : ""
         }
 
-        <!-- SHELF 2C: CLINICAL & COMMUNITY EPIDEMIOLOGY (EP1 – EP9 · SPSS · FORM 4A) -->
-        <div class="tv-shelf" aria-label="ระบาดวิทยาคลินิกและชุมชน EP1 ถึง EP9 และ SPSS">
+        <!-- SHELF 2C: CLINICAL & COMMUNITY EPIDEMIOLOGY (EP1 – EP9 · RAGE 301 · 5-STEP FLOW) -->
+        <div class="tv-shelf" aria-label="ระบาดวิทยาและชีวสถิติ 5 ขั้นตอน EP1 ถึง EP9 และ RAGE 301">
           <div class="tv-shelf-head">
             <div>
-              <h2 class="tv-shelf-title">${esc(t("📊 ระบาดวิทยาคลินิกและชุมชน EP1 – EP9 (Video Studio · Exercise · Zoom · SPSS · ฟอร์ม 4A)", "📊 Clinical & Community Epidemiology EP1–EP9 (Video Studio · Zoom · SPSS · Form 4A)"))}</h2>
-              <span class="tv-shelf-sub">${esc(t("คลิก EP1–EP9 เพื่อเปิด Interactive Video + สไลด์ซิงก์ (EP4–EP9) ตารางคาบเรียน & Exercise ห้องเรียน Zoom ปฏิบัติการ SPSS และเกณฑ์นำเสนอภาคสนาม (ฟอร์ม 4A)", "Click EP1–EP9 for Interactive Video + Synced Slides (EP4–EP9), Exercises, Zoom rooms, SPSS Lab & Fieldwork Form 4A"))}</span>
+              <h2 class="tv-shelf-title">${esc(t("📘 ระบาดวิทยา & ชีวสถิติ · 5 ขั้นตอน (EP1 – EP9 & RAGE 301 · เอกสารคำสอน · Self-Quiz · Slide · VDO)", "📘 Epidemiology & Biostatistics · 5-Step Flow (EP1–EP9 & RAGE 301)"))}</h2>
+              <span class="tv-shelf-sub">${esc(t("คลิก EP1–EP9 หรือ RAGE 301 เพื่อเปิดทางลัด 5 ขั้นตอน: ① เอกสารคำสอนฉบับเต็ม (Full) → ② ฉบับย่อ (Abridged) → ③ Self-Quiz & Rapid Review → ④ Slide อาจารย์ → ⑤ VDO Lecture", "Click EP1–EP9 or RAGE 301 for the 5-step flow: ① Full Textbook → ② Abridged Summary → ③ Self-Quiz → ④ Slides → ⑤ VDO Lecture"))}</span>
             </div>
             <div class="tv-shelf-controls">
-              <button type="button" class="tv-pill-action-btn" id="tvOpenAllEpidemiologyBtn">${esc(t("ดูครบ EP1–EP9 →", "View All EP1–EP9 →"))}</button>
+              <button type="button" class="tv-pill-action-btn is-primary" id="tvOpenAllEpidemiologyBtn">${esc(t("เปิดครบ EP1–EP9 →", "Open All EP1–EP9 →"))}</button>
               <button type="button" class="tv-paddle-btn" data-scroll-target="tvEpidemiologyTrack" data-scroll-dir="-1" aria-label="เลื่อนซ้าย">‹</button>
               <button type="button" class="tv-paddle-btn" data-scroll-target="tvEpidemiologyTrack" data-scroll-dir="1" aria-label="เลื่อนขวา">›</button>
             </div>
@@ -2023,8 +2051,12 @@
     panel.querySelectorAll("[data-epi-sec]").forEach((card) => {
       card.addEventListener("click", () => {
         lastHomeTileFocusSelector = `#${card.id}`;
-        hideCourseDriveBrowser();
         const targetSec = card.dataset.epiSec || "all";
+        if (/^(ep[1-9]|rage301)$/i.test(targetSec)) {
+          openEpiEpisodeModal(targetSec.toUpperCase());
+          return;
+        }
+        hideCourseDriveBrowser();
         if (api && api.openEpidemiology) api.openEpidemiology(targetSec);
         else navigateTvTab("epidemiology");
       });
@@ -2087,6 +2119,173 @@
   function navigateFromTile(tileId, fn) {
     lastHomeTileFocusSelector = `#${tileId}`;
     fn();
+  }
+
+  /* ---------- 3A. Epidemiology & Biostatistics 5-Step Quick-Action Sheet Modal ---------- */
+  function openEpiEpisodeModal(rawCode) {
+    const api = getApi();
+    const HS_DATA = window.RACM_HS_DATA || { docs: [], glossary: [], selfCheck: [] };
+    const code = String(rawCode || "EP1").trim().toUpperCase() === "RAGE" ? "RAGE301" : String(rawCode || "EP1").trim().toUpperCase();
+    const fullDoc = (HS_DATA.docs || []).find((d) => d.id === code);
+    if (!fullDoc) {
+      hideCourseDriveBrowser();
+      if (api && api.openEpidemiology) api.openEpidemiology(code === "RAGE301" ? "rage301" : code.toLowerCase());
+      return;
+    }
+    const conciseDoc = (HS_DATA.docs || []).find((d) => d.id === `${code}-CONCISE`) || null;
+    const isRage = code === "RAGE301";
+    const dispCode = isRage ? "RAGE 301" : code;
+    const epTargetSec = isRage ? "rage301" : code.toLowerCase();
+    const qaCnt = (HS_DATA.selfCheck || []).filter((q) => q.module === code).length;
+    const glCnt = (HS_DATA.glossary || []).filter((g) => g.module === code).length;
+    const slideHref = fullDoc.pdfSlide || (isRage ? "downloads/RAGE301_Biostatistics_Complete_Slides.pdf" : "");
+
+    closeAllTvModals();
+    const backdrop = document.createElement("div");
+    backdrop.className = "tv-modal-backdrop";
+    backdrop.id = "tvEpisodeModal";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+
+    const badgeTxt = isRage
+      ? `${dispCode} · ปูรากฐานชีวสถิติเพื่อการทำ Health Survey (ไม่ออกสอบทฤษฎี)`
+      : `${dispCode} · ${fullDoc.scheduleDate || ""} · ${fullDoc.examWeight ? `สอบ ${fullDoc.examWeight}` : "ปูพื้นฐาน"}`;
+
+    backdrop.innerHTML = `
+      <div class="tv-modal-sheet is-compact">
+        <div class="tv-modal-head">
+          <div>
+            <span class="tv-app-badge" style="margin-top:0;margin-bottom:8px">${esc(badgeTxt)}</span>
+            <h3 class="tv-modal-title">${esc(fullDoc.title || dispCode)}</h3>
+            <p class="tv-modal-sub">${esc(fullDoc.subtitle || "")}</p>
+          </div>
+          <div class="tv-modal-head-right">
+            ${renderUniversalNavPairHtml({ compact: true, modalFocus: true })}
+            <button type="button" class="tv-modal-close" id="tvCloseEpModalBtn" aria-label="ปิด">✕</button>
+          </div>
+        </div>
+
+        <div class="tv-ep-action-list">
+          <button type="button" class="tv-ep-action-btn is-primary" id="tvEpActFull" data-tv-modal-focus>
+            <span>
+              <span class="tv-ep-action-title-row"><span class="tv-ep-step-pill is-step-1">01</span> <span>${esc(t(`เอกสารคำสอนฉบับเต็ม · Full (${dispCode})`, `Full Teaching Document (${dispCode})`))}</span></span>
+              <span class="tv-ep-action-sub">${esc(t("ปูพื้นฐานแนวคิด สูตรคำนวณ ตารางเปรียบเทียบ ตัวอย่างโจทย์ และลิงก์เชื่อมหัวข้อครบ 100% ตามวัตถุประสงค์การเรียนรู้", "Complete guided-learning textbook aligned 100% with session learning objectives"))}</span>
+            </span>
+            <span>→</span>
+          </button>
+
+          ${
+            conciseDoc
+              ? `<button type="button" class="tv-ep-action-btn" id="tvEpActAbridged" data-tv-modal-focus>
+            <span>
+              <span class="tv-ep-action-title-row"><span class="tv-ep-step-pill is-step-2">02</span> <span>${esc(t(`เอกสารคำสอนฉบับย่อ · Abridged (${dispCode})`, `Abridged High-Yield Summary (${dispCode})`))}</span></span>
+              <span class="tv-ep-action-sub">${esc(t("สรุปแก่นสำคัญกระชับ 2–3 หน้า รวมสูตรจำเข้าห้องสอบ ตารางเปรียบเทียบ และกับดักข้อสอบที่พบบ่อย", "Concise 2–3 page high-yield summary of formulas, comparisons & exam traps"))}</span>
+            </span>
+            <span>→</span>
+          </button>`
+              : ""
+          }
+
+          <button type="button" class="tv-ep-action-btn" id="tvEpActQuiz" data-tv-modal-focus>
+            <span>
+              <span class="tv-ep-action-title-row"><span class="tv-ep-step-pill is-step-3">03</span> <span>${esc(t(`Self-Quiz & Rapid Review (${dispCode} · ${qaCnt} ข้อ)`, `${dispCode} Self-Quiz (${qaCnt} Qs) & Rapid Review`))}</span></span>
+              <span class="tv-ep-action-sub">${esc(t(`${qaCnt} โจทย์ทบทวนพร้อมแนวเฉลยสังเคราะห์เชื่อมพิกัดอ่านต่อ · ${glCnt} คำศัพท์สำคัญ · ตาราง Rapid Review`, `${qaCnt} practice questions with section links · ${glCnt} flashcards · Rapid Review`))}</span>
+            </span>
+            <span>→</span>
+          </button>
+
+          ${
+            slideHref
+              ? `<button type="button" class="tv-ep-action-btn is-slide-ready-action" id="tvEpActLecSlides" data-tv-modal-focus>
+            <span>
+              <span class="tv-ep-action-title-row"><span class="tv-ep-step-pill is-step-4 is-slide-uploaded">04</span> <span>${esc(t(`Slide อาจารย์ประจำคาบ (${dispCode} · ✓ PDF)`, `${dispCode} Instructor Slides (✓ PDF)`))}</span></span>
+              <span class="tv-ep-action-sub">${esc(t(`✓ ดาวน์โหลดหรือเปิดดูไฟล์สไลด์ต้นฉบับประจำคาบ (${slideHref.split("/").pop()})`, `Open or download official lecture slides (${slideHref.split("/").pop()})`))}</span>
+            </span>
+            <span>→</span>
+          </button>`
+              : ""
+          }
+
+          <button type="button" class="tv-ep-action-btn is-slide-ready-action" id="tvEpActVdoLec" data-tv-modal-focus>
+            <span>
+              <span class="tv-ep-action-title-row"><span class="tv-ep-step-pill is-step-5 is-slide-uploaded">05</span> <span>${esc(t(`VDO Lecture Studio (${dispCode} · ✓ พร้อมรับชม)`, `${dispCode} Interactive VDO Studio`))}</span></span>
+              <span class="tv-ep-action-sub">${esc(
+                isRage
+                  ? t("วิดีโอทบทวนชีวสถิติ RAGE 301 ครบ 5 ตอน (66:40 นาที · 47 สไลด์ซิงก์เวลา + คำบรรยาย CC)", "5-Episode RAGE 301 Interactive Video Studio (66:40 · 47 synced slides)")
+                  : t(`รับชมวิดีโอบรรยายควบคู่สไลด์ซิงก์เวลา (${fullDoc.slideCount || ""} สไลด์ · ${fullDoc.durationLabel || ""}) พร้อมสรุปแก่นรายสไลด์`, "Watch lecture video with time-synced slides and conceptualized slide notes")
+              )}</span>
+            </span>
+            <span>→</span>
+          </button>
+        </div>
+
+        <div class="tv-ep-secondary-row" style="flex-wrap:wrap;gap:8px">
+          <button type="button" class="tv-hosp-chip" id="tvEpActHub" data-tv-modal-focus>🧭 ${esc(t(`เปิดหน้าภาพรวม 5 ขั้นตอน (${dispCode})`, `Open 5-Step Hub (${dispCode})`))}</button>
+          <a class="tv-hosp-chip" href="exports/pdf/${encodeURIComponent(code)}.pdf?v=20261205ui1" download="RACM303_2569_${esc(code)}_Full.pdf" style="text-decoration:none">⬇ PDF ฉบับเต็ม</a>
+          ${conciseDoc ? `<a class="tv-hosp-chip" href="exports/pdf/${encodeURIComponent(code)}-CONCISE.pdf?v=20261205ui1" download="RACM303_2569_${esc(code)}_Concise.pdf" style="text-decoration:none">⬇ PDF ฉบับย่อ</a>` : ""}
+          <a class="tv-hosp-chip" href="exports/docx/${encodeURIComponent(code)}.docx?v=20261205ui1" download="RACM303_2569_${esc(code)}_Full.docx" style="text-decoration:none">⬇ Word ฉบับเต็ม</a>
+          ${fullDoc.docUrl ? `<a class="tv-hosp-chip" href="${esc(fullDoc.docUrl)}" target="_blank" rel="noopener" style="text-decoration:none">📝 Google Docs (เต็ม) ↗</a>` : ""}
+          ${conciseDoc && conciseDoc.docUrl ? `<a class="tv-hosp-chip" href="${esc(conciseDoc.docUrl)}" target="_blank" rel="noopener" style="text-decoration:none">📝 Google Docs (ย่อ) ↗</a>` : ""}
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    const close = () => {
+      backdrop.remove();
+      restoreHomeFocus();
+    };
+    $("tvCloseEpModalBtn").addEventListener("click", close);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) close();
+    });
+
+    $("tvEpActFull").addEventListener("click", () => {
+      backdrop.remove();
+      hideCourseDriveBrowser();
+      if (api && api.openTextbookDoc) api.openTextbookDoc(code);
+      syncSubpageBar();
+    });
+
+    if ($("tvEpActAbridged")) {
+      $("tvEpActAbridged").addEventListener("click", () => {
+        backdrop.remove();
+        hideCourseDriveBrowser();
+        if (api && api.openTextbookDoc) api.openTextbookDoc(`${code}-CONCISE`);
+        syncSubpageBar();
+      });
+    }
+
+    $("tvEpActQuiz").addEventListener("click", () => {
+      backdrop.remove();
+      hideCourseDriveBrowser();
+      if (api && api.openPractice) api.openPractice(code, "qa");
+      syncSubpageBar();
+    });
+
+    if ($("tvEpActLecSlides") && slideHref) {
+      $("tvEpActLecSlides").addEventListener("click", () => {
+        window.open(slideHref, "_blank", "noopener");
+      });
+    }
+
+    $("tvEpActVdoLec").addEventListener("click", () => {
+      backdrop.remove();
+      hideCourseDriveBrowser();
+      if (api && api.openEpidemiology) api.openEpidemiology(epTargetSec);
+      syncSubpageBar();
+    });
+
+    $("tvEpActHub").addEventListener("click", () => {
+      backdrop.remove();
+      hideCourseDriveBrowser();
+      if (api && api.openEpidemiology) api.openEpidemiology(epTargetSec);
+      syncSubpageBar();
+    });
+
+    const firstBtn = $("tvEpActFull");
+    if (firstBtn) setTimeout(() => firstBtn.focus({ preventScroll: true }), 30);
   }
 
   /* ---------- 3. Episode Quick-Action Sheet Modal (5-Step Logical Flow) ---------- */
@@ -2734,9 +2933,15 @@
     bar.classList.remove("has-centered-pills", "is-live-only");
     const st = api.getState ? api.getState() : {};
     const activeTab = st.activeTab || "home";
-    const groupKey = NAV_GROUP_MAP[activeTab] || "home";
+    const pracModVal = ($("practiceModuleFilter") && $("practiceModuleFilter").value) || "";
+    const isEpInSharedTab =
+      (activeTab === "textbooks" &&
+        st.textbookSubMode === "doc-reader" &&
+        /^(EP[1-9]|RAGE301)/i.test(String(st.activeHsModule || st.activeDocId || ""))) ||
+      (activeTab === "practice" && /^(EP[1-9]|RAGE301)$/i.test(pracModVal));
+    const groupKey = isEpInSharedTab ? "epidemiology" : NAV_GROUP_MAP[activeTab] || "home";
 
-    if (groupKey === "health-systems" || groupKey === "groups" || groupKey === "admin") {
+    if ((!isEpInSharedTab && groupKey === "health-systems") || groupKey === "groups" || groupKey === "admin") {
       rememberedSubTab[groupKey] = activeTab;
     }
 
@@ -2760,7 +2965,6 @@
 
     if (groupKey === "health-systems") {
       const isLiveJoined = Boolean(ROLE === "student" && st.hsdSessionJoined && st.myStudent);
-      const pracModVal = ($("practiceModuleFilter") && $("practiceModuleFilter").value) || "";
       const isStOrBeyondActive =
         activeTab === "systems-forum" ||
         (activeTab === "textbooks" &&
@@ -2839,24 +3043,30 @@
       return;
     }
 
-    // Epidemiology 2-Track Switcher (#panel-epidemiology: Exam EP1–EP9 vs Non-Exam RAGE/SPSS/Form 4A)
+    // Epidemiology 2-Track Switcher (#panel-epidemiology & EP1–EP9 / RAGE 301 Textbook Reader & Self-Quiz)
     if (groupKey === "epidemiology") {
       const curEpSec = st.epSection === "morbidity-mortality" ? "ep6" : (st.epSection || "all");
-      const isEpBeyondActive = [
-        "beyond-all",
-        "rage-review",
-        "rage201",
-        "rage301",
-        "rage301-1",
-        "rage301-2",
-        "rage301-3",
-        "rage301-4",
-        "rage301-5",
-        "design-samplesize",
-        "spss",
-        "zoom-spss",
-        "form-4a"
-      ].includes(curEpSec);
+      const isRageShared =
+        (activeTab === "textbooks" && /^RAGE301/i.test(String(st.activeHsModule || st.activeDocId || ""))) ||
+        (activeTab === "practice" && /^RAGE301$/i.test(pracModVal));
+      const isEpBeyondActive =
+        isRageShared ||
+        (!isEpInSharedTab &&
+          [
+            "beyond-all",
+            "rage-review",
+            "rage201",
+            "rage301",
+            "rage301-1",
+            "rage301-2",
+            "rage301-3",
+            "rage301-4",
+            "rage301-5",
+            "design-samplesize",
+            "spss",
+            "zoom-spss",
+            "form-4a"
+          ].includes(curEpSec));
 
       bar.hidden = false;
       bar.classList.add("has-centered-pills");
@@ -2868,7 +3078,7 @@
           )
         )}">
           <button type="button" class="tv-sibling-pill is-hs-track-pill ${!isEpBeyondActive ? "is-active" : ""}" role="tab" aria-selected="${!isEpBeyondActive ? "true" : "false"}" data-tv-ep-track="exam" data-tv-focus>
-            <span class="tv-sib-main">${esc(t("บทเรียนหลัก EP1–EP9 & แบบฝึกหัด", "Core Lectures EP1–EP9 & Exercises"))}</span>
+            <span class="tv-sib-main">${esc(t("บทเรียนหลัก EP1–EP9 · เอกสารคำสอน & VDO", "Core Domains EP1–EP9 · Textbooks & VDO"))}</span>
             <span class="tv-sib-tag is-exam">${esc(t("ออกสอบ", "Exam-Tested"))}</span>
           </button>
           <button type="button" class="tv-sibling-pill is-hs-track-pill ${isEpBeyondActive ? "is-active" : ""}" role="tab" aria-selected="${isEpBeyondActive ? "true" : "false"}" data-tv-ep-track="beyond" data-tv-focus>
@@ -2893,7 +3103,9 @@
           if (typeof recordNavStateTransition === "function") {
             recordNavStateTransition();
           }
-          if (api && typeof api.setEpidemiologySection === "function") {
+          if (api && typeof api.openEpidemiology === "function") {
+            api.openEpidemiology(track === "beyond" ? "beyond-all" : "all");
+          } else if (api && typeof api.setEpidemiologySection === "function") {
             api.setEpidemiologySection(track === "beyond" ? "beyond-all" : "all");
           }
           syncSubpageBar();
@@ -3747,115 +3959,141 @@
       },
       epidemiology: {
         id: "epidemiology",
-        code: "03_ระบาดวิทยา (EP1–EP9)",
-        title: "คาบเรียน EP1–EP9 & Exercise 1–6 · ห้องเรียน Zoom · SPSS · สัดส่วนข้อสอบ & ฟอร์ม 4A",
-        meta: "9 คาบบรรยาย · 6 แบบฝึกหัด",
-        tags: ["📊 EP1–EP9", "💻 Ex 1–6 & SPSS", "📋 สัดส่วนสอบ & 4A"],
+        code: "03_ระบาดวิทยา & ชีวสถิติ (EP1–EP9 & RAGE 301)",
+        title: "โฟลเดอร์บทเรียนหลักระบาดวิทยา (EP1–EP9 · ออกสอบ) และชีวสถิติ RAGE 301 ตาม Logical Flow 5 ขั้นตอน (ฉบับเต็ม · ฉบับย่อ · Self-Quiz · Slide · VDO)",
+        meta: "9 โฟลเดอร์ Core Domains (EP1–EP9 · ออกสอบ 100%) + 1 โฟลเดอร์ RAGE 301 ชีวสถิติ (ไม่ออกสอบ)",
+        tags: ["① Full", "② Abridged", "③ Self-Quiz", "④ Slide อาจารย์", "⑤ VDO Lecture", "💻 SPSS & ฟอร์ม 4A"],
+        subfolders: ["EP1", "EP2", "EP3", "EP4", "EP5", "EP6", "EP7", "EP8", "EP9", "RAGE301"]
+          .map((epCode) => {
+            const epDoc = (HS_DATA.docs || []).find((d) => d.id === epCode);
+            if (!epDoc) return null;
+            const epConcise = (HS_DATA.docs || []).find((d) => d.id === `${epCode}-CONCISE`);
+            const isRage = epCode === "RAGE301";
+            const disp = isRage ? "RAGE 301" : epCode;
+            const epSec = isRage ? "rage301" : epCode.toLowerCase();
+            const qCnt = (HS_DATA.selfCheck || []).filter((q) => q.module === epCode).length;
+            const gCnt = (HS_DATA.glossary || []).filter((g) => g.module === epCode).length;
+            const slidePdf = epDoc.pdfSlide || (isRage ? "downloads/RAGE301_Biostatistics_Complete_Slides.pdf" : "");
+            const subFiles = [
+              {
+                id: `epdoc:${epCode}`,
+                folderPath: ["epidemiology", epCode],
+                name: `01_${epCode}_เอกสารคำสอนฉบับเต็ม_(Full).gdoc`,
+                title: `${disp}: ${epDoc.title}`,
+                sub: "① STEP 01 · เอกสารคำสอนฉบับเต็ม (Guided Learning) ครบทุกวัตถุประสงค์ สูตร ตารางเปรียบเทียบ และโจทย์ท้ายบท",
+                meta: `${epDoc.scheduleDate || ""} · ${epDoc.examWeight ? `สอบ ${epDoc.examWeight}` : "ปูรากฐาน"}`,
+                badge: "① Full",
+                icoCls: "is-gdoc",
+                icoTxt: "①",
+                pdfHref: `exports/pdf/${epCode}.pdf?v=20261205ui1`,
+                docxHref: `exports/docx/${epCode}.docx?v=20261205ui1`,
+                onOpen: openFileAction(() => {
+                  if (api && api.openTextbookDoc) api.openTextbookDoc(epCode);
+                })
+              }
+            ];
+            if (epConcise) {
+              subFiles.push({
+                id: `epdoc:${epCode}-CONCISE`,
+                folderPath: ["epidemiology", epCode],
+                name: `02_${epCode}_เอกสารคำสอนฉบับย่อ_(Abridged).gdoc`,
+                title: `${disp} (ฉบับย่อ): ${epConcise.title}`,
+                sub: "② STEP 02 · เอกสารคำสอนฉบับย่อ 2–3 หน้า สรุปแก่นสำคัญ สูตรจำเข้าห้องสอบ และกับดักข้อสอบที่พบบ่อย",
+                meta: `${epDoc.examWeight ? `สอบ ${epDoc.examWeight}` : "สรุปแก่นสำคัญ"}`,
+                badge: "② Abridged",
+                icoCls: "is-gdoc",
+                icoTxt: "②",
+                pdfHref: `exports/pdf/${epCode}-CONCISE.pdf?v=20261205ui1`,
+                docxHref: `exports/docx/${epCode}-CONCISE.docx?v=20261205ui1`,
+                onOpen: openFileAction(() => {
+                  if (api && api.openTextbookDoc) api.openTextbookDoc(`${epCode}-CONCISE`);
+                })
+              });
+            }
+            subFiles.push({
+              id: `epquiz:${epCode}`,
+              folderPath: ["epidemiology", epCode],
+              name: `03_${epCode}_Self-Quiz_และตาราง_Rapid_Review.app`,
+              title: `Self-Quiz (${qCnt} ข้อ) · บัตรคำศัพท์ ${gCnt} คำ · Rapid Review (${disp})`,
+              sub: "③ STEP 03 · ฝึกตอบโจทย์คำนวณและแปลผลด้วยตนเอง พร้อมเฉลยสังเคราะห์เชื่อมหัวข้ออ่านต่อในเอกสารคำสอน",
+              meta: `${qCnt} ข้อ · ${gCnt} คำศัพท์`,
+              badge: "③ Self-Quiz",
+              icoCls: "is-quiz",
+              icoTxt: "③",
+              onOpen: openFileAction(() => {
+                if (api && api.openPractice) api.openPractice(epCode, "qa");
+              })
+            });
+            if (slidePdf) {
+              subFiles.push({
+                id: `epslide:${epCode}`,
+                folderPath: ["epidemiology", epCode],
+                name: `04_${epCode}_Slide_อาจารย์ประจำคาบ.pdf`,
+                title: `Slide อาจารย์ประจำคาบ ${disp} (.PDF)`,
+                sub: `④ STEP 04 · ไฟล์สไลด์ต้นฉบับประกอบการบรรยาย (${slidePdf.split("/").pop()})`,
+                meta: `${epDoc.slideCount ? `${epDoc.slideCount} สไลด์` : "PDF"}`,
+                badge: "④ ✓ PDF",
+                icoCls: "is-pdf",
+                icoTxt: "④",
+                downloadHref: slidePdf,
+                downloadName: slidePdf.split("/").pop(),
+                onOpen: openFileAction(() => {
+                  window.open(slidePdf, "_blank", "noopener");
+                })
+              });
+            }
+            subFiles.push({
+              id: `epvdo:${epCode}`,
+              folderPath: ["epidemiology", epCode],
+              name: `05_${epCode}_VDO_Lecture_Studio.mp4`,
+              title: `VDO Lecture Studio ประจำคาบ ${disp}`,
+              sub: `⑤ STEP 05 · รับชมวิดีโอบรรยายควบคู่สไลด์ซิงก์เวลา (${epDoc.durationLabel || "66:40 นาที"}) พร้อมคำบรรยาย CC และสรุปแก่นรายสไลด์`,
+              meta: `${epDoc.durationLabel || "5 ตอน (66:40)"}`,
+              badge: "⑤ ✓ VDO",
+              icoCls: "is-slide",
+              icoTxt: "⑤",
+              pdfHref: slidePdf || undefined,
+              onOpen: openFileAction(() => {
+                if (api && api.openEpidemiology) api.openEpidemiology(epSec);
+                else navigateTvTab("epidemiology");
+              })
+            });
+            return {
+              id: epCode,
+              code: isRage ? "10_RAGE 301 · ชีวสถิติพื้นฐาน (Medical Statistics)" : epCode,
+              title: epDoc.title,
+              examWeight: epDoc.examWeight || "",
+              customPill: isRage ? "ไม่ออกสอบ · พื้นฐาน Survey" : "",
+              meta: isRage
+                ? "เอกสารคำสอน Full & ย่อ · Self-Quiz 16 ข้อ · VDO 5 ตอน"
+                : `${epDoc.scheduleDate || ""} · ${epDoc.examWeight ? `สอบ ${epDoc.examWeight}` : "ปูพื้นฐาน"}`,
+              files: subFiles
+            };
+          })
+          .filter(Boolean),
         files: [
           {
-            id: "ep:ep4-study-designs",
+            id: "ep:practice-all",
             folderPath: ["epidemiology"],
-            name: "EP4_Study_Designs_and_Impact_Video_&_22_Slides.app",
-            title: "EP4: Overview of Study Designs & Measurement of Impact — Native Video (48:38) + 22 Slides",
-            sub: "อ. พญ.สวนีย์ ศรีเจริญธรรม · เล่นวิดีโอบรรยาย Native HTML5 (PiP + ซับไทย CC) ควบคู่กับสไลด์ซิงก์ 22 หน้า",
-            meta: "EP4 · สอบ 10% · 22 Slides",
-            badge: "🎬 เปิดบทเรียน EP4",
-            icoCls: "is-slide",
-            icoTxt: "🎬",
-            pdfHref: "downloads/EP4_Overview_of_Study_Designs_and_Impact_Slides.pdf",
+            name: "RACM303_คลัง_Self-Quiz_&_Rapid_Review_ระบาดวิทยาและชีวสถิติ_EP1-EP9_RAGE301.app",
+            title: "Self-Quiz · บัตรคำศัพท์ · ตาราง Rapid Review ครบ EP1–EP9 และ RAGE 301",
+            sub: "ฝึกทำโจทย์คำนวณและแปลผลพร้อมลิงก์ชี้พิกัดหัวข้อในเอกสารคำสอนครบทั้ง 10 บท",
+            meta: "EP1–EP9 + RAGE 301",
+            badge: "③ เปิด Self-Quiz",
+            icoCls: "is-quiz",
+            icoTxt: "🧠",
             onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("ep4");
-              else navigateTvTab("epidemiology");
-            })
-          },
-          {
-            id: "ep:ep5-surveillance",
-            folderPath: ["epidemiology"],
-            name: "EP5_Disease_Surveillance_and_Outbreak_Investigation_Video_&_50_Slides.app",
-            title: "EP5: Disease Surveillance & Outbreak Investigation — Native Video (76:35) + 50 Slides",
-            sub: "อ. พญ.สวนีย์ ศรีเจริญธรรม · เล่นวิดีโอบรรยาย Native HTML5 (PiP + ซับไทย CC) ควบคู่กับสไลด์ซิงก์ 50 หน้า",
-            meta: "EP5 · สอบ 15% · 50 Slides",
-            badge: "🎬 เปิดบทเรียน EP5",
-            icoCls: "is-slide",
-            icoTxt: "🎬",
-            pdfHref: "downloads/EP5_Disease_Surveillance_and_Outbreak_Investigation_Slides.pdf",
-            onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("ep5");
-              else navigateTvTab("epidemiology");
-            })
-          },
-          {
-            id: "ep:ep6-morbidity",
-            folderPath: ["epidemiology"],
-            name: "EP6_Measures_of_Morbidity_and_Mortality_Video_&_43_Slides.app",
-            title: "EP6: Measures of Morbidity & Mortality — Native Video (63:30) + 43 Slides + Verbatim & Conceptualized",
-            sub: "ศ. นพ.วิชัย เอกพลากร · เล่นวิดีโอบรรยาย Native HTML5 (PiP + ซับไทย CC) ควบคู่กับสไลด์ซิงก์ 43 หน้า",
-            meta: "EP6 · สอบ 15% · 43 Slides",
-            badge: "🎬 เปิดบทเรียน EP6",
-            icoCls: "is-slide",
-            icoTxt: "🎬",
-            pdfHref: "downloads/EP6_Measures_of_Morbidity_and_Mortality_Slides.pdf",
-            onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("ep6");
-              else navigateTvTab("epidemiology");
-            })
-          },
-          {
-            id: "ep:ep7-survey",
-            folderPath: ["epidemiology"],
-            name: "EP7_Health_Survey_Video_&_30_Slides.app",
-            title: "EP7: Health Survey — Native Video (42:20) + 30 Slides + Verbatim & Conceptualized",
-            sub: "ศ. นพ.วิชัย เอกพลากร · เล่นวิดีโอบรรยาย Native HTML5 (PiP + ซับไทย CC) ควบคู่กับสไลด์ซิงก์ 30 หน้า",
-            meta: "EP7 · สอบ 7.5% · 30 Slides",
-            badge: "🎬 เปิดบทเรียน EP7",
-            icoCls: "is-slide",
-            icoTxt: "🎬",
-            pdfHref: "downloads/EP7_Health_Survey_Slides.pdf",
-            onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("ep7");
-              else navigateTvTab("epidemiology");
-            })
-          },
-          {
-            id: "ep:ep8-experimental",
-            folderPath: ["epidemiology"],
-            name: "EP8_Experimental_Study_Video_&_29_Slides.app",
-            title: "EP8: Experimental Study — Native Video (53:09) + 29 Slides + Verbatim & Conceptualized",
-            sub: "ผศ. พญ.ฉัฐญาณ์ วงศ์รัฐนันท์ · เล่นวิดีโอบรรยาย Native HTML5 (PiP + ซับไทย CC) ควบคู่กับสไลด์ซิงก์ 29 หน้า",
-            meta: "EP8 · สอบ 15% · 29 Slides",
-            badge: "🎬 เปิดบทเรียน EP8",
-            icoCls: "is-slide",
-            icoTxt: "🎬",
-            pdfHref: "downloads/EP8_Experimental_Study_Slides.pdf",
-            onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("ep8");
-              else navigateTvTab("epidemiology");
-            })
-          },
-          {
-            id: "ep:ep9-ebm",
-            folderPath: ["epidemiology"],
-            name: "EP9_Evidence_Based_Medicine_Video_&_26_Slides.app",
-            title: "EP9: Evidence-Based Medicine (EBM) — Native Video (44:41) + 26 Slides + Verbatim & Conceptualized",
-            sub: "ผศ. พญ.ฉัฐญาณ์ วงศ์รัฐนันท์ · เล่นวิดีโอบรรยาย Native HTML5 (PiP + ซับไทย CC) ควบคู่กับสไลด์ซิงก์ 26 หน้า",
-            meta: "EP9 · สอบ 7.5% · 26 Slides",
-            badge: "🎬 เปิดบทเรียน EP9",
-            icoCls: "is-slide",
-            icoTxt: "🎬",
-            pdfHref: "downloads/EP9_Evidence_Based_Medicine_Slides.pdf",
-            onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("ep9");
-              else navigateTvTab("epidemiology");
+              if (api && api.openPractice) api.openPractice("EP8", "qa");
             })
           },
           {
             id: "ep:all",
             folderPath: ["epidemiology"],
-            name: "RACM303_ระบาดวิทยา_ภาพรวมและคาบเรียน_EP1-EP9_&_Ex1-6.app",
+            name: "RACM303_ระบาดวิทยา_ตารางคาบเรียน_EP1-EP9_&_Ex1-6.app",
             title: "ตารางเรียนและรายละเอียดคาบ EP1–EP9 และแบบฝึกหัด Exercise 1–6",
             sub: "เช็กหัวข้อเรียน อาจารย์ผู้สอน วันเวลา และลิงก์เอกสารประกอบทุกคาบ",
             meta: "EP1–EP9 · Ex 1–6",
-            badge: "📊 เปิดหมวด EP",
+            badge: "📊 เปิดตาราง EP",
             icoCls: "is-manual",
             icoTxt: "📊",
             onOpen: openFileAction(() => {
@@ -3874,7 +4112,7 @@
             icoCls: "is-gdoc",
             icoTxt: "💻",
             onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("zoom-spss");
+              if (api && api.openEpidemiology) api.openEpidemiology("spss");
               else navigateTvTab("epidemiology");
             })
           },
@@ -3882,14 +4120,14 @@
             id: "ep:exam-4a",
             folderPath: ["epidemiology"],
             name: "RACM303_สัดส่วนข้อสอบ_EP_&_แบบฟอร์มนำเสนอภาคสนาม_4A.app",
-            title: "ผังสัดส่วนการออกข้อสอบระบาดวิทยาและแบบฟอร์ม 4A",
-            sub: "รายละเอียดโครงสร้างข้อสอบ EP และแนวทางจัดทำรายงาน/นำเสนอฟอร์ม 4A",
+            title: "ผังสัดส่วนการออกข้อสอบระบาดวิทยา (100%) และแบบฟอร์ม 4A",
+            sub: "รายละเอียดโครงสร้างข้อสอบ EP1–EP9 และแนวทางจัดทำรายงาน/นำเสนอฟอร์ม 4A",
             meta: "สอบ EP · ฟอร์ม 4A",
             badge: "📋 เปิดดูเกณฑ์",
             icoCls: "is-quiz",
             icoTxt: "📋",
             onOpen: openFileAction(() => {
-              if (api && api.openEpidemiology) api.openEpidemiology("exam-field");
+              if (api && api.openEpidemiology) api.openEpidemiology("exam-spec");
               else navigateTvTab("epidemiology");
             })
           }
