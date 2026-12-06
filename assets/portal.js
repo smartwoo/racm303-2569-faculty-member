@@ -49334,15 +49334,25 @@
       );
       head.appendChild(headLeft);
       const headRight = make("div", null, "tv-shelf-actions");
+      headRight.style.display = "flex";
+      headRight.style.gap = "8px";
+      headRight.style.flexWrap = "wrap";
       const compLink = make(
         "a",
-        tr("📋 กรอบสมรรถนะ & LO (EP1–EP9)", "📋 Competency & LO Alignment (EP1–EP9)"),
+        tr("📋 กรอบสมรรถนะ & LO (.PDF)", "📋 Competency & LO (.PDF)"),
         "btn sm"
       );
       compLink.href = "exports/pdf/RACM303_2569_EP1-EP9_Session_Competency_Alignment.pdf";
       compLink.target = "_blank";
       compLink.rel = "noopener";
-      headRight.appendChild(compLink);
+      const compDocx = make(
+        "a",
+        tr("📘 Word (.DOCX)", "📘 Word (.DOCX)"),
+        "btn sm"
+      );
+      compDocx.href = "exports/docx/RACM303_2569_EP1-EP9_Session_Competency_Alignment.docx";
+      compDocx.download = "RACM303_2569_EP1-EP9_Session_Competency_Alignment.docx";
+      headRight.append(compLink, compDocx);
       head.appendChild(headRight);
       shelf.appendChild(head);
 
@@ -50050,6 +50060,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn sm primary" href="exports/pdf/RACM303_2569_EP1-EP9_Session_Competency_Alignment.pdf" target="_blank" rel="noopener">📋 ${escapeHtml(tr("กรอบสมรรถนะ & LO ครบ EP1–EP9 (.PDF) ↗", "Competency & LO Alignment EP1–EP9 (.PDF) ↗"))}</a>
+            <a class="btn sm teal" href="exports/docx/RACM303_2569_EP1-EP9_Session_Competency_Alignment.docx" download="RACM303_2569_EP1-EP9_Session_Competency_Alignment.docx">📘 ${escapeHtml(tr("ดาวน์โหลด Word (.DOCX)", "Download Word (.DOCX)"))}</a>
             <a class="btn sm" href="downloads/กรอบสมรรถนะและวัตถุประสงค์การเรียนรู้_EP1-EP9_2569.md" target="_blank" rel="noopener">📝 ${escapeHtml(tr("ไฟล์ Markdown (.md) ↗", "Markdown (.md) ↗"))}</a>
           </div>
         </div>
