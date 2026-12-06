@@ -511,9 +511,9 @@
         (linkedQaCount > 0
           ? `<button type="button" class="btn sm" data-open-ep-quiz="${esc(linkedDocObj.id)}" title="ขั้นที่ 3: ทำ Self-Quiz และดูตารางทบทวนเร็ว Rapid Review (${esc(shortDocCode)})">③ Self-Quiz (${linkedQaCount} ข้อ)</button>`
           : "") +
-        `<a class="btn sm" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}.pdf?v=20261205ui1" download="RACM303_2569_${esc(linkedDocObj.id)}_Full.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารคำสอนฉบับเต็ม">📄 PDF เต็ม</a>` +
+        `<a class="btn sm" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}.pdf?v=20261205auth1" download="RACM303_2569_${esc(linkedDocObj.id)}_Full.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารคำสอนฉบับเต็ม">📄 PDF เต็ม</a>` +
         (hasConciseDocObj
-          ? `<a class="btn sm" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}-CONCISE.pdf?v=20261205ui1" download="RACM303_2569_${esc(linkedDocObj.id)}_Concise.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารคำสอนฉบับย่อ">📄 PDF ย่อ</a>`
+          ? `<a class="btn sm" href="exports/pdf/${encodeURIComponent(linkedDocObj.id)}-CONCISE.pdf?v=20261205auth1" download="RACM303_2569_${esc(linkedDocObj.id)}_Concise.pdf" title="ดาวน์โหลดไฟล์ PDF เอกสารคำสอนฉบับย่อ">📄 PDF ย่อ</a>`
           : "") +
         (linkedDocObj.docUrl
           ? `<a class="btn sm" href="${esc(linkedDocObj.docUrl)}" target="_blank" rel="noopener" title="เปิดเอกสารประกอบคำสอน ${esc(shortDocCode)} บน Google Docs">📝 Google Docs ↗</a>`
@@ -530,7 +530,7 @@
           <span class="ep6-badge-meta">⏱ ${esc(DATA.meta.durationLabel || fmtTime(MAX_SEC))}</span>
         </div>
         <h3 class="ep6-head-title">${esc(DATA.meta.courseTitle)}</h3>
-        <p class="ep6-head-sub">${esc(DATA.meta.recordedInfo)} · เลือกอ่าน <strong>① ฉบับเต็ม</strong> หรือ <strong>② ฉบับย่อ</strong> คู่กับการดูวิดีโอและสไลด์ด้านล่างได้ทันที</p>
+        <p class="ep6-head-sub">${esc(DATA.meta.recordedInfo)}${linkedDocObj && linkedDocObj.compiledBy ? ` · เอกสารคำสอน${esc(linkedDocObj.compiledBy)}` : ""} · เลือกอ่าน <strong>① ฉบับเต็ม</strong> หรือ <strong>② ฉบับย่อ</strong> คู่กับการดูวิดีโอและสไลด์ด้านล่างได้ทันที</p>
       </div>
       <div class="ep6-head-actions">
         ${studioUnavHtml}

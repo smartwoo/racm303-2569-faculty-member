@@ -2783,5 +2783,13 @@ html[data-role="faculty"] .racm-unav-btn.is-home {
   }
 }
 
-
-
+/* Editorial Compilation Attribution Byline right below h2.doc-h1 */
+.reader-paper p.doc-byline,
+.prose-body p.doc-byline {
+  color: var(--muted, #475569);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  margin: -2px 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+}

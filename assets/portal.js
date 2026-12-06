@@ -12409,7 +12409,7 @@
   function getHsLecturerName(modCode) {
     const clean = /^(HS[1-6]|ST1)$/i.test(String(modCode || "")) ? String(modCode).toUpperCase() : "HS1";
     if (clean === "ST1") {
-      return "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์ (เอกสารคำสอน: ผศ. นพ.บวรศม ลีระพันธ์ & อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์)";
+      return "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์ (เรียบเรียงเอกสารคำสอนจากเนื้อหาและเอกสารคำสอนของ รศ. ดร. นพ.บวรศม ลีระพันธ์)";
     }
     const docs = HS.docs || [];
     const d = docs.find((it) => it.id === clean || it.id === `${clean}-CONCISE`);
@@ -12791,8 +12791,8 @@
     const makeDl = (docObj) => {
       if (!docObj) return { pdfHref: "", docxHref: "", dlStem: "" };
       return {
-        pdfHref: `exports/pdf/${encodeURIComponent(docObj.id)}.pdf?v=20261205concise2`,
-        docxHref: `exports/docx/${encodeURIComponent(docObj.id)}.docx?v=20261205concise2`,
+        pdfHref: `exports/pdf/${encodeURIComponent(docObj.id)}.pdf?v=20261205auth1`,
+        docxHref: `exports/docx/${encodeURIComponent(docObj.id)}.docx?v=20261205auth1`,
         dlStem: `RACM303_${sanitizeFilenamePart(`${docObj.id}_${docObj.title}`).replace(/\s+/g, "_").slice(0, 72)}`
       };
     };
@@ -13031,7 +13031,7 @@
       titleThSub:
         "แนวคิดเบื้องต้นเกี่ยวกับระบบ บริบท ระบบซับซ้อนที่ปรับตัวได้ (CAS) วงจรอุบาทว์ของห้องฉุกเฉิน และแบบจำลองภูเขาน้ำแข็ง (Iceberg Model)",
       speakers:
-        "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์ (ประธานรายวิชา) · เอกสารคำสอนโดย ผศ. นพ.บวรศม ลีระพันธ์ & อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",
+        "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์ (ประธานรายวิชา) · เอกสารคำสอนเรียบเรียงโดย ณัฐวุฒิ เอี่ยงธนรัตน์ · จากเนื้อหาและเอกสารคำสอนของ บวรศม ลีระพันธ์",
       kickoffNote: "ต่อเนื่องจากปฐมนิเทศรายวิชา (Orientation 08.30–09.30 น. · คณาจารย์ 12 ท่าน) — พร้อมเอกสารคำสอนฉบับเต็ม & ฉบับย่อ และ Self-Quiz 6 ข้อ",
       examBadge: "นอกข้อสอบ HS1–HS6 · รากฐานทุกบท",
       whyImportant:
@@ -13494,6 +13494,13 @@
         `อภิปรายกลุ่มย่อย ${mod.discTime}${mod.examWeight ? ` (น้ำหนัก ${mod.examWeight})` : ""}`
       );
     }
+    const hsBannerDoc =
+      effectiveFormat === "full" || effectiveFormat === "concise" || effectiveFormat === "wb"
+        ? (HS.docs || []).find((d) => d.id === mod.docId)
+        : null;
+    if (hsBannerDoc && hsBannerDoc.compiledBy) {
+      subParts.push(hsBannerDoc.compiledBy);
+    }
     const prefixStr = subParts.join(" · ");
     const fullDesc =
       prefixStr && mod.summaryFocus
@@ -13810,12 +13817,12 @@
           kicker: cand.kicker,
           chipLabel: cand.chipLabel,
           headCls: cand.headCls,
-          subDesc: cand.subDesc,
+          subDesc: docObj.compiledBy ? `${docObj.compiledBy} — ${cand.subDesc}` : cand.subDesc,
           headings,
           lecturer,
           shortDate,
-          pdfHref: `exports/pdf/${encodeURIComponent(docObj.id)}.pdf?v=20261205concise2`,
-          docxHref: `exports/docx/${encodeURIComponent(docObj.id)}.docx?v=20261205concise2`,
+          pdfHref: `exports/pdf/${encodeURIComponent(docObj.id)}.pdf?v=20261205auth1`,
+          docxHref: `exports/docx/${encodeURIComponent(docObj.id)}.docx?v=20261205auth1`,
           dlStem: `RACM303_${sanitizeFilenamePart(`${docObj.id}_${docObj.title}`).replace(/\s+/g, "_").slice(0, 72)}`
         });
       });
@@ -19612,10 +19619,7 @@
     const infoWrap = make("div", null, "hsd-banner-info");
     const subParts = [];
     if (epDoc.sessionInfo) subParts.push(epDoc.sessionInfo);
-    if (epDoc.lecturer) subParts.push(epDoc.lecturer);
-    if (epDoc.examWeight) {
-      subParts.push(cleanCode === "RAGE301" || cleanCode === "EP1" ? epDoc.examWeight : `น้ำหนักสอบ ${epDoc.examWeight}`);
-    }
+    if (epDoc.compiledBy) subParts.push(epDoc.compiledBy);
     infoWrap.append(
       make("h3", `${dispCode}: ${epDoc.title || cleanCode}`),
       make("p", subParts.join(" · "))
@@ -20009,16 +20013,16 @@
         ? "STEP 02 · เอกสารคำสอนฉบับย่อ (Abridged)"
         : "STEP 01 · เอกสารคำสอนฉบับเต็ม (Full)";
       if (metaTitle) {
-        metaTitle.textContent = `${epStepPrefix} · ${readerDoc.badge} — ${fullEpDoc.sessionInfo || readerDoc.subtitle || ""}`;
+        const epCompCredit = readerDoc.compiledBy || fullEpDoc.compiledBy || "";
+        metaTitle.textContent = `${epStepPrefix} · ${readerDoc.badge} — ${fullEpDoc.sessionInfo || readerDoc.subtitle || ""}${epCompCredit ? " · " + epCompCredit : ""}`;
       }
       const epStem = `RACM303_2569_${sanitizeFilenamePart(`${readerDoc.id}_${readerDoc.title}`).replace(/\s+/g, "_").slice(0, 72)}`;
       if (pdfBtn) {
-        pdfBtn.href = `exports/pdf/${encodeURIComponent(readerDoc.id)}.pdf?v=20261205ui1`;
+        pdfBtn.href = `exports/pdf/${encodeURIComponent(readerDoc.id)}.pdf?v=20261205auth1`;
         pdfBtn.setAttribute("download", `${epStem}.pdf`);
       }
       if (docxBtn) {
-        const docxTargetId = isConciseNow ? baseMod : readerDoc.id;
-        docxBtn.href = `exports/docx/${encodeURIComponent(docxTargetId)}.docx?v=20261205ui1`;
+        docxBtn.href = `exports/docx/${encodeURIComponent(readerDoc.id)}.docx?v=20261205auth1`;
         docxBtn.setAttribute("download", `${epStem}.docx`);
       }
       if (gdocBtn) {
@@ -20205,15 +20209,15 @@
         : "📝 Worksheet · แบบฝึกหัดและเฉลย (Workbook)";
 
     if (metaTitle) {
-      metaTitle.textContent = `${stepPrefix} · ${readerDoc.badge} — ${readerDoc.sessionInfo || readerDoc.subtitle || ""}`;
+      metaTitle.textContent = `${stepPrefix} · ${readerDoc.badge} — ${readerDoc.sessionInfo || readerDoc.subtitle || ""}${readerDoc.compiledBy ? " · " + readerDoc.compiledBy : ""}`;
     }
     const dlStem = `RACM303_${sanitizeFilenamePart(`${readerDoc.id}_${readerDoc.title}`).replace(/\s+/g, "_").slice(0, 72)}`;
     if (pdfBtn) {
-      pdfBtn.href = `exports/pdf/${encodeURIComponent(readerDoc.id)}.pdf?v=20261205concise2`;
+      pdfBtn.href = `exports/pdf/${encodeURIComponent(readerDoc.id)}.pdf?v=20261205auth1`;
       pdfBtn.setAttribute("download", `${dlStem}.pdf`);
     }
     if (docxBtn) {
-      docxBtn.href = `exports/docx/${encodeURIComponent(readerDoc.id)}.docx?v=20261205concise2`;
+      docxBtn.href = `exports/docx/${encodeURIComponent(readerDoc.id)}.docx?v=20261205auth1`;
       docxBtn.setAttribute("download", `${dlStem}.docx`);
     }
     if (gdocBtn) {
@@ -49342,7 +49346,7 @@
         tr("📋 กรอบสมรรถนะ & LO (.PDF)", "📋 Competency & LO (.PDF)"),
         "btn sm"
       );
-      compLink.href = "exports/pdf/RACM303_2569_EP1-EP9_Session_Competency_Alignment.pdf";
+      compLink.href = "exports/pdf/RACM303_2569_EP1-EP9_Session_Competency_Alignment.pdf?v=20261205auth1";
       compLink.target = "_blank";
       compLink.rel = "noopener";
       const compDocx = make(
@@ -49350,7 +49354,7 @@
         tr("📘 Word (.DOCX)", "📘 Word (.DOCX)"),
         "btn sm"
       );
-      compDocx.href = "exports/docx/RACM303_2569_EP1-EP9_Session_Competency_Alignment.docx";
+      compDocx.href = "exports/docx/RACM303_2569_EP1-EP9_Session_Competency_Alignment.docx?v=20261205auth1";
       compDocx.download = "RACM303_2569_EP1-EP9_Session_Competency_Alignment.docx";
       headRight.append(compLink, compDocx);
       head.appendChild(headRight);
@@ -49384,7 +49388,8 @@
         const mid = make("div", null, "tv-ep-bottom");
         mid.append(
           make("span", d.title, "tv-ep-title"),
-          make("span", d.sessionInfo || d.lecturer || "", "tv-ep-date")
+          make("span", d.sessionInfo || d.lecturer || "", "tv-ep-date"),
+          ...(d.compiledBy ? [make("span", `เอกสารคำสอน${d.compiledBy}`, "tv-ep-date")] : [])
         );
 
         const pills = make("div", null, "hs-atv-ep-pills");
@@ -49468,7 +49473,7 @@
         ),
         make(
           "p",
-          "อ่านเอกสารคำสอนชีวสถิติทางการแพทย์ (Descriptive vs Inferential Statistics, 95% CI, Statistical vs Clinical Significance) พร้อมทำ Self-Quiz 16 ข้อ ดูคลิปทบทวน 5 ตอน และเตรียมวิเคราะห์ข้อมูลด้วย SPSS"
+          "เอกสารคำสอนเรียบเรียงโดย ณัฐวุฒิ เอี่ยงธนรัตน์ · จากเนื้อหาและสื่อการสอนของ จักรกฤษณ์ เอื้อสุนทรวัฒนา — ปูพื้นฐาน Descriptive vs Inferential Statistics, 95% CI, Statistical vs Clinical Significance พร้อมทำ Self-Quiz 16 ข้อ ดูคลิปทบทวน 5 ตอน และเตรียมวิเคราะห์ข้อมูลด้วย SPSS"
         )
       );
       const rActs = make("div", null, "header-actions");
@@ -49520,7 +49525,11 @@
         const heroBody = make("div", null, "tv-hero-body");
         heroBody.append(
           make("h3", `${epUpper}: ${epDoc.title || epUpper}`, "tv-hero-title"),
-          make("p", `📅 ${epDoc.sessionInfo || epDoc.lecturer || ""}`, "tv-hero-meta"),
+          make(
+            "p",
+            `📅 ${epDoc.sessionInfo || epDoc.lecturer || ""}${epDoc.compiledBy ? ` · เอกสารคำสอน${epDoc.compiledBy}` : ""}`,
+            "tv-hero-meta"
+          ),
           make(
             "p",
             `เลือกอ่าน ① เอกสารคำสอนฉบับเต็ม หรือ ② ฉบับย่อ ฝึกทำ ③ Self-Quiz (${qaCnt} ข้อ) ดาวน์โหลด ④ Slide อาจารย์ (.PDF) หรือรับชม ⑤ VDO Lecture ด้านล่างได้ทันที`,

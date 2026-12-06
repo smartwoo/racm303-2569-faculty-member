@@ -1,5 +1,7 @@
 # EP6: Measures of Morbidity & Mortality (Measure of Burden of Disease)
 
+เรียบเรียงโดย ณัฐวุฒิ เอี่ยงธนรัตน์ · จากเนื้อหาและสื่อการสอนของ วิชัย เอกพลากร และ ปวินท์ ศรีวิเชียร
+
 - **วิดีโอต้นฉบับ:** `⏱ RACM 303 Website Protected Video Player (Google Drive View-Only) (`00:00:04 – 01:02:00`)
 - **ข้อมูลการบรรยาย:** บันทึกการบรรยาย RACM 303 (28 พ.ย. 2568) โดย ศ. นพ.วิชัย เอกพลากร · คาบสอนปี 2569: EP6 (พฤ. 3 ธ.ค. 2569 · สัดส่วนข้อสอบ 15%)
 - **โครงสร้างการสังเคราะห์:** จัดเรียงตาม **Logical Flow 5 องก์ต่อเนื่อง** ครบทั้ง **43 สไลด์** โดยเชื่อม **Captured Slide → Verbatim Quotation (คำต่อคำ) → Conceptualized Insight & Logical Bridge**

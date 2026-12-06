@@ -2157,7 +2157,7 @@
           <div>
             <span class="tv-app-badge" style="margin-top:0;margin-bottom:8px">${esc(badgeTxt)}</span>
             <h3 class="tv-modal-title">${esc(fullDoc.title || dispCode)}</h3>
-            <p class="tv-modal-sub">${esc(fullDoc.subtitle || "")}</p>
+            <p class="tv-modal-sub">${esc(fullDoc.compiledBy ? `${fullDoc.compiledBy} · ${fullDoc.subtitle || ""}` : (fullDoc.subtitle || ""))}</p>
           </div>
           <div class="tv-modal-head-right">
             ${renderUniversalNavPairHtml({ compact: true, modalFocus: true })}
@@ -2221,9 +2221,9 @@
 
         <div class="tv-ep-secondary-row" style="flex-wrap:wrap;gap:8px">
           <button type="button" class="tv-hosp-chip" id="tvEpActHub" data-tv-modal-focus>🧭 ${esc(t(`เปิดหน้าภาพรวม 5 ขั้นตอน (${dispCode})`, `Open 5-Step Hub (${dispCode})`))}</button>
-          <a class="tv-hosp-chip" href="exports/pdf/${encodeURIComponent(code)}.pdf?v=20261205ui1" download="RACM303_2569_${esc(code)}_Full.pdf" style="text-decoration:none">⬇ PDF ฉบับเต็ม</a>
-          ${conciseDoc ? `<a class="tv-hosp-chip" href="exports/pdf/${encodeURIComponent(code)}-CONCISE.pdf?v=20261205ui1" download="RACM303_2569_${esc(code)}_Concise.pdf" style="text-decoration:none">⬇ PDF ฉบับย่อ</a>` : ""}
-          <a class="tv-hosp-chip" href="exports/docx/${encodeURIComponent(code)}.docx?v=20261205ui1" download="RACM303_2569_${esc(code)}_Full.docx" style="text-decoration:none">⬇ Word ฉบับเต็ม</a>
+          <a class="tv-hosp-chip" href="exports/pdf/${encodeURIComponent(code)}.pdf?v=20261205auth1" download="RACM303_2569_${esc(code)}_Full.pdf" style="text-decoration:none">⬇ PDF ฉบับเต็ม</a>
+          ${conciseDoc ? `<a class="tv-hosp-chip" href="exports/pdf/${encodeURIComponent(code)}-CONCISE.pdf?v=20261205auth1" download="RACM303_2569_${esc(code)}_Concise.pdf" style="text-decoration:none">⬇ PDF ฉบับย่อ</a>` : ""}
+          <a class="tv-hosp-chip" href="exports/docx/${encodeURIComponent(code)}.docx?v=20261205auth1" download="RACM303_2569_${esc(code)}_Full.docx" style="text-decoration:none">⬇ Word ฉบับเต็ม</a>
           ${fullDoc.docUrl ? `<a class="tv-hosp-chip" href="${esc(fullDoc.docUrl)}" target="_blank" rel="noopener" style="text-decoration:none">📝 Google Docs (เต็ม) ↗</a>` : ""}
           ${conciseDoc && conciseDoc.docUrl ? `<a class="tv-hosp-chip" href="${esc(conciseDoc.docUrl)}" target="_blank" rel="noopener" style="text-decoration:none">📝 Google Docs (ย่อ) ↗</a>` : ""}
         </div>
@@ -2298,6 +2298,8 @@
     closeAllTvModals();
 
     const isStEp = mod.code === "ST1";
+    const HS_DATA_MODAL = window.RACM_HS_DATA || { docs: [] };
+    const hsFullDocModal = (HS_DATA_MODAL.docs || []).find((d) => d.id === mod.code) || null;
     const flow = api && api.getHsLogicalFlowModel ? api.getHsLogicalFlowModel(mod.code) : null;
     const backdrop = document.createElement("div");
     backdrop.className = "tv-modal-backdrop";
@@ -2359,7 +2361,11 @@
           <div>
             <span class="tv-app-badge" style="margin-top:0;margin-bottom:8px">${esc(badgeHeaderTxt)}</span>
             <h3 class="tv-modal-title">${esc(getLang() === "en" && mod.enTitle ? mod.enTitle : mod.title)}</h3>
-            <p class="tv-modal-sub">${esc((flow && flow.profile && flow.profile.thread) || mod.summaryFocus || "")}</p>
+            <p class="tv-modal-sub">${esc(
+              hsFullDocModal && hsFullDocModal.compiledBy
+                ? `เอกสารคำสอน${hsFullDocModal.compiledBy} · ${(flow && flow.profile && flow.profile.thread) || mod.summaryFocus || ""}`
+                : ((flow && flow.profile && flow.profile.thread) || mod.summaryFocus || "")
+            )}</p>
           </div>
           <div class="tv-modal-head-right">
             ${renderUniversalNavPairHtml({ compact: true, modalFocus: true })}
@@ -3504,13 +3510,13 @@
           folderPath: ["health-systems", m.id],
           name: fileName,
           title: `${m.code}: ${docObj.title || m.title}`,
-          sub: kicker,
+          sub: docObj.compiledBy ? `${docObj.compiledBy} · ${kicker}` : kicker,
           meta: `${m.scheduleDate ? m.scheduleDate.replace(/^วัน/, "") : ""} · น้ำหนักสอบ ${m.examWeight || ""}`,
           badge: chip,
           icoCls,
           icoTxt,
-          pdfHref: `exports/pdf/${encodeURIComponent(docId)}.pdf?v=20261128ths16`,
-          docxHref: `exports/docx/${encodeURIComponent(docId)}.docx?v=20261128ths16`,
+          pdfHref: `exports/pdf/${encodeURIComponent(docId)}.pdf?v=20261205auth1`,
+          docxHref: `exports/docx/${encodeURIComponent(docId)}.docx?v=20261205auth1`,
           onOpen: openFileAction(() => {
             if (api && api.openTextbookDoc) api.openTextbookDoc(docId);
           })
@@ -3980,13 +3986,13 @@
                 folderPath: ["epidemiology", epCode],
                 name: `01_${epCode}_เอกสารคำสอนฉบับเต็ม_(Full).gdoc`,
                 title: `${disp}: ${epDoc.title}`,
-                sub: "① STEP 01 · เอกสารคำสอนฉบับเต็ม (Guided Learning) ครบทุกวัตถุประสงค์ สูตร ตารางเปรียบเทียบ และโจทย์ท้ายบท",
+                sub: `${epDoc.compiledBy ? epDoc.compiledBy + " · " : ""}① STEP 01 · เอกสารคำสอนฉบับเต็ม (Guided Learning) ครบทุกวัตถุประสงค์ สูตร ตารางเปรียบเทียบ และโจทย์ท้ายบท`,
                 meta: `${epDoc.scheduleDate || ""} · ${epDoc.examWeight ? `สอบ ${epDoc.examWeight}` : "ปูรากฐาน"}`,
                 badge: "① Full",
                 icoCls: "is-gdoc",
                 icoTxt: "①",
-                pdfHref: `exports/pdf/${epCode}.pdf?v=20261205ui1`,
-                docxHref: `exports/docx/${epCode}.docx?v=20261205ui1`,
+                pdfHref: `exports/pdf/${epCode}.pdf?v=20261205auth1`,
+                docxHref: `exports/docx/${epCode}.docx?v=20261205auth1`,
                 onOpen: openFileAction(() => {
                   if (api && api.openTextbookDoc) api.openTextbookDoc(epCode);
                 })
@@ -3998,13 +4004,13 @@
                 folderPath: ["epidemiology", epCode],
                 name: `02_${epCode}_เอกสารคำสอนฉบับย่อ_(Abridged).gdoc`,
                 title: `${disp} (ฉบับย่อ): ${epConcise.title}`,
-                sub: "② STEP 02 · เอกสารคำสอนฉบับย่อ 2–3 หน้า สรุปแก่นสำคัญ สูตรจำเข้าห้องสอบ และกับดักข้อสอบที่พบบ่อย",
+                sub: `${(epConcise.compiledBy || epDoc.compiledBy) ? (epConcise.compiledBy || epDoc.compiledBy) + " · " : ""}② STEP 02 · เอกสารคำสอนฉบับย่อ 2–3 หน้า สรุปแก่นสำคัญ สูตรจำเข้าห้องสอบ และกับดักข้อสอบที่พบบ่อย`,
                 meta: `${epDoc.examWeight ? `สอบ ${epDoc.examWeight}` : "สรุปแก่นสำคัญ"}`,
                 badge: "② Abridged",
                 icoCls: "is-gdoc",
                 icoTxt: "②",
-                pdfHref: `exports/pdf/${epCode}-CONCISE.pdf?v=20261205ui1`,
-                docxHref: `exports/docx/${epCode}-CONCISE.docx?v=20261205ui1`,
+                pdfHref: `exports/pdf/${epCode}-CONCISE.pdf?v=20261205auth1`,
+                docxHref: `exports/docx/${epCode}-CONCISE.docx?v=20261205auth1`,
                 onOpen: openFileAction(() => {
                   if (api && api.openTextbookDoc) api.openTextbookDoc(`${epCode}-CONCISE`);
                 })
@@ -5170,8 +5176,8 @@
             <a class="tv-hosp-chip" href="exports/slides/HS4_Health_Promotion_1_Dec_2026.pdf" data-bypass-pdf-preview="1" download="Health Promotion_1 Dec 2026.pdf" style="text-decoration:none">⬇ Slide HS4 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/slides/HS6_Health_Insurance_Systems_2569.pdf" data-bypass-pdf-preview="1" download="HS6_ระบบประกันสุขภาพ 2569.pdf" style="text-decoration:none">⬇ Slide HS6 (.pdf)</a>
             <a class="tv-hosp-chip" href="exports/pdf/RACM303_2569_SPSS_Workshop_Slides.pdf" download="RACM303_2569_SPSS_Workshop_Slides.pdf" style="text-decoration:none">⬇ Slide SPSS (.pdf)</a>
-            <a class="tv-hosp-chip" href="exports/pdf/ST1.pdf?v=20261128ths16" download="RACM303_ST1_Full.pdf" style="text-decoration:none">⬇ ST1 ฉบับเต็ม (.pdf)</a>
-            <a class="tv-hosp-chip" href="exports/pdf/ST1-CONCISE.pdf?v=20261128ths16" download="RACM303_ST1_Abridged.pdf" style="text-decoration:none">⬇ ST1 ฉบับย่อ (.pdf)</a>
+            <a class="tv-hosp-chip" href="exports/pdf/ST1.pdf?v=20261205auth1" download="RACM303_ST1_Full.pdf" style="text-decoration:none">⬇ ST1 ฉบับเต็ม (.pdf)</a>
+            <a class="tv-hosp-chip" href="exports/pdf/ST1-CONCISE.pdf?v=20261205auth1" download="RACM303_ST1_Abridged.pdf" style="text-decoration:none">⬇ ST1 ฉบับย่อ (.pdf)</a>
             <button type="button" class="tv-hosp-chip" id="stuOpenHsSlidesHubBtn">🖥️ ดูหน้ารวม Slide อาจารย์ (ST1 &amp; HS1–HS6) →</button>
           </div>
           <div class="tv-up-list" id="stuUploadedSlidesList"></div>

@@ -2361,9 +2361,10 @@
           '<div>' +
             '<span class="ep-hsd-card-kicker">FIVE-STAGE RESEARCH PATHWAY &amp; ALIGNMENT CHECK · ภาพรวมเส้นทางการวิจัย 5 ขั้น</span>' +
             '<h3 class="ep-hsd-card-title">เส้นทางการวิจัยห้าขั้น: จากปัญหาสู่การวิเคราะห์ (From Problem to Analysis)</h3>' +
+            '<p class="ep-hsd-card-sub" style="margin-bottom:4px;font-size:13px;opacity:0.9;"><em>เรียบเรียงโดย ณัฐวุฒิ เอี่ยงธนรัตน์ · บูรณาการจากเนื้อหาและสื่อการสอนหมวดระบาดวิทยาและชีวสถิติของคณาจารย์ผู้สอน RACM 303</em></p>' +
             '<p class="ep-hsd-card-sub">งานวิจัยและการสำรวจสุขภาพที่ดีมี<strong>เส้นเดียวกันตลอดทั้งเรื่อง (Alignment)</strong> — ปัญหานำไปสู่คำถามวิจัย คำถามวิจัยกำหนดรูปแบบการศึกษา รูปแบบการศึกษากำหนดวิธีสุ่ม ขนาดตัวอย่างและสถิติ และผลการวิเคราะห์ต้องกลับมาตอบคำถามวิจัยข้อเดิม</p>' +
           '</div>' +
-          '<a class="btn sm teal" href="downloads/เส้นทางการวิจัย_5_ขั้น_Study_Design_to_Sample_Size_2569.md" download>📥 ดาวน์โหลดเอกสารคำสอนฉบับเต็ม (.md)</a>' +
+          '<a class="btn sm teal" href="downloads/เส้นทางการวิจัย_5_ขั้น_Study_Design_to_Sample_Size_2569.md?v=20261205auth1" download>📥 ดาวน์โหลดเอกสารคำสอนฉบับเต็ม (.md)</a>' +
         '</div>' +
 
         '<div class="ep-hsd-keymsg-grid">' +
