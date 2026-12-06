@@ -88,8 +88,10 @@
     const map = {};
     for (const k of Object.keys(raw)) {
       const r = raw[k];
-      if (CONCEPTUALIZED_RUBRIC_OVERRIDES[k]) {
-        map[k] = { ...r, answerHtml: CONCEPTUALIZED_RUBRIC_OVERRIDES[k] };
+      if (r && r.synthesized) {
+        map[k] = r;
+      } else if (CONCEPTUALIZED_RUBRIC_OVERRIDES[k]) {
+        map[k] = { ...r, answerHtml: CONCEPTUALIZED_RUBRIC_OVERRIDES[k], synthesized: true };
       } else {
         map[k] = r;
       }
@@ -225,7 +227,7 @@
   }
 
   function getModuleDocsPair(docId) {
-    const baseMatch = String(docId || "").match(/^(HS[1-6]|ST1)/i);
+    const baseMatch = String(docId || "").match(/^(HS[1-6]|ST1|EP[1-9]|RAGE301)/i);
     if (!baseMatch) return { moduleCode: "", fullDoc: null, conciseDoc: null };
     const moduleCode = baseMatch[1].toUpperCase();
     return {
@@ -592,6 +594,21 @@
     "elderly", "family", "income", "education", "environment", "water", "sanitation", "rural",
     "urban", "access", "cost", "time", "wait", "distance", "home", "life", "good", "bad", "more",
     "less", "only", "both", "all", "none", "can", "cannot", "may", "should", "must", "need",
+    "epidemiology", "epidemiological", "distribution", "determinant", "determinants", "application",
+    "understanding", "collection", "analysis", "synthesis", "solving", "complex", "problem", "problems",
+    "incidence", "prevalence", "morbidity", "mortality", "cfr", "person-time", "standardization",
+    "cohort", "prospective", "retrospective", "cross-sectional", "case-control", "ecological",
+    "rct", "rcts", "experimental", "observational", "analytic", "descriptive", "inferential",
+    "randomization", "randomized", "concealment", "allocation", "blinding", "masking", "placebo",
+    "co-intervention", "contamination", "itt", "per-protocol", "rr", "or", "ar", "arr", "rrr", "nnt", "nnh", "par",
+    "sensitivity", "specificity", "ppv", "npv", "roc", "auc", "lr", "likelihood", "accuracy", "cutoff", "cut-off",
+    "confounding", "confounder", "bias", "recall", "selection", "information", "misclassification",
+    "bradford", "hill", "rothman", "sufficient", "necessary", "component", "surveillance", "outbreak",
+    "epidemic", "endemic", "pandemic", "pico", "ebm", "systematic", "meta-analysis", "stratified",
+    "cluster", "multistage", "fpc", "deff", "parameter", "statistic", "statistics", "nominal", "ordinal",
+    "interval", "ratio", "mean", "median", "iqr", "sd", "variance", "parametric", "non-parametric",
+    "t-test", "anova", "chi-square", "fisher", "mann-whitney", "wilcoxon", "kruskal-wallis", "correlation",
+    "regression", "ci", "p-value", "alpha", "beta", "power", "mcid", "survey", "sampling", "sample", "population",
   ]);
 
   // Common Thai words & morphemes to verify genuine Thai language vs keyboard mash / random consonants
@@ -628,9 +645,12 @@
     "ตรวจสอบ", "ชี้แจง", "บริบท", "คล้าย", "ตรงข้าม", "สัมพันธ์", "เชื่อมโยง", "กระทบ",
     "เสียชีวิต", "ตาย", "รอด", "หาย", "เกิน", "จำเป็น", "ลวง", "บวก", "ลบ", "พลาด",
     "ถูกต้อง", "คลาดเคลื่อน", "ผิด", "จริง", "เท็จ", "ไม่จริง", "ไม่ใช่", "ไม่มี", "ไม่ได้",
+    "ระบาด", "กระจาย", "ประยุกต์", "รวบรวม", "สังเคราะห์", "วิเคราะห์", "ความชุก", "อุบัติการณ์",
+    "อัตรา", "สัดส่วน", "ตัวตั้ง", "ตัวหาร", "สำรวจ", "สุ่ม", "ทดลอง", "สังเกต", "ควบคุม",
+    "ปกปิด", "อคติ", "ตัวกวน", "ความไว", "ความจำเพาะ", "เฝ้าระวัง", "สมมติฐาน", "สถิติ", "ประชากร",
   ];
 
-  // Comprehensive Health Systems & Medical domain lexicon for off-topic check (avoiding 2-char Thai substrings that collide with everyday words like ยา/อยาก, งบ/สงบ, เดิน/เดินทางเที่ยว)
+  // Comprehensive Health Systems, Epidemiology & Biostatistics domain lexicon for off-topic check
   const DOMAIN_LEXICON_TOKENS = [
     "สุขภาพ", "โรค", "ป่วย", "เจ็บป่วย", "อาการ", "แพทย์", "หมอ", "พยาบาล", "คนไข้", "ผู้ป่วย",
     "ผู้รับบริการ", "รักษา", "ตรวจ", "ป้องกัน", "รับประทานยา", "ใช้ยา", "กินยา", "จ่ายยา", "สั่งยา", "ขาดยา", "บัญชียา", "คลังยา",
@@ -655,6 +675,12 @@
     "ออตตาวา", "สะกิด", "อัตโนมัติ", "ไตร่ตรอง", "รอบรู้", "ความสามารถ", "แรงจูงใจ",
     "อัลมา", "อัสตานา", "ข้อเข่า", "อาสาสมัคร", "ดูแล", "ผู้ดูแล", "พึ่งพิง", "เตียง",
     "คลาดเคลื่อน", "ไม่ถูกต้อง",
+    "ระบาด", "ระบาดวิทยา", "การกระจาย", "กระจายตัว", "ประยุกต์", "รวบรวม", "สังเคราะห์", "วิเคราะห์",
+    "ความชุก", "อุบัติการณ์", "อัตราป่วย", "อัตราตาย", "ตัวตั้ง", "ตัวหาร", "เวลาคน", "ปรับมาตรฐาน",
+    "สำรวจ", "สุ่มตัวอย่าง", "ขนาดตัวอย่าง", "แบบสอบถาม", "ความตรง", "ความเที่ยง", "ทดลอง", "สังเกต",
+    "กลุ่มควบคุม", "กลุ่มทดลอง", "ปกปิด", "อคติ", "ตัวแปรกวน", "ตัวกวน", "ความไว", "ความจำเพาะ",
+    "ทำนายผล", "ความแม่นยำ", "เฝ้าระวัง", "สอบสวนโรค", "สมมติฐาน", "ช่วงความเชื่อมั่น", "นัยสำคัญ",
+    "สถิติ", "ค่าเฉลี่ย", "มัธยฐาน", "ส่วนเบี่ยงเบน", "แจกแจง", "ประชากร", "กลุ่มตัวอย่าง", "หลักฐานเชิงประจักษ์",
     "health", "disease", "illness", "sickness", "medical", "doctor", "patient", "care", "system",
     "policy", "equity", "equality", "quality", "safety", "primary", "secondary", "tertiary",
     "quaternary", "primordial", "prevention", "insurance", "finance", "behavior", "behaviour",
@@ -666,6 +692,13 @@
     "telemedicine", "barthel", "triage", "palliative", "hospice", "resilience", "governance",
     "accountability", "relevance", "efficiency", "effectiveness", "hta", "gatekeeping",
     "p4p", "sdg", "prep", "pep", "cdoh", "ephf", "ephfs", "ppp", "c-ph", "c-ps", "o-ph", "o-so", "m-re", "m-au",
+    "epidemiology", "distribution", "determinant", "determinants", "application", "incidence", "prevalence",
+    "morbidity", "mortality", "cfr", "cohort", "case-control", "cross-sectional", "ecological", "rct",
+    "experimental", "observational", "randomization", "concealment", "blinding", "itt", "per-protocol",
+    "arr", "rrr", "nnt", "nnh", "par", "sensitivity", "specificity", "ppv", "npv", "roc", "likelihood",
+    "confounding", "confounder", "bias", "surveillance", "outbreak", "pico", "ebm", "descriptive",
+    "inferential", "parameter", "statistic", "nominal", "ordinal", "interval", "ratio", "median", "iqr",
+    "mean", "parametric", "anova", "chi-square", "t-test", "p-value", "power", "sampling", "survey",
     "มาตรา 40", "มาตรา 33", "มาตรา 39", "ม.40", "ม.33", "ม.39", "300 บาท", "ลูกบาศก์", "แกน x", "แกน y", "แกน z",
     "ผลกระทบภายนอก", "ลูกโซ่ความเย็น", "cold chain", "respite", "ไร้บ้าน", "เกษตรกร", "สารเคมี", "โรคร่วม",
   ];
@@ -754,8 +787,8 @@
     if (VALID_MEDICAL_EN_WORDS.has(stripped) || (contextWordsSet && contextWordsSet.has(stripped))) {
       return false;
     }
-    // Allow valid codes like HS1, HS2, 6W, 4Cs, PM2.5, HbA1c, COVID-19
-    if (/^(?:hs[1-6]|6w|4cs?|pm2\.?5|hba1c|covid-?19|com-?b|step|iccc|eqesarr)$/i.test(stripped)) {
+    // Allow valid codes like HS1, EP8, RAGE301, ST1, 5S, 6W, 4Cs, 2x2, PM2.5, HbA1c, COVID-19
+    if (/^(?:hs[1-6]|st[12]|ep[1-9]|rage201|rage301|5s|5as?|6w|4cs?|2x2|pm2\.?5|hba1c|covid-?19|com-?b|step|iccc|eqesarr)$/i.test(stripped)) {
       return false;
     }
 
@@ -1249,7 +1282,28 @@
     ["เงื่อนไขของการจ่ายตามผลงาน (P4P) บนระบบ FFS เทียบกับ Capitation", ["pay for performance", "p4p", "inclusive capitation", "under-provision", "ต่ำกว่าเกณฑ์", "เงินรางวัล", "มากเพียงพอ", "ปิดช่องว่าง", "จัดซื้อบริการเชิงยุทธศาสตร์", "strategic purchasing"]],
   ];
 
-  function extractKeyConceptsFromText(plainText, rawHtml) {
+  // EP1–EP9 & RAGE 301: Epidemiology & Biostatistics Core Synthesis Concepts (strictly scoped to EP/Stat modules)
+  const EP_DOMAIN_TERMS = [
+    ["การประยุกต์แก้และควบคุมปัญหาสุขภาพที่ซับซ้อน (Application)", ["ประยุกต์", "ควบคุมปัญหาสุขภาพ", "แก้ไขปัญหาสุขภาพ", "application", "problem solving", "control health"]],
+    ["การกระจายตัวของโรคและภาวะสุขภาพ (Distribution: ใคร ที่ไหน เมื่อใด)", ["การกระจายตัว", "กระจายตัว", "ใคร ที่ไหน เมื่อใด", "person", "place", "distribution"]],
+    ["ปัจจัยกำหนดหรือสาเหตุของปัญหาสุขภาพ (Determinants: ทำไมและอย่างไร)", ["ปัจจัยกำหนด", "ทำไมและอย่างไร", "สาเหตุของโรค", "determinants", "determinant"]],
+    ["การรวบรวม วิเคราะห์ และสังเคราะห์ข้อมูลในประชากรที่ระบุชัดเจน", ["รวบรวม", "สังเคราะห์", "ประชากรที่ระบุชัดเจน", "collection", "analysis", "synthesis", "understanding"]],
+    ["ความไวและความจำเพาะของเครื่องมือ (Sensitivity & Specificity)", ["ความไว", "ความจำเพาะ", "sensitivity", "specificity", "snnout", "spin"]],
+    ["ค่าทำนายผลบวกและลบตามความชุก (PPV & NPV)", ["ค่าทำนายผลบวก", "ค่าทำนายผลลบ", "ทำนายผล", "ppv", "npv", "predictive value"]],
+    ["เส้นโค้ง ROC และอัตราส่วนความน่าจะเป็น (ROC Curve & Likelihood Ratio)", ["roc", "auc", "likelihood ratio", "lr+", "lr-", "จุดตัด", "cutoff"]],
+    ["ความคลาดเคลื่อนสุ่ม vs อคติเชิงระบบ (Random Error vs Bias)", ["ความคลาดเคลื่อนสุ่ม", "อคติการคัดเลือก", "อคติข้อมูล", "random error", "selection bias", "information bias", "recall bias"]],
+    ["ตัวแปรกวนและการควบคุมตัวกวน (Confounding & Confounder Control)", ["ตัวแปรกวน", "ตัวกวน", "confounding", "confounder", "stratification", "multivariable"]],
+    ["รูปแบบการศึกษาเชิงสังเกตและขนาดผลกระทบ (Cohort, Case-Control, RR, OR, AR, PAR)", ["cohort", "case-control", "cross-sectional", "ecological", "relative risk", "odds ratio", "attributable risk", "par"]],
+    ["การเฝ้าระวังโรคและการสอบสวนการระบาด (Surveillance & Outbreak Investigation)", ["เฝ้าระวัง", "สอบสวนการระบาด", "สอบสวนโรค", "เส้นโค้งการระบาด", "surveillance", "outbreak", "epidemic curve"]],
+    ["ความชุก อุบัติการณ์ เวลาคน และการปรับมาตรฐานอัตรา (Prevalence, Incidence & Standardization)", ["ความชุก", "อุบัติการณ์", "เวลาคน", "ประชากรกลุ่มเสี่ยง", "ปรับมาตรฐาน", "prevalence", "incidence", "person-time", "standardization", "daly", "cfr"]],
+    ["การสุ่มตัวอย่างและการคำนวณขนาดตัวอย่างสำรวจสุขภาพ (Sampling & Sample Size)", ["สุ่มตัวอย่าง", "ขนาดตัวอย่าง", "แบบสอบถาม", "ความตรง", "ความเที่ยง", "stratified", "cluster", "fpc", "deff"]],
+    ["การสุ่มเข้ากลุ่ม การปกปิดข้อมูล และการวิเคราะห์ ITT vs PP (RCT, Blinding & ITT/PP)", ["สุ่มเข้ากลุ่ม", "ปกปิด", "ความตั้งใจรักษา", "ตามเกณฑ์", "randomization", "allocation concealment", "blinding", "intention-to-treat", "itt", "per-protocol"]],
+    ["ขนาดประสิทธิผลทางคลินิก (ARR, RRR, NNT & NNH)", ["ลดความเสี่ยงสัมบูรณ์", "จำนวนผู้ป่วยที่ต้องรักษา", "arr", "rrr", "nnt", "nnh"]],
+    ["กรอบคำถาม PICO พีระมิดหลักฐาน 5S และการประเมินความน่าเชื่อถือ (EBM)", ["pico", "5s", "ลำดับขั้นหลักฐาน", "เวชปฏิบัติอิงหลักฐาน", "ebm", "systematic review", "meta-analysis"]],
+    ["สถิติเชิงพรรณนา vs สถิติเชิงอนุมาน และนัยสำคัญทางคลินิก (Biostatistics)", ["สถิติเชิงพรรณนา", "สถิติเชิงอนุมาน", "ช่วงความเชื่อมั่น", "นัยสำคัญทางสถิติ", "นัยสำคัญทางคลินิก", "descriptive", "inferential", "95% ci", "p-value", "clinical significance"]],
+  ];
+
+  function extractKeyConceptsFromText(plainText, rawHtml, docIdHint) {
     const concepts = [];
     const seen = new Set();
 
@@ -1278,9 +1332,11 @@
       concepts.push({ label: cleanLabel, tokens: [...new Set(tokens)] });
     };
 
-    // 1. First prioritize canonical DOMAIN_TERMS that ACTUALLY appear in this specific answer!
+    // 1. First prioritize canonical domain terms scoped to the module's track (EP/Biostat vs Health Systems)
     const pLow = String(plainText || "").toLowerCase();
-    for (const [label, toks] of DOMAIN_TERMS) {
+    const isEpDoc = /^(EP[1-9]|RAGE301)/i.test(String(docIdHint || ""));
+    const activeBank = isEpDoc ? EP_DOMAIN_TERMS : DOMAIN_TERMS;
+    for (const [label, toks] of activeBank) {
       if (toks.some((t) => pLow.includes(t.toLowerCase()))) {
         addConcept(label, toks);
       }
@@ -1478,7 +1534,7 @@
   function buildStarterScaffold(rubric, teachingCtx) {
     const p = (rubric && rubric.prompt) || "";
     const aPlain = stripTags((rubric && rubric.answerHtml) || "");
-    const concepts = extractKeyConceptsFromText(aPlain, rubric && rubric.answerHtml);
+    const concepts = extractKeyConceptsFromText(aPlain, rubric && rubric.answerHtml, rubric && rubric.docId);
     const entCov = detectCaseEntityCoverage("", aPlain, p);
 
     // Special tailored starter frame for multi-question vignette prompts like hs1_wb_bq_6
@@ -1681,7 +1737,7 @@
       }
 
       const allTyped = Object.values(cells).join(" ");
-      const ansConcepts = extractKeyConceptsFromText(stripTags(rubric.answerHtml), rubric.answerHtml);
+      const ansConcepts = extractKeyConceptsFromText(stripTags(rubric.answerHtml), rubric.answerHtml, rubric && rubric.docId);
       const matchedConcepts = ansConcepts.filter((c) => c.tokens.some((t) => allTyped.toLowerCase().includes(t)));
       if (matchedConcepts.length > 0) {
         didWell.push(
@@ -2028,7 +2084,7 @@
     /* --- Valid substantive student attempt: Perform deep grounded diagnostic evaluation --- */
     const ansPlain = stripTags(rubric.answerHtml);
     const promptPlain = rubric.prompt || "";
-    const concepts = extractKeyConceptsFromText(ansPlain, rubric.answerHtml);
+    const concepts = extractKeyConceptsFromText(ansPlain, rubric.answerHtml, rubric && rubric.docId);
     const tLow = text.toLowerCase();
 
     const matched = [];
@@ -2312,10 +2368,10 @@
       ""
     );
 
-    // Curated Table-Spec Self-Quiz items already provide a complete synthesized explanation; avoid appending noisy auto-clipped snippets
-    const isCuratedSpecItem = Boolean(rubric.specKey);
-    const conciseNote = isCuratedSpecItem || rubric.kind === "table" || rubric.kind === "cloze" ? "" : buildConciseSectionAnchorNote(rubric, ctx);
-    const fullExpansion = isCuratedSpecItem ? "" : buildFullSectionConciseExpansion(rubric, ctx);
+    // Curated Self-Quiz & Synthesized inline Case-Discussion keys already provide a complete, concise synthesis; avoid appending auto-scraped raw paragraphs
+    const isSynthesizedKey = Boolean(rubric.synthesized || rubric.specKey || rubric.kind === "selfcheck");
+    const conciseNote = isSynthesizedKey || rubric.kind === "table" || rubric.kind === "cloze" ? "" : buildConciseSectionAnchorNote(rubric, ctx);
+    const fullExpansion = isSynthesizedKey ? "" : buildFullSectionConciseExpansion(rubric, ctx);
 
     const linkChips = [];
     if (rubric.specKey) {
@@ -2348,7 +2404,7 @@
     const innerBody = `
       <div class="iq-concept-key-stack">
         <div class="iq-concept-core-block">
-          <div class="iq-concept-subkicker is-concise">⚡ สรุปแก่นคำตอบเชิงแนวคิด (อิงเนื้อหาฉบับย่อ)</div>
+          <div class="iq-concept-subkicker is-concise">💡 แนวคำตอบสังเคราะห์กระชับ (Synthesized Answer Key)</div>
           <div class="iq-concept-core-prose">${cleanAnswerHtml}</div>
           ${
             conciseNote
@@ -2378,14 +2434,14 @@
     if (shouldCollapse) {
       return `
         <details class="iq-model-key-box is-collapsed-key">
-          <summary class="iq-model-key-head is-clickable">📖 เฉลยสังเคราะห์ตามเนื้อหา · ฉบับย่อ &amp; พิกัดอ่านต่อฉบับเต็ม (แนะนำให้ลองเขียนคำตอบก่อน · คลิกเพื่อเปิดดู)</summary>
+          <summary class="iq-model-key-head is-clickable">📖 แนวคำตอบสังเคราะห์กระชับ &amp; พิกัดอ่านต่อ (แนะนำให้ลองเขียนคำตอบก่อน · คลิกเพื่อเปิดดู)</summary>
           <div class="iq-model-key-body">${innerBody}</div>
         </details>
       `;
     }
     return `
       <div class="iq-model-key-box">
-        <div class="iq-model-key-head">📖 เฉลยสังเคราะห์ตามเนื้อหา (แก่นฉบับย่อ &amp; ขยายความกระชับจากฉบับเต็ม)</div>
+        <div class="iq-model-key-head">📖 แนวคำตอบสังเคราะห์กระชับตามเนื้อหา &amp; พิกัดอ่านต่อ</div>
         <div class="iq-model-key-body">${innerBody}</div>
       </div>
     `;
@@ -2498,7 +2554,7 @@
     modalBackdrop.innerHTML = `
       <div class="iq-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="iqModalTitle">
         <div class="iq-modal-header">
-          <h3 id="iqModalTitle">ตรวจความเข้าใจ &amp; เฉลยสังเคราะห์ตามเนื้อหา</h3>
+          <h3 id="iqModalTitle">ตรวจความเข้าใจ &amp; แนวคำตอบสังเคราะห์กระชับ</h3>
           <div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0">
             <div class="racm-unav-pair is-compact" role="navigation" aria-label="ปุ่มย้อนกลับและหน้าหลักใหญ่">
               <button type="button" class="racm-unav-btn is-back" data-racm-nav="back" title="ย้อนกลับ 1 หน้าก่อนหน้านี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="racm-unav-lbl">ย้อนกลับ</span></button>
@@ -2532,7 +2588,7 @@
     titleEl.textContent = titleText || "ฝึกตอบคำถาม · ตรวจความเข้าใจ & เฉลย";
 
     const curSub = getSubmissionFn ? getSubmissionFn() : {};
-    const isSimpleQ = rubric.kind === "question" || rubric.kind === "reflection";
+    const isSimpleQ = rubric.kind === "question" || rubric.kind === "reflection" || rubric.kind === "selfcheck";
 
     bodyEl.innerHTML = `
       <div class="iq-popup-prompt">${escapeHtml(rubric.prompt || rubric.sectionTitle || "")}</div>
