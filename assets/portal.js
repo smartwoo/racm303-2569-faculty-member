@@ -49333,6 +49333,17 @@
         )
       );
       head.appendChild(headLeft);
+      const headRight = make("div", null, "tv-shelf-actions");
+      const compLink = make(
+        "a",
+        tr("📋 กรอบสมรรถนะ & LO (EP1–EP9)", "📋 Competency & LO Alignment (EP1–EP9)"),
+        "btn sm"
+      );
+      compLink.href = "exports/pdf/RACM303_2569_EP1-EP9_Session_Competency_Alignment.pdf";
+      compLink.target = "_blank";
+      compLink.rel = "noopener";
+      headRight.appendChild(compLink);
+      head.appendChild(headRight);
       shelf.appendChild(head);
 
       const grid = make("div", null, "hs-atv-episodes-grid");
@@ -50036,6 +50047,10 @@
           <div>
             <h3 class="ep-sec-title">🎯 ${escapeHtml(tr("โครงสร้างและสัดส่วนข้อสอบระบาดวิทยา RACM 303 (EP1–EP9 · รวม 100%)", "RACM 303 Epidemiology Exam Blueprint (EP1–EP9 · 100%)"))}</h3>
             <p class="ep-sec-sub">${escapeHtml(tr("สอบข้อเขียนวันอังคารที่ 8 ธันวาคม 2569 เวลา 08.30 – 12.00 น. ณ ห้อง 2C2-02 และ 2C2-03 ชั้น 2 อาคารพรีคลินิก", "Written Exam: Tue 8 Dec 2026, 08:30–12:00 at Rooms 2C2-02 & 2C2-03"))}</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn sm primary" href="exports/pdf/RACM303_2569_EP1-EP9_Session_Competency_Alignment.pdf" target="_blank" rel="noopener">📋 ${escapeHtml(tr("กรอบสมรรถนะ & LO ครบ EP1–EP9 (.PDF) ↗", "Competency & LO Alignment EP1–EP9 (.PDF) ↗"))}</a>
+            <a class="btn sm" href="downloads/กรอบสมรรถนะและวัตถุประสงค์การเรียนรู้_EP1-EP9_2569.md" target="_blank" rel="noopener">📝 ${escapeHtml(tr("ไฟล์ Markdown (.md) ↗", "Markdown (.md) ↗"))}</a>
           </div>
         </div>
         <div class="ep-spec-table-wrap">
