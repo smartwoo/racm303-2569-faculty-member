@@ -1262,7 +1262,7 @@
                 </td>
                 <td class="is-panel">
                   <div><strong>Workshop: Learning How to Learn</strong></div>
-                  <div class="or-sch-room">08.30–12.00 น. รศ.สุรเกียรติ (ห้องใหญ่ 2C2-02..03)</div>
+                  <div class="or-sch-room">09.00–12.00 น. รศ.สุรเกียรติ (ห้องใหญ่ 2C2-02..03)</div>
                 </td>
                 <td rowspan="2" class="is-holiday">
                   <span class="or-sch-hol">หยุดวันรัฐธรรมนูญ</span>
