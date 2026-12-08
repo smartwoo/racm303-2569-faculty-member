@@ -4903,7 +4903,7 @@
 
   function buildIcsCalendarString(sessions, calName) {
     const ctx = getActivePersonalContext();
-    const stamp = "20261208T043000Z";
+    const stamp = "20261208T154500Z";
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
@@ -4933,7 +4933,7 @@
       lines.push("BEGIN:VEVENT");
       lines.push(`UID:${s.id}@racm303-2569.mahidol.ac.th`);
       lines.push(`DTSTAMP:${stamp}`);
-      if (s.id === "w3-d3-dhs-panel") lines.push("SEQUENCE:1");
+      if (s.id === "w3-d3-dhs-panel" || s.id === "w5-d2-hs-exam") lines.push("SEQUENCE:1");
 
       if (eff.isAllDay) {
         const dStart = eff.startISO.replace(/-/g, "");

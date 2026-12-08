@@ -7,7 +7,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261125kahoot3";
+  const ASSET_VER = "20261208hs9";
   const PPTX_HREF = `exports/pptx/RACM303_2569_Orientation_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_Orientation_Slides.pdf?v=${ASSET_VER}`;
   const IMG_DIR = "assets/images/orientation";
@@ -1344,14 +1344,14 @@
                 <th>ศุกร์ 25 ธันวาคม</th>
               </tr>
               <tr>
-                <td class="is-period-col"><strong>เช้า</strong><span class="or-sch-p-time">(08.30/09.00–12.00)</span></td>
+                <td class="is-period-col"><strong>เช้า</strong><span class="or-sch-p-time">(09.00–12.00)</span></td>
                 <td class="is-sdl">
                   <div><strong>เตรียมสอบ (SDL · 09.00–12.00)</strong></div>
                   <div class="or-sch-room">ทบทวนและสรุปโน้ต A4<br>(ห้องย่อย 9 ห้อง · ไม่เช็คชื่อ)</div>
                 </td>
                 <td class="is-exam">
                   <div><strong class="or-sch-exam-txt">สอบทฤษฎีระบบสุขภาพ (HS1–6)</strong></div>
-                  <div class="or-sch-room">08.30–12.00 น. · Open Note A4<br>(จัดสอบ 3 ห้องใหญ่ 2C2-01..03)</div>
+                  <div class="or-sch-room">09.00–12.00 น. · Open Note A4<br>(จัดสอบ 3 ห้องใหญ่ 2C2-01..03)</div>
                 </td>
                 <td class="is-panel">
                   <div><strong>เสวนา 6BB สู่ระบบที่เป็นธรรม</strong></div>
@@ -1981,7 +1981,7 @@
         <div class="or-grid-2" data-fit-group="cards" style="height:100%">
           <div class="or-card is-navy-tint or-spec-card-shell">
             <div>
-              <span class="or-card-kicker">6.1 ระบบสุขภาพ · อ. 22 ธ.ค. 69 (08.30–12.00 น. · ห้อง 2C2-01..03)</span>
+              <span class="or-card-kicker">6.1 ระบบสุขภาพ · อ. 22 ธ.ค. 69 (09.00–12.00 น. · ห้อง 2C2-01..03)</span>
               <h3 class="or-card-title">Health Systems Exam (Open Note A4 · รวม 100%)</h3>
             </div>
 
@@ -2874,7 +2874,7 @@
                 <tbody>
                   <tr><td><strong>1. สอบข้อเขียนระบาดวิทยา (EP1–9)</strong></td><td>อ. 8 ธ.ค. 69 (08.30–12.00 น.) · <code>2C2-02..03</code></td></tr>
                   <tr><td><strong>2. ส่งงานสะท้อนคิด SRN 1</strong> พร้อมประเมินภาคทฤษฎี</td><td>พ. 9 ธ.ค. 69 (ภายใน 17.00 น.) · E-learning</td></tr>
-                  <tr><td><strong>3. สอบข้อเขียนระบบสุขภาพ (โน้ต A4)</strong></td><td>อ. 22 ธ.ค. 69 (08.30–12.00 น.) · <code>2C2-01..03</code></td></tr>
+                  <tr><td><strong>3. สอบข้อเขียนระบบสุขภาพ (โน้ต A4)</strong></td><td>อ. 22 ธ.ค. 69 (09.00–12.00 น.) · <code>2C2-01..03</code></td></tr>
                   <tr><td><strong>4. นำเสนอผลงานทีม หมวดระบบสุขภาพ (3A)</strong></td><td>อ. 29 ธ.ค. 69 (08.30–15.30 น.) · <code>2C2-03</code></td></tr>
                   <tr><td><strong>5. นำเสนอผลงานทีม หมวดระบาดวิทยา (4A)</strong></td><td>พ. 30 ธ.ค. 69 (08.30–12.00 น.) · <code>2C2-03</code></td></tr>
                   <tr><td><strong>6. ส่งงานสะท้อนคิด SRN 2</strong> พร้อมประเมินรายวิชา</td><td>พ. 30 ธ.ค. 69 (ภายใน 17.00 น.) · E-learning</td></tr>
