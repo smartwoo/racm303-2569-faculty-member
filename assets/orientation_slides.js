@@ -7,7 +7,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261221phc4";
+  const ASSET_VER = "20261221phc5";
   const PPTX_HREF = `exports/pptx/RACM303_2569_Orientation_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_Orientation_Slides.pdf?v=${ASSET_VER}`;
   const IMG_DIR = "assets/images/orientation";
@@ -1405,11 +1405,11 @@
                   <div class="or-sch-room">09.00–12.00 น. สรุปข้อมูลภาคสนาม (ห้องย่อย 9 ห้อง · ไม่เช็คชื่อ)</div>
                 </td>
                 <td class="is-oral">
-                  <div><strong class="or-sch-oral-txt">นำเสนอระบบ (10 นาที + อภิปราย 20 นาที)</strong></div>
+                  <div><strong class="or-sch-oral-txt">นำเสนอระบบสุขภาพ (Health Systems · 10+20 นาที)</strong></div>
                   <div class="or-sch-room">08.30–12.00 น. (ลงทะเบียน 08.00 · ห้องใหญ่ 2C2-03)</div>
                 </td>
                 <td class="is-oral">
-                  <div><strong class="or-sch-oral-txt">นำเสนอระบาด (7 นาที + อภิปราย 18 นาที)</strong></div>
+                  <div><strong class="or-sch-oral-txt">นำเสนอระบาดวิทยา (Epidemiology · 7+18 นาที)</strong></div>
                   <div class="or-sch-room">08.30–12.00 น. (ลงทะเบียน 08.00 · ห้องใหญ่ 2C2-03)</div>
                 </td>
                 <td rowspan="2" class="is-holiday">
@@ -1426,8 +1426,8 @@
                   <div class="or-sch-room">13.30–17.00 น. ซักซ้อมการนำเสนอ (ห้องย่อย 9 ห้อง · ไม่เช็คชื่อ)</div>
                 </td>
                 <td class="is-oral">
-                  <div><strong>13.30–15.30 นำเสนอระบบ (ต่อ)</strong> <span class="or-sch-room" style="white-space:nowrap">(2C2-03)</span></div>
-                  <div><strong>15.30–17.00 เตรียมนำเสนอระบาด</strong> <span class="or-sch-room" style="white-space:nowrap">(9 ห้อง · ไม่เช็คชื่อ)</span></div>
+                  <div><strong>13.30–15.30 นำเสนอระบบสุขภาพ (ต่อ)</strong> <span class="or-sch-room" style="white-space:nowrap">(2C2-03)</span></div>
+                  <div><strong>15.30–17.00 เตรียมนำเสนอระบาดวิทยา</strong> <span class="or-sch-room" style="white-space:nowrap">(9 ห้อง · ไม่เช็คชื่อ)</span></div>
                 </td>
                 <td class="is-sdl">
                   <div><strong>13.30–17.00 SDL &amp; ประเมินเจตคติ</strong></div>

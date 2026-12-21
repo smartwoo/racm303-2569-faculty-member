@@ -47079,3 +47079,38 @@ html[data-theme="dark"] .hsd-module-banner.is-unified-hs-banner.is-strip-only {
   padding-bottom: 0;
   border-bottom: none;
 }
+
+/* RACM303-ORAL-YELLOW-HIGHLIGHT */
+.cal-timed-event[data-cal-session-id="w6-d2-pres-hs-am"],
+.cal-timed-event[data-cal-session-id="w6-d2-pres-hs-pm"],
+.cal-timed-event[data-cal-session-id="w6-d3-pres-ep"],
+.cal-chip[data-cal-session-id="w6-d2-pres-hs-am"],
+.cal-chip[data-cal-session-id="w6-d2-pres-hs-pm"],
+.cal-chip[data-cal-session-id="w6-d3-pres-ep"],
+.session-card[data-cal-session-id="w6-d2-pres-hs-am"],
+.session-card[data-cal-session-id="w6-d2-pres-hs-pm"],
+.session-card[data-cal-session-id="w6-d3-pres-ep"] {
+  background: linear-gradient(180deg, #fff9c4 0%, #fef08a 100%) !important;
+  border-color: #eab308 !important;
+  border-left: 4px solid #d97706 !important;
+  color: #451a03 !important;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.22);
+}
+.cal-timed-event[data-cal-session-id="w6-d2-pres-hs-am"] *,
+.cal-timed-event[data-cal-session-id="w6-d2-pres-hs-pm"] *,
+.cal-timed-event[data-cal-session-id="w6-d3-pres-ep"] *,
+.cal-chip[data-cal-session-id="w6-d2-pres-hs-am"] *,
+.cal-chip[data-cal-session-id="w6-d2-pres-hs-pm"] *,
+.cal-chip[data-cal-session-id="w6-d3-pres-ep"] * {
+  color: #451a03 !important;
+}
+tr.sched-tbl-row[data-cal-session-id="w6-d2-pres-hs-am"],
+tr.sched-tbl-row[data-cal-session-id="w6-d2-pres-hs-pm"],
+tr.sched-tbl-row[data-cal-session-id="w6-d3-pres-ep"] {
+  background-color: #fff8c2 !important;
+}
+tr.sched-tbl-row[data-cal-session-id="w6-d2-pres-hs-am"] td,
+tr.sched-tbl-row[data-cal-session-id="w6-d2-pres-hs-pm"] td,
+tr.sched-tbl-row[data-cal-session-id="w6-d3-pres-ep"] td {
+  background-color: #fff8c2 !important;
+}

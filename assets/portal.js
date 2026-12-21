@@ -4427,6 +4427,7 @@
       const isHol = s.category === "HOLIDAY";
       const tStatus = getSessionTemporalStatus(s, eff, nowInfo);
       const trEl = document.createElement("tr");
+      trEl.dataset.calSessionId = s.id;
       trEl.className = `sched-tbl-row cat-row-${s.category}${tStatus === "past" ? " is-past-event" : tStatus === "live" ? " is-live-event" : ""}`;
 
       // 1. Date & Time
@@ -4903,7 +4904,7 @@
 
   function buildIcsCalendarString(sessions, calName) {
     const ctx = getActivePersonalContext();
-    const stamp = "20261221T062500Z";
+    const stamp = "20261221T073000Z";
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
@@ -4934,7 +4935,7 @@
       lines.push(`UID:${s.id}@racm303-2569.mahidol.ac.th`);
       lines.push(`DTSTAMP:${stamp}`);
       if (s.id === "w5-d2-hs-exam" || s.id === "w5-d3-panel-homeless" || s.id === "w5-d4-policy") lines.push("SEQUENCE:2");
-      else if (s.id === "w3-d3-dhs-panel") lines.push("SEQUENCE:1");
+      else if (s.id === "w3-d3-dhs-panel" || s.id === "w6-d2-pres-hs-am" || s.id === "w6-d2-pres-hs-pm" || s.id === "w6-d2-sg13" || s.id === "w6-d3-pres-ep") lines.push("SEQUENCE:1");
 
       if (eff.isAllDay) {
         const dStart = eff.startISO.replace(/-/g, "");
@@ -5633,7 +5634,7 @@
     fieldBtnWrap.appendChild(jumpFieldBtn);
     if (ROLE === "faculty") {
       const advPdfBtn = make("a", `แฟ้ม อ.ที่ปรึกษา กลุ่ม ${siteId} (PDF)`, "btn sm pdf-red");
-      advPdfBtn.href = `exports/pdf/RACM303_2569_Advisor_Packet_S${siteId}.pdf`;
+      advPdfBtn.href = `exports/pdf/RACM303_2569_Advisor_Packet_S${siteId}.pdf?v=20261221phc5`;
       advPdfBtn.setAttribute("download", `แฟ้มอาจารย์ที่ปรึกษา_กลุ่ม${siteId}_RACM303_2569.pdf`);
       const advDocxBtn = make("a", `Export as .docx`, "btn sm docx-blue");
       advDocxBtn.href = `exports/docx/RACM303_2569_Advisor_Packet_S${siteId}.docx`;
@@ -39765,7 +39766,7 @@
         isBuiltInOrientation: true,
         fileName: `Slide ปฐมนิเทศรายวิชา (${orCount} สไลด์ · 16:9)`,
         pptxHref: "exports/pptx/RACM303_2569_Orientation_Slides.pptx",
-        pdfHref: "exports/pdf/RACM303_2569_Orientation_Slides.pdf",
+        pdfHref: "exports/pdf/RACM303_2569_Orientation_Slides.pdf?v=20261221phc5",
         uploadedBy: "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",
         uploadedAt: "ประจำรายวิชา 2569"
       };
@@ -48633,8 +48634,8 @@
     const docxIco = `<svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13.5" y2="17"/></svg>`;
 
     const masterPdfHref = includeManual
-      ? "exports/pdf/RACM303_2569_Faculty_Complete_Manual.pdf"
-      : "exports/pdf/RACM303_2569_Faculty_Documents_Master.pdf";
+      ? "exports/pdf/RACM303_2569_Faculty_Complete_Manual.pdf?v=20261221phc5"
+      : "exports/pdf/RACM303_2569_Faculty_Documents_Master.pdf?v=20261221phc5";
     const masterPdfDl = includeManual
       ? "คู่มืออาจารย์และเอกสาร_RACM303_2569_ฉบับรวมเล่มสมบูรณ์_55หน้า.pdf"
       : "เอกสารสำหรับอาจารย์_RACM303_2569_ครบ6หมวด_24หน้า.pdf";

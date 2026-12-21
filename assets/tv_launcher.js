@@ -2842,10 +2842,10 @@
       pdfSchedBtn.className = "tv-pill-action-btn is-pdf-pill";
       pdfSchedBtn.id = "tvQuickSchedulePdfBtn";
       const origPdfBtn = document.getElementById("exportSchedulePdfBtn");
-      pdfSchedBtn.href = (origPdfBtn && origPdfBtn.getAttribute("href")) || "exports/pdf/RACM303_2569_Schedule.pdf?v=20261124pdf27";
+      pdfSchedBtn.href = (origPdfBtn && origPdfBtn.getAttribute("href")) || "exports/pdf/RACM303_2569_Schedule.pdf?v=20261221phc5";
       pdfSchedBtn.setAttribute("download", "ตารางการเรียนการสอน_RACM303_2569.pdf");
-      pdfSchedBtn.setAttribute("data-pdf-preview-title", "ตารางการเรียนการสอน รายวิชา RACM 303 ปีการศึกษา 2569 (24 หน้า).pdf");
-      pdfSchedBtn.title = t("ดูตัวอย่างและดาวน์โหลดตารางเรียน PDF ต้นฉบับ (24 หน้า)", "Preview & Download Official 24-Page Schedule PDF");
+      pdfSchedBtn.setAttribute("data-pdf-preview-title", "ตารางการเรียนการสอน รายวิชา RACM 303 ปีการศึกษา 2569 (19 หน้า).pdf");
+      pdfSchedBtn.title = t("ดูตัวอย่างและดาวน์โหลดตารางเรียน PDF ต้นฉบับ (19 หน้า)", "Preview & Download Official 19-Page Schedule PDF");
       pdfSchedBtn.innerHTML = `${ICONS.download} <span>${esc(t("ดาวน์โหลดตารางเรียน (PDF)", "Download Schedule (PDF)"))}</span>`;
 
       const filterToggleBtn = document.createElement("button");
@@ -2861,6 +2861,15 @@
       });
 
       exportGroup.insertBefore(filterToggleBtn, exportGroup.firstChild);
+      const pdf2230Btn = document.createElement("a");
+      pdf2230Btn.className = "tv-pill-action-btn is-pdf-pill";
+      pdf2230Btn.id = "tvQuickSchedule2230PdfBtn";
+      pdf2230Btn.href = "exports/pdf/RACM303_2569_Schedule_22-30_Dec.pdf?v=20261221phc5";
+      pdf2230Btn.setAttribute("download", "ตารางสอน_RACM303_2569_22-30_ธค.pdf");
+      pdf2230Btn.setAttribute("data-pdf-preview-title", "ตารางการเรียนการสอน RACM 303 (22 – 30 ธ.ค. 2569 · 8 หน้า).pdf");
+      pdf2230Btn.title = t("ดูตัวอย่างและพิมพ์ตารางสอนช่วง 22 – 30 ธ.ค. 2569 (8 หน้า)", "Preview & Print 22–30 Dec Schedule PDF (8 Pages)");
+      pdf2230Btn.innerHTML = `${ICONS.download} <span>${esc(t("ตาราง 22–30 ธ.ค. (PDF)", "22–30 Dec (PDF)"))}</span>`;
+      exportGroup.insertBefore(pdf2230Btn, exportGroup.firstChild);
       exportGroup.insertBefore(pdfSchedBtn, exportGroup.firstChild);
       exportGroup.insertBefore(syncBtn, exportGroup.firstChild);
     }
@@ -3766,7 +3775,7 @@
             badge: "▶ เปิดสไลด์ปฐมนิเทศ",
             icoCls: "is-pptx",
             icoTxt: "P",
-            pdfHref: "exports/pdf/RACM303_2569_Orientation_Slides.pdf",
+            pdfHref: "exports/pdf/RACM303_2569_Orientation_Slides.pdf?v=20261221phc5",
             onOpen: () => {
               if (window.RACM_ORIENTATION_DECK) window.RACM_ORIENTATION_DECK.open(0);
             }
@@ -4303,7 +4312,7 @@
             badge: "▶ เปิดสไลด์ปฐมนิเทศ",
             icoCls: "is-pptx",
             icoTxt: "P",
-            pdfHref: "exports/pdf/RACM303_2569_Orientation_Slides.pdf",
+            pdfHref: "exports/pdf/RACM303_2569_Orientation_Slides.pdf?v=20261221phc5",
             onOpen: () => {
               if (window.RACM_ORIENTATION_DECK) window.RACM_ORIENTATION_DECK.open(0);
             }
@@ -4376,7 +4385,7 @@
                   badge: "🖨️ เปิดชุด Print-out",
                   icoCls: "is-faculty",
                   icoTxt: "🖨️",
-                  pdfHref: "exports/pdf/RACM303_2569_Faculty_Documents_Master.pdf",
+                  pdfHref: "exports/pdf/RACM303_2569_Faculty_Documents_Master.pdf?v=20261221phc5",
                   onOpen: openFileAction(() => {
                     if (api && api.openFacultyPrintoutHub) api.openFacultyPrintoutHub();
                     else navigateTvTab("manual");
