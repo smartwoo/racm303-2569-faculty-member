@@ -7,7 +7,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261221phc1";
+  const ASSET_VER = "20261221phc2";
   const PPTX_HREF = `exports/pptx/RACM303_2569_Orientation_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_Orientation_Slides.pdf?v=${ASSET_VER}`;
   const IMG_DIR = "assets/images/orientation";
@@ -1382,7 +1382,7 @@
                 </td>
                 <td class="is-panel">
                   <div><strong>Panel: PHC &amp; Health Promotion</strong></div>
-                  <div class="or-sch-room">13.30–17.00 น. เสริมความเข้มแข็งปฐมภูมิท่ามกลางความผันผวน (2C2-03)</div>
+                  <div class="or-sch-room">13.30–16.30 น. เสริมความเข้มแข็งปฐมภูมิท่ามกลางความผันผวน (2C2-03)</div>
                 </td>
                 <td class="is-sg">
                   <div><strong>พบ อ.ที่ปรึกษา ครั้งที่ 8 (SG8)</strong></div>

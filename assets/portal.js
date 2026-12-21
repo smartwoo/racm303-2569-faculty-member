@@ -4903,7 +4903,7 @@
 
   function buildIcsCalendarString(sessions, calName) {
     const ctx = getActivePersonalContext();
-    const stamp = "20261221T041000Z";
+    const stamp = "20261221T045000Z";
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
@@ -4933,8 +4933,8 @@
       lines.push("BEGIN:VEVENT");
       lines.push(`UID:${s.id}@racm303-2569.mahidol.ac.th`);
       lines.push(`DTSTAMP:${stamp}`);
-      if (s.id === "w5-d2-hs-exam") lines.push("SEQUENCE:2");
-      else if (s.id === "w3-d3-dhs-panel" || s.id === "w5-d3-panel-homeless" || s.id === "w5-d4-policy") lines.push("SEQUENCE:1");
+      if (s.id === "w5-d2-hs-exam" || s.id === "w5-d4-policy") lines.push("SEQUENCE:2");
+      else if (s.id === "w3-d3-dhs-panel" || s.id === "w5-d3-panel-homeless") lines.push("SEQUENCE:1");
 
       if (eff.isAllDay) {
         const dStart = eff.startISO.replace(/-/g, "");
@@ -13285,8 +13285,8 @@
       weekLabel: "สัปดาห์ที่ 5",
       dateTH: "วันพฤหัสบดีที่ 24 ธันวาคม 2569",
       shortDate: "พฤ. 24 ธ.ค. 69",
-      timeLabel: "13.30 – 17.00 น.",
-      hours: "3.5 ชม.",
+      timeLabel: "13.30 – 16.30 น.",
+      hours: "3 ชม.",
       room: "2C2-03 ชั้น 2 อาคารพรีคลินิก",
       title: "Panel Discussion: PHC and Health Promotion Strengthening in Real-World Political Turbulence: การเสริมสร้างความเข้มแข็งของระบบสุขภาพปฐมภูมิและการสร้างเสริมสุขภาพไทย ท่ามกลางความผันผวนทางการเมืองและนโยบาย",
       titleThSub: "กลไกคานงัดระบบสุขภาพปฐมภูมิ (PHC Levers) และการสร้างเสริมสุขภาพในระบบหลักประกันสุขภาพถ้วนหน้า จากมุมมอง 4 หน่วยงานหลัก (สปสช. · สสส. · กรมอนามัย · HITAP)",
