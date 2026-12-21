@@ -646,6 +646,16 @@
       };
     }
 
+    if (sess.id === "w5-d2-cld-ws") {
+      return {
+        label: t("เปิดสไลด์ ST2: System Archetypes (48 สไลด์)", "Open ST2: System Archetypes (48 Slides)"),
+        run: () => {
+          if (window.RACM_ST2_DECK) window.RACM_ST2_DECK.open(0);
+          else if (api && api.openSystemsForum) api.openSystemsForum("w5-d2-cld-ws");
+        }
+      };
+    }
+
     if (sess.hsModule && /^HS[1-6]$/i.test(sess.hsModule)) {
       const mod = sess.hsModule.toUpperCase();
       return {
@@ -1796,7 +1806,7 @@
               <button type="button" class="tv-episode-card ${esc(s.tone)}" id="tvSfCard-${esc(s.id)}" data-sf-id="${esc(s.id)}" data-ep-num="0${s.order}" data-tv-focus data-tv-row="4">
                 <span class="tv-ep-top">
                   <span class="tv-ep-code">${esc(s.code)}</span>
-                  <span class="tv-ep-weight">${esc(s.id === "w1-d1-global" ? "🎬 21 Slides · Screensaver" : s.kind === "panel" ? "🎬 Screensaver · Panel" : s.code === "ST1" ? "🖥️ 16 Slides · Systems" : "Systems Workshop")}</span>
+                  <span class="tv-ep-weight">${esc(s.id === "w1-d1-global" ? "🎬 21 Slides · Screensaver" : s.kind === "panel" ? "🎬 Screensaver · Panel" : s.code === "ST1" ? "🖥️ 16 Slides · Systems" : s.id === "w5-d2-cld-ws" ? "🖥️ 48 Slides · Archetypes" : "Systems Workshop")}</span>
                 </span>
                 <span class="tv-ep-bottom">
                   <span class="tv-ep-title">${esc(s.title)}</span>
@@ -3285,6 +3295,7 @@
       const slideOrPreviewOpen =
         ($("orientationDeckModal") && !$("orientationDeckModal").hidden) ||
         ($("st1DeckModal") && !$("st1DeckModal").hidden) ||
+        ($("st2DeckModal") && !$("st2DeckModal").hidden) ||
         ($("hs2DeckModal") && !$("hs2DeckModal").hidden) ||
         ($("gdrivePdfPreviewModal") && !$("gdrivePdfPreviewModal").hidden) ||
         ($("orientParticipantModal") && !$("orientParticipantModal").hidden);
@@ -5894,6 +5905,9 @@
     }
     if (window.RACM_ST1_DECK && typeof window.RACM_ST1_DECK.close === "function") {
       try { window.RACM_ST1_DECK.close(); } catch (_) {}
+    }
+    if (window.RACM_ST2_DECK && typeof window.RACM_ST2_DECK.close === "function") {
+      try { window.RACM_ST2_DECK.close(); } catch (_) {}
     }
     if (window.RACM_HS2_DECK && typeof window.RACM_HS2_DECK.close === "function") {
       try { window.RACM_HS2_DECK.close(); } catch (_) {}

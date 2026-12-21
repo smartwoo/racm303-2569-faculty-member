@@ -16356,6 +16356,31 @@
     );
 
     const heroActions = make("div", null, "tv-hero-actions");
+    if (sess.id === "w5-d2-cld-ws") {
+      const bSt2 = make("button", "🖥️ เปิด Slide ST2: System Archetypes (48 สไลด์ · 3 ชม.)", "tv-hero-btn is-primary");
+      bSt2.type = "button";
+      bSt2.addEventListener("click", () => {
+        if (window.RACM_ST2_DECK) window.RACM_ST2_DECK.open(0);
+      });
+      const bSt2Quiz = make("button", "🧪 Diagnostic Quiz (6 เคส)", "tv-hero-btn is-glass");
+      bSt2Quiz.type = "button";
+      bSt2Quiz.addEventListener("click", () => {
+        if (window.RACM_ST2_DECK) window.RACM_ST2_DECK.open(0, { jumpQuiz: true });
+      });
+      const bSt2Sum = make("a", "⬇ ใบสรุป (PDF)", "tv-hero-btn is-glass");
+      bSt2Sum.href = "exports/pdf/RACM303_2569_ST2_System_Archetypes_Summary.pdf?v=20261221st2v1";
+      bSt2Sum.target = "_blank";
+      const bSt2Ws = make("a", "⬇ ใบงาน Kim & Anderson (PDF)", "tv-hero-btn is-glass");
+      bSt2Ws.href = "exports/pdf/RACM303_2569_ST2_System_Archetypes_Worksheet.pdf?v=20261221st2v1";
+      bSt2Ws.target = "_blank";
+      heroActions.append(bSt2, bSt2Quiz, bSt2Sum, bSt2Ws);
+      if (ROLE === "faculty") {
+        const bSt2Key = make("a", "🔒 คู่มืออาจารย์ (PDF)", "tv-hero-btn is-glass");
+        bSt2Key.href = "exports/pdf/RACM303_2569_ST2_Facilitator_Key.pdf?v=20261221st2v1";
+        bSt2Key.target = "_blank";
+        heroActions.appendChild(bSt2Key);
+      }
+    }
     if (sessFullDoc) {
       const bReadFull = make("button", `① อ่านเอกสารคำสอนฉบับเต็ม (${sess.code})`, "tv-hero-btn is-primary");
       bReadFull.type = "button";
@@ -16547,6 +16572,33 @@
         sPdf.href = "exports/pdf/RACM303_2569_ST1_Slides.pdf";
         sPdf.setAttribute("download", "RACM303_2569_ST1_Slides.pdf");
         docBtnRow.appendChild(sPdf);
+      } else if (sess.id === "w5-d2-cld-ws") {
+        const bs2 = make("button", "🖥️ เปิด Slide ST2: System Archetypes (48 สไลด์ Interactive · 16:9)", "btn sm slide-ready-btn");
+        bs2.type = "button";
+        bs2.addEventListener("click", () => { if (window.RACM_ST2_DECK) window.RACM_ST2_DECK.open(0); });
+        docBtnRow.appendChild(bs2);
+        const s2Pdf = make("a", "⬇ Slide ST2 (PDF)", "btn sm pdf-red");
+        s2Pdf.href = "exports/pdf/RACM303_2569_ST2_System_Archetypes_Slides.pdf?v=20261221st2v1";
+        s2Pdf.setAttribute("download", "RACM303_2569_ST2_System_Archetypes_Slides.pdf");
+        docBtnRow.appendChild(s2Pdf);
+        const s2Pptx = make("a", "⬇ Slide ST2 (.pptx)", "btn sm");
+        s2Pptx.href = "exports/pptx/RACM303_2569_ST2_System_Archetypes_Slides.pptx?v=20261221st2v1";
+        s2Pptx.setAttribute("download", "RACM303_2569_ST2_System_Archetypes_Slides.pptx");
+        docBtnRow.appendChild(s2Pptx);
+        const s2Sum = make("a", "⬇ ใบสรุป 11 แม่แบบ (PDF)", "btn sm");
+        s2Sum.href = "exports/pdf/RACM303_2569_ST2_System_Archetypes_Summary.pdf?v=20261221st2v1";
+        s2Sum.setAttribute("download", "RACM303_2569_ST2_System_Archetypes_Summary.pdf");
+        docBtnRow.appendChild(s2Sum);
+        const s2Ws = make("a", "⬇ ใบงาน Ex. A–C (PDF)", "btn sm");
+        s2Ws.href = "exports/pdf/RACM303_2569_ST2_System_Archetypes_Worksheet.pdf?v=20261221st2v1";
+        s2Ws.setAttribute("download", "RACM303_2569_ST2_System_Archetypes_Worksheet.pdf");
+        docBtnRow.appendChild(s2Ws);
+        if (ROLE === "faculty") {
+          const s2Key = make("a", "🔒 คู่มืออาจารย์ & เฉลย (PDF)", "btn sm pdf-red");
+          s2Key.href = "exports/pdf/RACM303_2569_ST2_Facilitator_Key.pdf?v=20261221st2v1";
+          s2Key.setAttribute("download", "RACM303_2569_ST2_Facilitator_Key.pdf");
+          docBtnRow.appendChild(s2Key);
+        }
       } else if (sess.code === "HS2") {
         const bs = make("button", "🖥️ ④ เปิด Slide HS2 (94 สไลด์ · 16:9)", "btn sm slide-ready-btn");
         bs.type = "button";
@@ -50557,6 +50609,7 @@
     openFacultyPrintoutHub: () => openFacultyPrintoutHub(),
     openOrientationDeck: (idx, opts) => window.RACM_ORIENTATION_DECK && window.RACM_ORIENTATION_DECK.open(idx, opts),
     openSt1Deck: (idx, opts) => window.RACM_ST1_DECK && window.RACM_ST1_DECK.open(idx, opts),
+    openSt2Deck: (idx, opts) => window.RACM_ST2_DECK && window.RACM_ST2_DECK.open(idx, opts),
     openHs2Deck: (idx, opts) => window.RACM_HS2_DECK && window.RACM_HS2_DECK.open(idx, opts),
     openSpssDeck: (idx, opts) => window.RACM_SPSS_DECK && window.RACM_SPSS_DECK.open(idx, opts),
     openSelfQuizForModule: (mod, sub) => openSelfQuizForModule(mod, sub),
