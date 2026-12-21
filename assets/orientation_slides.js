@@ -7,7 +7,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261221phc3";
+  const ASSET_VER = "20261221phc4";
   const PPTX_HREF = `exports/pptx/RACM303_2569_Orientation_Slides.pptx?v=${ASSET_VER}`;
   const PDF_HREF = `exports/pdf/RACM303_2569_Orientation_Slides.pdf?v=${ASSET_VER}`;
   const IMG_DIR = "assets/images/orientation";
@@ -1354,8 +1354,8 @@
                   <div class="or-sch-room">08.30–12.30 น. · Open Note A4<br>(จัดสอบ 3 ห้องใหญ่ 2C2-01..03)</div>
                 </td>
                 <td class="is-panel">
-                  <div><strong>เสวนา 6BB สู่ระบบที่เป็นธรรม</strong></div>
-                  <div class="or-sch-room">09.00–12.00 น. “สุขภาวะข้างถนน”<br>(ห้องใหญ่ 2C2-03)</div>
+                  <div><strong>Panel: Beyond Health System Silos</strong></div>
+                  <div class="or-sch-room">09.00–12.00 น. ทลายกรอบระบบแยกส่วนฯ “สุขภาวะข้างถนน” (2C2-03)</div>
                 </td>
                 <td class="is-sg">
                   <div><strong>พบ อ.ที่ปรึกษา ครั้งที่ 6 (ต่อ)</strong></div>

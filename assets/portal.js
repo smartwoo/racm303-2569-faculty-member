@@ -4903,7 +4903,7 @@
 
   function buildIcsCalendarString(sessions, calName) {
     const ctx = getActivePersonalContext();
-    const stamp = "20261221T045000Z";
+    const stamp = "20261221T062500Z";
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
@@ -4933,8 +4933,8 @@
       lines.push("BEGIN:VEVENT");
       lines.push(`UID:${s.id}@racm303-2569.mahidol.ac.th`);
       lines.push(`DTSTAMP:${stamp}`);
-      if (s.id === "w5-d2-hs-exam" || s.id === "w5-d4-policy") lines.push("SEQUENCE:2");
-      else if (s.id === "w3-d3-dhs-panel" || s.id === "w5-d3-panel-homeless") lines.push("SEQUENCE:1");
+      if (s.id === "w5-d2-hs-exam" || s.id === "w5-d3-panel-homeless" || s.id === "w5-d4-policy") lines.push("SEQUENCE:2");
+      else if (s.id === "w3-d3-dhs-panel") lines.push("SEQUENCE:1");
 
       if (eff.isAllDay) {
         const dStart = eff.startISO.replace(/-/g, "");
@@ -13238,8 +13238,8 @@
       timeLabel: "09.00 – 12.00 น.",
       hours: "3 ชม.",
       room: "2C2-03 ชั้น 2 อาคารพรีคลินิก",
-      title: "Panel Discussion: Connecting the Six Building Blocks for Health Equity “เชื่อม 6 องค์ประกอบสู่ระบบสุขภาพที่เป็นธรรม: บทเรียนเชิงรุกจาก ‘สุขภาวะข้างถนน’”",
-      titleThSub: "เมื่อระบบสุขภาพไม่ได้แยกส่วน: เชื่อม 6 องค์ประกอบเพื่อความเป็นธรรมทางสุขภาพผ่านบทเรียนเชิงรุกกลุ่มคนไร้บ้าน",
+      title: "Panel Discussion: Beyond Health System Silos: Redesigning Health Systems for Equity — ทลายกรอบระบบสุขภาพแยกส่วนเพื่อความเป็นธรรม ผ่านบทเรียนคนไร้บ้านโดยทีม “สุขภาวะข้างถนน”",
+      titleThSub: "ทลายกรอบระบบสุขภาพแยกส่วนเพื่อความเป็นธรรม ผ่านบทเรียนคนไร้บ้านโดยทีม ‘สุขภาวะข้างถนน’",
       speakers:
         "วิทยากร: นพ.ภูริทัต แสงทองพานิชกุล (ผอ.รพ.ราชพิพัฒน์), นพ.อานนท์ กุลธรรมานุสรณ์, อ.อนรรฆ พิทักษ์ธานิน, รศ. ภญ. ดร.ยุพดี ศิริสินสุข | ผู้ดำเนินการอภิปราย: อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",
       examBadge: "นอกข้อสอบ HS1–HS6 · บูรณาการครบ 6 บท",
