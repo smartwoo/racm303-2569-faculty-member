@@ -1355,7 +1355,7 @@
                 </td>
                 <td class="is-panel">
                   <div><strong>Panel: Beyond Health System Silos</strong></div>
-                  <div class="or-sch-room">09.00–12.00 น. ทลายกรอบระบบแยกส่วนฯ “สุขภาวะข้างถนน” (2C2-03)</div>
+                  <div class="or-sch-room">09.00–12.00 น. ทลายกรอบต่างคนต่างทำฯ “สุขภาวะข้างถนน” (2C2-03)</div>
                 </td>
                 <td class="is-sg">
                   <div><strong>พบ อ.ที่ปรึกษา ครั้งที่ 6 (ต่อ)</strong></div>

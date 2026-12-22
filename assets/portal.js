@@ -3681,7 +3681,7 @@
           } else if (s.zoom) {
             chip.appendChild(make("span", "Zoom", "chip-zoom"));
           }
-          chip.addEventListener("click", () => openEventModal(s));
+          chip.addEventListener("click", () => openScheduleEntry(s));
           evWrap.appendChild(chip);
         });
 
@@ -4001,7 +4001,7 @@
           if (heightPx >= 58) {
             block.appendChild(make("span", eff.personalLabel || eff.room, "ev-room"));
           }
-          block.addEventListener("click", () => openEventModal(s));
+          block.addEventListener("click", () => openScheduleEntry(s));
           col.appendChild(block);
         });
         body.appendChild(col);
@@ -4168,7 +4168,17 @@
         badges.appendChild(make("span", `Zoom ID: ${s.zoom.id}`, "badge cat-EP"));
       }
       bodyCol.appendChild(badges);
-      bodyCol.appendChild(make("h3", eff.title));
+      const heading = make("h3", eff.title);
+      if (hasDirectPanel(s)) {
+        const link = make("a", eff.title);
+        link.href = panelHashForSession(s.id);
+        link.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          openSessionSlide(s.id);
+        });
+        heading.replaceChildren(link);
+      }
+      bodyCol.appendChild(heading);
       if (s.objectives) {
         bodyCol.appendChild(make("p", s.objectives, "session-objectives"));
       }
@@ -4448,8 +4458,14 @@
       const tdTitle = document.createElement("td");
       const titleBtn = make("button", eff.title || s.title, "sched-row-title-btn");
       titleBtn.type = "button";
-      titleBtn.addEventListener("click", () => openEventModal(s));
+      titleBtn.addEventListener("click", () => openScheduleEntry(s));
       tdTitle.appendChild(titleBtn);
+      if (hasDirectPanel(s)) {
+        const details = make("button", tr("รายละเอียดคาบ", "Session details"), "spec-hs-jump-link");
+        details.type = "button";
+        details.addEventListener("click", () => openEventModal(s));
+        tdTitle.appendChild(details);
+      }
       const targetHsMod = s.hsModule || (/^HS[1-6]$/.test(s.docLink || "") ? s.docLink : "");
       if (targetHsMod && !isHol) {
         const hsJump = make("button", `💬 Discussion ${targetHsMod}`, "spec-hs-jump-link");
@@ -4643,6 +4659,15 @@
   }
 
   /* ---------- Interactive Calendar Event Detail Popover Modal ---------- */
+  function hasDirectPanel(session) {
+    return session.code === "PANEL-6BB" && getSessionSlideRecord(session.id)?.isBuiltInPanelDeck;
+  }
+
+  function openScheduleEntry(session) {
+    if (hasDirectPanel(session)) openSessionSlide(session.id);
+    else openEventModal(session);
+  }
+
   function openEventModal(session) {
     const modal = $("calendarEventModal");
     const card = $("calendarEventModalCard");
@@ -13227,6 +13252,8 @@
       order: 5,
       tone: "sf-5",
       code: "PANEL-6BB",
+      caseModule: "HS5",
+      caseLabel: "สุขภาวะข้างถนน",
       driveFileName: "05_PANEL_Homeless_Health.md",
       kind: "panel",
       kindLabel: "Panel Discussion · กรณีศึกษาโลกจริง",
@@ -13240,10 +13267,10 @@
       timeLabel: "09.00 – 12.00 น.",
       hours: "3 ชม.",
       room: "2C2-03 ชั้น 2 อาคารพรีคลินิก",
-      title: "Panel Discussion: Beyond Health System Silos: Redesigning Health Systems for Equity — ทลายกรอบระบบสุขภาพแยกส่วนเพื่อความเป็นธรรม ผ่านบทเรียนคนไร้บ้านโดยทีม “สุขภาวะข้างถนน”",
-      titleThSub: "ทลายกรอบระบบสุขภาพแยกส่วนเพื่อความเป็นธรรม ผ่านบทเรียนคนไร้บ้านโดยทีม ‘สุขภาวะข้างถนน’",
+      title: "Panel Discussion: Beyond Health System Silos: Redesigning Health Systems for Equity — ทลายกรอบต่างคนต่างทำ เพื่อความเป็นธรรมทางสุขภาพ ผ่านบทเรียนคนไร้บ้านโดยทีม “สุขภาวะข้างถนน”",
+      titleThSub: "ทลายกรอบต่างคนต่างทำ เพื่อความเป็นธรรมทางสุขภาพ ผ่านบทเรียนคนไร้บ้านโดยทีม ‘สุขภาวะข้างถนน’",
       speakers:
-        "วิทยากร: นพ.อานนท์ กุลธรรมานุสรณ์, อ.อนรรฆ พิทักษ์ธานิน, รศ. ภญ. ดร.ยุพดี ศิริสินสุข, คุณเกตุแก้ว นิลยาน (ผู้อำนวยการกลุ่มภารกิจด้านการพยาบาล โรงพยาบาลราชพิพัฒน์) | ผู้ดำเนินการอภิปราย: อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",
+        "วิทยากร นพ.อานนท์ กุลธรรมานุสรณ์ (สุขภาวะข้างถนน), อ.อนรรฆ พิทักษ์ธานิน (สถาบันเอเชียศึกษา จุฬาฯ และแผนงานสุขภาวะคนไร้บ้าน สสส.), รศ. ภญ. ดร.ยุพดี ศิริสินสุข (สปสช.), คุณเกตุแก้ว นิลยาน (ผู้อำนวยการกลุ่มภารกิจด้านการพยาบาล โรงพยาบาลราชพิพัฒน์ กทม.) | ผู้ดำเนินการอภิปราย อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์",
       examBadge: "นอกข้อสอบ HS1–HS6 · บูรณาการครบ 6 บท",
       whyImportant:
         "แสดงให้เห็นชีวิตจริงเมื่อองค์ประกอบทั้ง 6 ของระบบสุขภาพเชื่อมโยงกัน (Connecting the Six Building Blocks) ผ่านบทเรียนการทำงานเชิงรุกร่วมกับชุมชนคนไร้บ้านและเครือข่ายโรงพยาบาล/ภาคประชาสังคม สะท้อนมิติความเป็นธรรม ปฐมภูมิเชิงรุก และสิทธิสุขภาพอย่างเป็นรูปธรรม",
@@ -13264,11 +13291,13 @@
         "วัตถุดิบเชิงคุณค่าและเจตคติความเป็นธรรมสำหรับบันทึกสะท้อนคิด SRN 2"
       ],
       guidingQuestions: [
-        "สำหรับชุมชนคนไร้บ้าน อุปสรรคด้านสิทธิ บัตรประชาชน ที่อยู่อาศัย และอคติทางสังคม ทำให้ 6 องค์ประกอบของระบบสุขภาพขาดการเชื่อมต่อกันตรงจุดใด?",
-        "บทเรียนเชิงรุกจาก 'สุขภาวะข้างถนน' และโรงพยาบาลเครือข่ายช่วยให้เราเห็นแนวทางออกแบบระบบบริการปฐมภูมิเพื่อลดความเหลื่อมล้ำได้อย่างไร?"
+        "ประสบการณ์ใดพาวิทยากรแต่ละท่านมาทำงานกับคนไร้บ้าน และทำให้มองปัญหาต่างไปจากเดิมอย่างไร?",
+        "เมื่อเจออุปสรรคเรื่องสิทธิ ที่พักฟื้น หรือกติกาของหน่วยงาน ทีมใช้ข้อมูลจากหน้างานและทักษะอะไรเพื่อหาทางออกร่วมกัน?",
+        "แพทย์ ทีมสุขภาพ และชุมชนคนไร้บ้านมีบทบาทอย่างไร และมีโอกาสร่วมกันพัฒนาการดูแลตรงไหนบ้าง?",
+        "ข้อคิดใดจากวิทยากรที่เราอยากนำไปใช้เมื่อต้องดูแลผู้ป่วยและทำงานร่วมกับชุมชน?"
       ],
       facultyNote:
-        "รวมมุมมองครบทั้งผู้อำนวยการโรงพยาบาล นักวิจัยระบบสุขภาพ นักวิชาการด้านคนไร้บ้าน และผู้ขับเคลื่อนระบบหลักประกันสุขภาพ/คุ้มครองผู้บริโภค",
+        "ชวนเชื่อมมุมมองของทีมสุขภาวะข้างถนน นักวิชาการด้านคนไร้บ้าน ผู้บริหารงานพยาบาล และผู้ขับเคลื่อนระบบหลักประกันสุขภาพ",
       searchKeywords:
         "connecting six building blocks health equity สุขภาวะข้างถนน คนไร้บ้าน homeless เกตุแก้ว นิลยาน ราชพิพัฒน์ อานนท์ กุลธรรมานุสรณ์ อนรรฆ พิทักษ์ธานิน ยุพดี ศิริสินสุข กลุ่มเปราะบาง"
     },
@@ -13421,7 +13450,7 @@
           "w1-d1-global": tr("2. Panel · SBP & Global", "2. Panel · SBP & Global"),
           "w3-d3-dhs-panel": tr("3. Workshop · เรียนรู้ชุมชน", "3. Workshop · Community"),
           "w5-d2-cld-ws": tr("4. ST2 Workshop · CLD", "4. ST2 Workshop · CLD"),
-          "w5-d3-panel-homeless": tr("5. Panel · เชื่อม 6BB", "5. Panel · 6BB Equity"),
+          "w5-d3-panel-homeless": tr("5. Panel · สุขภาวะข้างถนน", "5. Panel · Beyond Health System Silos"),
           "w5-d4-policy": tr("6. Panel · ปฐมภูมิ & สร้างเสริมสุขภาพ", "6. Panel · PHC & HP")
         };
 
@@ -16314,6 +16343,17 @@
     }
   }
 
+  function appendPanelCaseButton(container, sess, className, closeModalFirst) {
+    if (!sess?.caseModule) return;
+    const btn = make("button", `Case Discussion ${sess.caseModule} · ${sess.caseLabel}`, className);
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      if (closeModalFirst) closeEventModal();
+      openHsDiscussion(sess.caseModule);
+    });
+    container.appendChild(btn);
+  }
+
   function buildSystemsForumSessionSpotlightDOM(sess) {
     const slideRec = typeof getSessionSlideRecord === "function" ? getSessionSlideRecord(sess.id) : null;
     const idx = HS_BEYOND_SESSIONS.findIndex((x) => x.id === sess.id);
@@ -16345,9 +16385,18 @@
     );
 
     const heroBody = make("div", null, "tv-hero-body");
+    const directPanel = hasDirectPanel(sess);
+    const attendance = directPanel && SCHED.sessions.find(item => item.id === sess.id)?.format;
+    if (directPanel) {
+      heroBody.style.cursor = "pointer";
+      heroBody.title = tr("เปิดสไลด์เสวนา", "Open panel slides");
+      heroBody.addEventListener("click", () => {
+        if (!window.getSelection()?.toString()) openSessionSlide(sess.id);
+      });
+    }
     heroBody.append(
       make("h3", sess.title, "tv-hero-title"),
-      make("p", sess.titleThSub, "hs-atv-hero-note"),
+      make("p", attendance || sess.titleThSub, "hs-atv-hero-note"),
       make(
         "p",
         `📅 ${sess.dateTH} (${sess.timeLabel})  ·  📍 ห้อง ${sess.room}  ·  👨‍⚕️ ${sess.speakers}`,
@@ -16439,6 +16488,13 @@
         dlPptxBtn.setAttribute("download", slideRec.pptxHref.split("/").pop().split("?")[0]);
         heroActions.appendChild(dlPptxBtn);
       }
+      if (slideRec.isBuiltInPanelDeck && slideRec.pdfHref) {
+        const pdf = make("a", "⬇ ดาวน์โหลด PDF", "tv-hero-btn is-glass");
+        pdf.href = slideRec.pdfHref;
+        pdf.dataset.bypassPdfPreview = "1";
+        pdf.download = slideRec.pdfHref.split("/").pop().split("?")[0];
+        heroActions.appendChild(pdf);
+      }
     } else if (ROLE === "faculty") {
       const upSlBtn = make(
         "button",
@@ -16468,6 +16524,7 @@
       heroActions.appendChild(vdoHeroBtn);
     }
 
+    appendPanelCaseButton(heroActions, sess, "tv-hero-btn is-glass");
     const schedBtn = make(
       "button",
       ROLE === "faculty" ? tr("📅 เปิดดูตารางสอน", "📅 Open Schedule") : tr("📅 เปิดดูตารางเรียน", "📅 Open Schedule"),
@@ -17205,6 +17262,7 @@
       }
 
       const openSpotlight = () => {
+        if (hasDirectPanel(s)) return openSessionSlide(s.id);
         state.sfSelectedId = s.id;
         renderSystemsForumView();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -17213,6 +17271,7 @@
       card.append(top, mid, pills);
       card.addEventListener("click", openSpotlight);
       card.addEventListener("keydown", (ev) => {
+        if (ev.target !== card) return;
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
           openSpotlight();
@@ -17512,10 +17571,11 @@
         matched.forEach((s) => {
           const slideRec = typeof getSessionSlideRecord === "function" ? getSessionSlideRecord(s.id) : null;
           const fileName = s.driveFileName || `0${s.order}_${s.code}.md`;
+          const directPanel = hasDirectPanel(s);
           const card = make("div", null, "gdrive-file-card");
           card.tabIndex = 0;
           card.setAttribute("role", "button");
-          card.setAttribute("aria-label", `เปิดรายละเอียด ${s.code}: ${s.title}`);
+          card.setAttribute("aria-label", `${directPanel ? "เปิดสไลด์" : "เปิดรายละเอียด"} ${s.code}: ${s.title}`);
 
           const cHead = make("div", null, "gdrive-card-head");
           cHead.append(
@@ -17539,7 +17599,7 @@
             `<div class="gd-doc-sub">${escapeHtml(s.titleThSub)}</div>` +
             `<div class="gd-doc-sub" style="margin-top:4px;font-weight:600">👨‍⚕️ ${escapeHtml(s.speakers)}</div>` +
             `</div>` +
-            `<span class="gd-mini-open-pill">🧭 คลิกดูกรอบแนวคิด &amp; คำถามชวนคิด</span>`;
+            `<span class="gd-mini-open-pill">${directPanel ? "🎬 เปิดสไลด์เสวนา" : "🧭 คลิกดูกรอบแนวคิด &amp; คำถามชวนคิด"}</span>`;
           card.appendChild(thumb);
 
           const cFoot = make("div", null, "gdrive-card-foot");
@@ -17562,7 +17622,7 @@
             });
             footAct.appendChild(ub);
           }
-          const ob = make("button", "เปิดดู →", "gdrive-row-open-btn");
+          const ob = make("button", directPanel ? "รายละเอียด →" : "เปิดดู →", "gdrive-row-open-btn");
           ob.type = "button";
           ob.addEventListener("click", (ev) => {
             ev.stopPropagation();
@@ -17575,16 +17635,15 @@
           card.appendChild(cFoot);
 
           card.addEventListener("click", () => {
+            if (directPanel) return openSessionSlide(s.id);
             state.sfSelectedId = s.id;
             renderSystemsForumView();
             window.scrollTo({ top: 0, behavior: "smooth" });
           });
           card.addEventListener("keydown", (ev) => {
-            if (ev.key === "Enter" || ev.key === " ") {
+            if (ev.target === card && (ev.key === "Enter" || ev.key === " ")) {
               ev.preventDefault();
-              state.sfSelectedId = s.id;
-              renderSystemsForumView();
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              card.click();
             }
           });
           grid.appendChild(card);
@@ -17642,6 +17701,7 @@
           tdAct.appendChild(actRow);
           trEl.appendChild(tdAct);
           trEl.addEventListener("click", () => {
+            if (hasDirectPanel(s)) return openSessionSlide(s.id);
             state.sfSelectedId = s.id;
             renderSystemsForumView();
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -38638,9 +38698,8 @@
       actRow.appendChild(aLink);
     }
     if (typeof hasUploadedSessionSlide === "function" && hasUploadedSessionSlide(sess.id)) {
-      const pMap = { "w1-d1-global": "#panel-global", "w3-d3-dhs-panel": "#panel-dhs", "w5-d3-panel-homeless": "#panel-6bb", "w5-d4-policy": "#panel-policy" };
       const slQuick = make("a", "🎬 Slide →", "cq-link-btn is-primary");
-      slQuick.href = pMap[sess.id] || "#";
+      slQuick.href = panelHashForSession(sess.id) || "#";
       slQuick.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -38658,7 +38717,7 @@
       actRow.appendChild(readBtn);
     }
     if (actRow.childElementCount) item.appendChild(actRow);
-    item.addEventListener("click", () => openEventModal(sess));
+    item.addEventListener("click", () => openScheduleEntry(sess));
     return item;
   }
 
@@ -39801,6 +39860,15 @@
     });
   }
 
+  function panelHashForSession(sessionId) {
+    return ({
+      "w1-d1-global": "#panel-global",
+      "w3-d3-dhs-panel": "#panel-dhs",
+      "w5-d3-panel-homeless": "#panel-6bb",
+      "w5-d4-policy": "#panel-policy"
+    })[sessionId] || "";
+  }
+
   function getSessionSlideRecord(sessionId) {
     if (!sessionId) return null;
     const reg = getSlidesRegistry();
@@ -39857,6 +39925,8 @@
         uploadedAt: "ประจำรายวิชา 2569"
       };
     }
+    const panel = window.RACM_PANEL_DECK?.getSlideRecord?.(sessionId);
+    if (panel?.sessionId === sessionId && panel.isBuiltInPanelDeck) return panel;
     const PANEL_BUILT_IN_MAP = {
       "w1-d1-global": {
         panelDeckId: "w1-d1-global",
@@ -40123,13 +40193,15 @@
     }
     if (rec.isBuiltInPanelDeck) {
       if (!forceDownload && window.RACM_PANEL_DECK) {
+        hideCalendarHoverPopover();
         window.RACM_PANEL_DECK.open(rec.panelDeckId || sessionId, 0);
         return;
       }
-      if (rec.pptxHref) {
+      if (rec.pptxHref || rec.pdfHref) {
         const a = document.createElement("a");
-        a.href = rec.pptxHref;
-        a.download = rec.pptxHref.split("/").pop() || "RACM303_2569_Physician_Roles_Moderator.pptx";
+        a.href = rec.pptxHref || rec.pdfHref;
+        a.download = a.pathname.split("/").pop();
+        a.dataset.bypassPdfPreview = "1";
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -40465,13 +40537,7 @@
 
     const slideRec = getSessionSlideRecord(session.id);
     if (slideRec) {
-      const panelHashMap = {
-        "w1-d1-global": "#panel-global",
-        "w3-d3-dhs-panel": "#panel-dhs",
-        "w5-d3-panel-homeless": "#panel-6bb",
-        "w5-d4-policy": "#panel-policy"
-      };
-      const panelHash = slideRec.isBuiltInPanelDeck ? (panelHashMap[session.id] || "#panel-global") : "";
+      const panelHash = slideRec.isBuiltInPanelDeck ? panelHashForSession(session.id) : "";
       const bSlide = make(
         "a",
         slideRec.isBuiltInPanelDeck
@@ -40500,8 +40566,12 @@
       if (slideRec.pdfHref) {
         const aPdf = make("a", "⬇ PDF", "btn sm");
         aPdf.href = slideRec.pdfHref;
+        if (slideRec.isBuiltInPanelDeck) aPdf.dataset.bypassPdfPreview = "1";
         aPdf.download = slideRec.pdfHref.split("/").pop().split("?")[0] || "RACM303_2569_Slides.pdf";
         container.appendChild(aPdf);
+      }
+      if (slideRec.isBuiltInPanelDeck) {
+        appendPanelCaseButton(container, getSystemsForumSessionById(session.id), "btn sm", closeModalFirst);
       }
     } else if (session.id === "w2-d4-ep678") {
       [
@@ -40568,6 +40638,12 @@
   function showCalendarHoverPopover(anchorEl, sessionId) {
     const session = (SCHED.sessions || []).find((s) => s.id === sessionId);
     if (!session || !anchorEl) return;
+    // On touch screens a synthetic mouseover can cover the panel link before the tap fires.
+    const directPanel = hasDirectPanel(session);
+    if (directPanel && window.matchMedia("(hover: none)").matches) {
+      hideCalendarHoverPopover();
+      return;
+    }
     if (calHoverHideTimer) {
       clearTimeout(calHoverHideTimer);
       calHoverHideTimer = null;
@@ -40648,9 +40724,12 @@
     }
 
     if (slideRec && !isHol) {
-      const pHovMap = { "w1-d1-global": "#panel-global", "w3-d3-dhs-panel": "#panel-dhs", "w5-d3-panel-homeless": "#panel-6bb", "w5-d4-policy": "#panel-policy" };
-      const hovHash = slideRec.isBuiltInPanelDeck ? (pHovMap[session.id] || "#panel-global") : "";
-      const slideBtn = make("a", `🎬 Slide: ${slideRec.fileName || "เปิดดู"}`, "cal-mat-btn is-slide-ready");
+      const hovHash = slideRec.isBuiltInPanelDeck ? panelHashForSession(session.id) : "";
+      const slideBtn = make(
+        "a",
+        directPanel ? `🎬 เปิดสไลด์ · ${hoverBeyond.caseLabel}` : `🎬 Slide: ${slideRec.fileName || "เปิดดู"}`,
+        "cal-mat-btn is-slide-ready"
+      );
       slideBtn.href = hovHash || "#";
       slideBtn.style.textDecoration = "none";
       slideBtn.title = `อัปโหลดโดย ${slideRec.uploadedBy || "อาจารย์"} (${slideRec.uploadedAt || ""})`;
@@ -40707,8 +40786,9 @@
     const vh = window.innerHeight || 820;
     let left = Math.max(12, Math.min(rect.left, vw - popW - 14));
     let top = rect.bottom + 8;
-    if (top + 185 > vh && rect.top > 195) {
-      top = Math.max(10, rect.top - 184);
+    const height = directPanel ? pop.offsetHeight + 8 : 185;
+    if (top + height > vh && rect.top > height + 10) {
+      top = Math.max(10, rect.top - (directPanel ? height : 184));
     }
     pop.style.left = `${Math.round(left)}px`;
     pop.style.top = `${Math.round(top)}px`;

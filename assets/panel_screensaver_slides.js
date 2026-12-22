@@ -1319,6 +1319,9 @@
     }
   };
 
+  const equity = window.RACM_EQUITY_PANEL;
+  if (equity) PANEL_DECKS[equity.id] = equity;
+
   /* ---------- Runtime State ---------- */
   const state = {
     isOpen: false,
@@ -1427,6 +1430,7 @@
   }
 
   function getQaScanUrl() {
+    if (equity && state.deckId === equity.id) return `${PROD_STUDENT_BASE}#${equity.qaSlug}`;
     try {
       const host = window.location.hostname || "";
       if (host === "localhost" || host === "127.0.0.1") {
@@ -2226,7 +2230,7 @@
       return;
     }
 
-    if (body.classList.contains("is-takeaway-mode")) {
+    if (body.classList.contains("is-takeaway-mode") || getCurrentDeck() === equity) {
       modal.style.setProperty("--psv-fit-scale", "1");
       return;
     }
@@ -2266,6 +2270,10 @@
   }
 
   /* ---------- Crossfade Backdrop, Panoramic Wall & Speaker Die-Cut Logo Halo ---------- */
+  function useLiveQaLayout(slide) {
+    return slide.type === "qa" && (getCurrentDeck() !== equity || getVisibleQaList(state.deckId).length > 0);
+  }
+
   function updateBackdropForSlide(slide) {
     const modal = document.getElementById("panelDeckModal");
     if (!modal || !slide) return;
@@ -2281,7 +2289,7 @@
     const isTimelineAll = Boolean(slide.type === "timeline" && Array.isArray(slide.milestones) && slide.milestones.length);
     const isTakeaway = slide.type === "takeaway-cover" || slide.type === "takeaway-visual";
     modal.classList.toggle("is-multi-station-bg", isTimelineAll);
-    modal.classList.toggle("is-qa-stage", slide.type === "qa");
+    modal.classList.toggle("is-qa-stage", useLiveQaLayout(slide));
     modal.classList.toggle("is-takeaway-stage", isTakeaway);
 
     const multiWall = document.getElementById("psvMultiBgWall");
@@ -2399,7 +2407,7 @@
           <span class="psv-qa-live-pill"><span class="psv-qa-live-dot"></span>LIVE FLOOR Q&amp;A</span>
           <span class="psv-qa-author-badge">กำลังเปิดรับคำถามสดจากฟลอร์ (0 ข้อ)</span>
         </div>
-        <span class="psv-qa-clicker-status is-all-done">🖱️ คลิกเมาส์ หรือกด Clicker (→) เพื่อไป Q5</span>
+        <span class="psv-qa-clicker-status is-all-done">กด → เพื่อไปสไลด์ถัดไป</span>
       `;
     }
     const cur = qList[focusIdx] || qList[0];
@@ -2410,7 +2418,7 @@
     const statusHtml =
       remaining > 0
         ? `<span class="psv-qa-clicker-status">🕹️ Clicker (→) คำถามถัดไป · เหลืออีก ${remaining} ข้อ</span>`
-        : `<span class="psv-qa-clicker-status is-all-done">✓ ครบทุกคำถามแล้ว · Clicker (→) ไปสไลด์ถัดไป (Q5)</span>`;
+        : `<span class="psv-qa-clicker-status is-all-done">✓ ครบทุกคำถามแล้ว · กด → เพื่อไปสไลด์ถัดไป</span>`;
 
     return `
       <div class="psv-qa-spot-meta-left">
@@ -2457,7 +2465,7 @@
         ${stepBtnsHtml}
         <button type="button" class="psv-qa-step-btn psv-qa-ask-btn" data-psv-act="open-qa-composer" title="เปิดหน้าต่างพิมพ์ส่งคำถามสดขึ้นจอ">✍️ ส่งคำถามสด</button>
         ${hideBtnHtml}
-        <button type="button" class="psv-qa-skip-slide-btn" data-psv-act="force-next-slide" title="คลิกเมาส์เพื่อข้ามไปสไลด์ถัดไป (Slide 13 · Q5) ได้ทันทีโดยไม่ต้องเลื่อนครบทุกคำถาม">🖱️ ไปสไลด์ถัดไป (Q5) ›</button>
+        <button type="button" class="psv-qa-skip-slide-btn" data-psv-act="force-next-slide" title="ข้ามคำถามที่เหลือและไปสไลด์ถัดไป">ไปสไลด์ถัดไป ›</button>
       </div>
     `;
   }
@@ -2470,6 +2478,9 @@
   }
 
   function renderSlideInnerHtml(deck, slide) {
+    if (deck === equity && !useLiveQaLayout(slide)) {
+      return deck.render(slide, { esc, buildQrSvg, qaUrl: getQaScanUrl() });
+    }
     if (slide.type === "cover") {
       const castHtml = (slide.cast || [])
         .map((c) => {
@@ -2813,7 +2824,7 @@
             <div>
               <div class="psv-qa-qr-title">📱 สแกนพิมพ์คำถามสด</div>
               <div class="psv-qa-qr-sub">กดส่งแล้วขึ้นจอใหญ่ทันที</div>
-              <div class="psv-qa-qr-slug" style="margin-top:4px">#${esc(QA_HASH_SLUG)}</div>
+              <div class="psv-qa-qr-slug" style="margin-top:4px">#${esc(deck.qaSlug || QA_HASH_SLUG)}</div>
             </div>
           </aside>
         </div>
@@ -2967,6 +2978,14 @@
   function renderModeratorDrawerHtml(slide) {
     if (ROLE !== "faculty") return "";
     const mn = slide && slide.moderatorNotes;
+    if (!mn && slide && slide.notes) {
+      return `
+        <div class="psv-mod-sec">
+          <div class="psv-mod-kicker">🎙️ โพยผู้ดำเนินการอภิปราย · ${esc(slide.navLabel || slide.title || "")}</div>
+          <p style="margin:0;white-space:pre-line;line-height:1.65">${esc(slide.notes)}</p>
+        </div>
+      `;
+    }
     if (!mn) {
       return `
         <div class="psv-mod-sec">
@@ -3064,7 +3083,12 @@
     wrap.innerHTML = renderQaComposerFeedHtml(state.deckId || "w1-d1-global");
   }
 
+  function qaSlideIndex() {
+    return getCurrentDeck().slides.findIndex(slide => slide.type === "qa");
+  }
+
   function refreshQrModalCountOnly(deckId) {
+    if (deckId && deckId !== state.deckId) return;
     const pill = document.getElementById("psvQrLiveCountPill");
     if (!pill) return;
     const qList = getVisibleQaList(deckId || state.deckId || "w1-d1-global");
@@ -3072,8 +3096,8 @@
     pill.classList.toggle("has-questions", cnt > 0);
     pill.textContent =
       cnt > 0
-        ? `🟢 รับคำถามสดเข้าคิวแล้ว ${cnt} ข้อ · คลิกเปิด Slide 12 →`
-        : "📡 พร้อมรับคำถามสดขึ้นจอ Slide 12 (0 ข้อ)";
+        ? `🟢 รับคำถามสดเข้าคิวแล้ว ${cnt} ข้อ · คลิกเปิดสไลด์ ${qaSlideIndex() + 1} →`
+        : `📡 พร้อมรับคำถามสดขึ้นจอสไลด์ ${qaSlideIndex() + 1} (0 ข้อ)`;
   }
 
   function ensureQaComposerElement() {
@@ -3114,7 +3138,7 @@
         const wasStandalone = state.qaComposerStandalone;
         closeQaComposerModal(true);
         if (wasStandalone || !state.isOpen) {
-          openDeck(state.deckId || "w1-d1-global", 11);
+          openDeck(state.deckId, qaSlideIndex());
         }
       }
     });
@@ -3166,8 +3190,8 @@
   }
 
   function openQaComposerModal(deckId, standalone) {
-    initLiveSync();
     if (deckId) state.deckId = resolveDeckId(deckId);
+    initLiveSync();
     state.qrLightboxOpen = false;
     const qrM = document.getElementById("psvQrModal");
     if (qrM) qrM.hidden = true;
@@ -3180,7 +3204,9 @@
     const online = connectedBrokers.size > 0;
     const savedAuthor = getSavedQaAuthor();
 
-    const targetsHtml = QA_TARGET_OPTIONS.map(
+    const targets = deck.qaTargets || QA_TARGET_OPTIONS;
+    if (!targets.includes(state.qaSelectedTarget)) state.qaSelectedTarget = targets[0];
+    const targetsHtml = targets.map(
       (t) =>
         `<button type="button" class="psv-qac-target-chip${t === state.qaSelectedTarget ? " is-selected" : ""}" data-qac-target="${esc(t)}">${esc(t)}</button>`
     ).join("");
@@ -3208,7 +3234,7 @@
           <div>
             <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;color:#fbbf24;text-transform:uppercase;margin-bottom:4px">${esc(deck.code)} · LIVE FLOOR QUESTIONS</div>
             <h2 class="psv-qac-title">ส่งคำถามสดขึ้นเวทีเสวนา</h2>
-            <p class="psv-qac-sub">พิมพ์คำถามหรือประเด็นที่อยากแลกเปลี่ยนกับอาจารย์วิทยากร — เมื่อกดส่งจะปรากฏแบบเรียลไทม์บนจอ Slide 12 ทันที</p>
+            <p class="psv-qac-sub">คำถามจะแสดงบนจอสไลด์ ${qaSlideIndex() + 1} และในรายการคำถามสาธารณะ กรุณางดชื่อผู้ป่วยและข้อมูลที่ระบุตัวบุคคลได้</p>
           </div>
 
           <div>
@@ -3260,7 +3286,7 @@
         if (sp.has("qa")) { sp.delete("qa"); touched = true; }
         if (sp.has("ask")) { sp.delete("ask"); touched = true; }
         const h = (window.location.hash || "").replace(/^#/, "").toLowerCase();
-        const clearHash = h === QA_HASH_SLUG || h === "panel-global-qa";
+        const clearHash = h === QA_HASH_SLUG || h === "panel-global-qa" || h === equity?.qaSlug;
         if (touched || clearHash) {
           const rest = sp.toString();
           const nextHash = clearHash ? "" : window.location.hash || "";
@@ -3323,6 +3349,19 @@
       <main class="psv-stage-viewport" id="psvStageViewport">
         <div class="psv-slide-body" id="psvSlideBody"></div>
       </main>
+      <nav class="pe-toolbar" hidden aria-label="เครื่องมือเวทีเสวนา">
+        <button type="button" data-psv-act="prev" aria-label="สไลด์ก่อนหน้า">←</button>
+        <button type="button" data-psv-act="full-prompt">คำถามเต็ม</button>
+        <button type="button" data-psv-act="open-qr-modal">QR ถามวิทยากร</button>
+        ${ROLE === "student" ? '<button type="button" data-psv-act="toggle-stu-drawer">จดโน้ต</button>' : ROLE === "faculty" ? '<button type="button" data-psv-act="toggle-mod-drawer">โพยพิธีกร</button>' : ""}
+        <a class="pe-pdf" data-bypass-pdf-preview="1" download>PDF</a><a class="pe-pptx" download>PPTX</a>
+        <button type="button" data-psv-act="fullscreen">เต็มจอ</button>
+        <button type="button" data-psv-act="next" aria-label="สไลด์ถัดไป">→</button>
+      </nav>
+      <dialog class="pe-prompt" aria-labelledby="pePromptTitle">
+        <form method="dialog"><button aria-label="ปิด">✕</button></form>
+        <h2 id="pePromptTitle"></h2><p></p>
+      </dialog>
 
       ${
         ROLE === "faculty"
@@ -3352,8 +3391,8 @@
           <span class="psv-series-pill"><span class="psv-n-bar"></span>SCAN TO ASK LIVE QUESTIONS</span>
           <div class="psv-qr-big" id="psvQrBigBox"></div>
           <a class="psv-qr-url-link" id="psvQrUrlLabel" href="https://smartwoo.github.io/racm303-2569-student/?qa=1#panel-qa" target="_blank" rel="noopener">smartwoo.github.io/racm303-2569-student/#panel-qa ↗</a>
-          <button type="button" class="psv-qr-live-count-pill" id="psvQrLiveCountPill" data-psv-act="jump-qa-slide" title="คลิกเพื่อปิด QR และเปิดดูคำถามสดบน Slide 12">📡 พร้อมรับคำถามสดขึ้นจอ Slide 12 (0 ข้อ)</button>
-          <p style="margin:0;font-size:13px;color:#cbd5e1">สแกนด้วยกล้องมือถือหรือไอแพดเพื่อพิมพ์คำถามสดส่งขึ้นจอ Slide 12 แบบเรียลไทม์</p>
+          <button type="button" class="psv-qr-live-count-pill" id="psvQrLiveCountPill" data-psv-act="jump-qa-slide" title="คลิกเพื่อปิด QR และเปิดดูคำถามสด">📡 พร้อมรับคำถามสด</button>
+          <p style="margin:0;font-size:13px;color:#cbd5e1">สแกนด้วยกล้องมือถือหรือไอแพดเพื่อส่งคำถามถึงวิทยากร</p>
           <div class="psv-qr-modal-actions">
             <button type="button" class="psv-pill-btn psv-qr-compose-btn" data-psv-act="open-qa-composer-from-qr">✍️ พิมพ์คำถามสดทันที</button>
             <button type="button" class="psv-pill-btn is-active" data-psv-act="close-qr-modal">ปิดหน้าต่าง QR (Esc)</button>
@@ -3429,6 +3468,18 @@
     const deck = getCurrentDeck();
     const slide = getCurrentSlide();
     preloadDeckImages(deck);
+    modal.dataset.deck = deck.hashSlug;
+    modal.dataset.layout = slide.layout || "";
+    const bar = modal.querySelector(".pe-toolbar");
+    bar.hidden = deck !== equity;
+    if (deck === equity) {
+      const detail = bar.querySelector("[data-psv-act=full-prompt]");
+      detail.hidden = !slide.topic && slide.layout !== "profile";
+      detail.textContent = slide.topic ? "คำถามเต็ม" : "อ่านประวัติ";
+      bar.querySelector(".pe-pdf").href = deck.pdfHref;
+      bar.querySelector(".pe-pptx").href = deck.pptxHref;
+      document.getElementById("psvStageViewport").scrollTop = 0;
+    }
 
     modal.style.setProperty("--psv-font-scale", String(state.fontScale));
     populateDeckPicker();
@@ -3459,7 +3510,7 @@
     const slideBody = document.getElementById("psvSlideBody");
     if (slideBody) {
       slideBody.classList.toggle("is-railway-mode", Boolean(slide.type === "timeline" && slide.dicutImg));
-      slideBody.classList.toggle("is-qa-live-mode", slide.type === "qa");
+      slideBody.classList.toggle("is-qa-live-mode", useLiveQaLayout(slide));
       slideBody.classList.toggle("is-takeaway-mode", slide.type === "takeaway-cover" || slide.type === "takeaway-visual");
       slideBody.innerHTML = renderSlideInnerHtml(deck, slide);
       wireStudentInputs(deck);
@@ -3510,7 +3561,7 @@
             <textarea class="psv-stu-textarea" id="psvStuDrawerQa" placeholder="จดประเด็นที่ได้ยินจากวิทยากร หรือคำถามที่อยากชวนคิดต่อ…">${esc(savedQ)}</textarea>
           </div>
           <div class="psv-mod-sec">
-            <div class="psv-mod-kicker">✍️ ประโยคสะท้อนคิดของฉัน (สำหรับต่อยอดใน SRN 1)</div>
+            <div class="psv-mod-kicker">✍️ ประโยคสะท้อนคิดของฉัน (สำหรับต่อยอดใน SRN ${deck === equity ? 2 : 1})</div>
             <div style="font-size:12px;color:#fde68a;margin-bottom:6px;font-weight:600">« ครั้งหน้า ฉันจะลอง… แล้วฟัง… เพื่อทบทวน »</div>
             <textarea class="psv-stu-textarea" id="psvStuDrawerRef" placeholder="วันนี้ฉันเข้าใจบทบาทแพทย์อย่างไร และอยากลองทำก้าวเล็ก ๆ อะไรเป็นก้าวแรก…">${esc(savedRef)}</textarea>
           </div>
@@ -3536,7 +3587,7 @@
         }
         if (qrLbl) {
           qrLbl.href = askUrl;
-          qrLbl.textContent = `smartwoo.github.io/racm303-2569-student/#${QA_HASH_SLUG} ↗`;
+          qrLbl.textContent = `smartwoo.github.io/racm303-2569-student/#${deck.qaSlug || QA_HASH_SLUG} ↗`;
         }
         refreshQrModalCountOnly(deck.id);
       }
@@ -3690,7 +3741,7 @@
     goToSlide(next, false, 0);
   }
 
-  /* Clicker / Keyboard Navigation — steps through every Floor Question on Slide 12 before advancing */
+  /* Clicker / Keyboard Navigation — steps through every Floor Question on the Q&A slide before advancing */
   function stepSlideByClicker(delta) {
     const deck = getCurrentDeck();
     const curSlide = getCurrentSlide();
@@ -3846,7 +3897,15 @@
       const act = actEl.getAttribute("data-psv-act");
       const isKeyboardTriggered = ev.detail === 0;
 
-      if (act === "prev") {
+      if (act === "full-prompt") {
+        const dialog = modal.querySelector(".pe-prompt");
+        const slide = getCurrentSlide();
+        const parts = slide.notes.split("\n\n");
+        dialog.querySelector("h2").textContent = slide.topic ? parts.shift() : slide.title;
+        dialog.querySelector("p").textContent = parts.join("\n\n");
+        dialog.showModal();
+        dialog.scrollTop = 0;
+      } else if (act === "prev") {
         if (isKeyboardTriggered) stepSlideByClicker(-1);
         else stepSlide(-1);
       } else if (act === "next" || act === "force-next-slide") {
@@ -3871,9 +3930,7 @@
         openQaComposerModal(state.deckId, false);
       } else if (act === "jump-qa-slide") {
         state.qrLightboxOpen = false;
-        const deck = getCurrentDeck();
-        const qaSlideIdx = deck.slides.findIndex((s) => s && s.type === "qa");
-        goToSlide(qaSlideIdx >= 0 ? qaSlideIdx : 11, false);
+        goToSlide(qaSlideIndex(), false);
       } else if (act === "hide-current-qa") {
         const qList = getVisibleQaList(state.deckId);
         const curQ = qList[state.qaFocusIdx];
@@ -3972,6 +4029,7 @@
     });
 
     document.addEventListener("keydown", (ev) => {
+      if (modal.querySelector(".pe-prompt[open]")) return;
       if (state.qaComposerOpen) {
         if (ev.key === "Escape") {
           ev.preventDefault();
@@ -4051,11 +4109,10 @@
     if (upper === "PANEL-DHS" || upper === "DHS" || s === "panel-dhs") return "w3-d3-dhs-panel";
     if (upper === "PANEL-6BB" || upper === "6BB" || s === "panel-6bb") return "w5-d3-panel-homeless";
     if (upper === "PANEL-HP" || upper === "PANEL-POLICY" || s === "panel-policy") return "w5-d4-policy";
-    return "w1-d1-global";
+    return null;
   }
 
   function openDeck(deckIdOrIdx, maybeIdx, opts) {
-    initLiveSync();
     let targetDeckId = state.deckId || "w1-d1-global";
     let targetIdx = 0;
     let options = opts || {};
@@ -4069,7 +4126,9 @@
       else if (typeof maybeIdx === "object" && maybeIdx) options = maybeIdx;
     }
 
+    if (!PANEL_DECKS[targetDeckId]) return;
     state.deckId = targetDeckId;
+    initLiveSync();
     const deck = getCurrentDeck();
     state.slideIdx = Math.max(0, Math.min(deck.slides.length - 1, targetIdx || 0));
     state.stationIdx = typeof options.stationIdx === "number" ? options.stationIdx : 0;
@@ -4173,7 +4232,7 @@
         "";
 
       const pptxBtnHtml =
-        ROLE === "faculty" && deck.pptxHref
+        (ROLE === "faculty" || deck === equity) && deck.pptxHref
           ? `<a class="btn sm" href="${esc(deck.pptxHref)}" download>⬇ ดาวน์โหลด .pptx</a>`
           : "";
 
@@ -4195,6 +4254,7 @@
           <div class="psv-inl-actions">
             <button type="button" class="btn sm primary" data-inl-act="open-fs">📺 เปิดฉายเต็มจอ 16:9 (เริ่มสไลด์ ${esc(sl.num)})</button>
             <button type="button" class="btn sm teal" data-inl-act="copy-link">🔗 คัดลอกลิงก์ #${esc(deck.hashSlug)}</button>
+            ${deck.pdfHref ? `<a class="btn sm" href="${esc(deck.pdfHref)}" data-bypass-pdf-preview="1" download>ดาวน์โหลด PDF</a>` : ""}
             ${pptxBtnHtml}
           </div>
         </div>
@@ -4276,6 +4336,16 @@
     toggleAmbientCycle,
     mountInlineShelf,
     hasDeck: (id) => Boolean(PANEL_DECKS[id] || PANEL_DECKS[resolveDeckId(id)]),
+    getSlideRecord(id) {
+      if (!equity || resolveDeckId(id) !== equity.id) return null;
+      return {
+        sessionId: equity.id, isBuiltInPanelDeck: true, panelDeckId: equity.id,
+        fileName: `Slide เวทีเสวนา ${equity.title}`,
+        pptxHref: equity.pptxHref, pdfHref: equity.pdfHref,
+        slideCountBadge: `${equity.slides.length} SLIDES`,
+        uploadedBy: equity.moderator, uploadedAt: "ประจำรายวิชา 2569"
+      };
+    },
     getDecks: () => PANEL_DECKS,
     pptxHref: MODERATOR_PPTX_HREF
   };
@@ -4286,6 +4356,14 @@
     const slideParam = (params.get("slides") || params.get("panel") || "").toUpperCase();
     const qaParam = (params.get("qa") || params.get("ask") || "").toLowerCase();
 
+    if (equity && h === equity.qaSlug) {
+      openQaComposerModal(equity.id, true);
+      return;
+    }
+    if (equity && (h === equity.hashSlug || ["PANEL-6BB", "6BB"].includes(slideParam))) {
+      openDeck(equity.id, 0);
+      return;
+    }
     if (h === QA_HASH_SLUG || h === "panel-global-qa" || qaParam === "global" || qaParam === "1" || qaParam === "true") {
       openQaComposerModal("w1-d1-global", true);
       return;

@@ -9,6 +9,7 @@
   const SCHED = window.RACM_SCHEDULE_DATA || {};
   const ROSTER = window.RACM_ROSTER_DATA || { students: [], courseTeachers: [] };
   const HSD = window.RACM_HS_DISCUSSION_DATA || { modules: [] };
+  const equitySession = (SCHED.sessions || []).find(s => s.code === "PANEL-6BB");
   const $ = (id) => document.getElementById(id);
 
   let lastHomeTileFocusSelector = "";
@@ -16,6 +17,15 @@
 
   function getApi() {
     return window.RACM_PORTAL_API || null;
+  }
+
+  function equityPanel() {
+    const api = getApi();
+    if (!equitySession) return null;
+    const rec = api?.getSessionSlideRecord?.(equitySession.id);
+    const forum = api?.getSystemsForumSessions?.().find(s => s.id === equitySession.id);
+    if (!rec?.isBuiltInPanelDeck || !forum) return null;
+    return { rec, forum, open: () => api.openSessionSlide(equitySession.id) };
   }
 
   function getLang() {
@@ -688,6 +698,13 @@
     }
 
     if (sess.category === "PANEL") {
+      const panel = sess.id === equitySession?.id ? equityPanel() : null;
+      if (panel) {
+        return {
+          label: t(`เปิดสไลด์เสวนา · ${panel.forum.caseLabel}`, "Open Beyond Health System Silos slides"),
+          run: panel.open
+        };
+      }
       const hasDeck =
         window.RACM_PANEL_DECK &&
         typeof window.RACM_PANEL_DECK.hasDeck === "function" &&
@@ -1000,6 +1017,7 @@
           nextSess.dateTH || nextSess.dateISO,
           nextSess.timeLabel || "",
           heroRoom ? `📍 ${heroRoom}` : "",
+          nextSess.id === equitySession?.id ? nextSess.format : "",
           heroCheckIn ? heroCheckIn : ""
         ]
           .filter(Boolean)
@@ -1061,6 +1079,18 @@
 
   function resolveHeroCompanionActionSpec(sess, featured, items) {
     const api = getApi();
+    if (sess && sess.id === equitySession?.id) {
+      const forum = api?.getSystemsForumSessions?.().find(s => s.id === sess.id);
+      if (forum?.caseModule) return {
+        icon: ICONS.discussion,
+        extraClass: "is-case-disc-pill",
+        label: `Case Discussion ${forum.caseModule} · ${forum.caseLabel}`,
+        run: () => {
+          hideCourseDriveBrowser();
+          api.openHsDiscussion(forum.caseModule);
+        }
+      };
+    }
     if (sess && sess.hsModule && /^HS[1-6]$/i.test(sess.hsModule)) {
       const mod = sess.hsModule.toUpperCase();
       return {
@@ -1247,12 +1277,18 @@
     `;
 
     const heroPrimary = $("tvHeroPrimaryBtn");
+    const panel = snap.nextSess && snap.nextSess.id === equitySession?.id && equityPanel();
+    heroEl.style.cursor = panel ? "pointer" : "";
+    heroEl.onclick = panel ? (ev) => {
+      if (!ev.target.closest("a,button") && !window.getSelection()?.toString()) panel.open();
+    } : null;
     if (heroPrimary && snap.primaryAction && typeof snap.primaryAction.run === "function") {
       heroPrimary.addEventListener("click", () => snap.primaryAction.run());
     }
 
     const heroCompanion = $("tvHeroCompanionBtn");
     if (heroCompanion && snap.companionAction && typeof snap.companionAction.run === "function") {
+      if (panel) heroCompanion.style.textWrap = "balance";
       heroCompanion.addEventListener("click", () => snap.companionAction.run());
     }
 
@@ -1542,6 +1578,7 @@
 
     const modules = HSD.modules || [];
     const beyondSessions = (api && api.getSystemsForumSessions ? api.getSystemsForumSessions() : []) || [];
+    const equity = equityPanel();
     const hasEp123Slide = Boolean(api && api.getSessionSlideRecord && api.getSessionSlideRecord("w1-d3-ep123"));
     const hasSpssSlide = Boolean(api && api.getSessionSlideRecord && api.getSessionSlideRecord("w3-d2-spss"));
     const epiShelfItems = [
@@ -1787,13 +1824,14 @@
           beyondSessions.length
             ? `
         <div class="tv-shelf" aria-label="Workshop & Panel Discussion: Cross-Cutting & Linking Domains (6 คาบสำคัญ)">
-          <div class="tv-shelf-head">
-            <div>
+          <div class="tv-shelf-head" style="flex-wrap:wrap">
+            <div style="flex:1 1 26rem">
               <h2 class="tv-shelf-title">${esc(t("🧭 Workshop & Panel Discussion · Cross-Cutting & Linking Domains (6 คาบ)", "🧭 Workshops & Panel Discussions · Cross-Cutting & Linking Domains (6 Sessions)"))}</h2>
               <span class="tv-shelf-sub">${esc(t("ไม่ออกสอบข้อเขียน · บูรณาการ Linking Domain (Systems Thinking: ST1 & ST2 CLD Workshop) และ Cross-Cutting Domains รวม 17.5 ชม. เชื่อมสู่ภาคสนามและ Final Presentation (ฟอร์ม 3A · SRN 1–2)", "Non-Exam · Integrates Linking Domain (Systems Thinking: ST1 & ST2 CLD) & Cross-Cutting Domains (17.5 hrs) powering Fieldwork & Final Presentation"))}</span>
             </div>
-            <div class="tv-shelf-controls">
+            <div class="tv-shelf-controls" style="flex-wrap:wrap">
               <button type="button" class="tv-pill-action-btn" id="tvOpenGlobalPanelScreensaverBtn">${esc(t("🎬 เปิด Slide เสวนา GLOBAL", "🎬 Launch GLOBAL Panel Slides"))}</button>
+              ${equity ? `<button type="button" class="tv-pill-action-btn" id="tvOpenEquityPanelBtn">🎬 ${esc(t(equity.forum.caseLabel, "Beyond Health System Silos"))}</button>` : ""}
               <button type="button" class="tv-pill-action-btn" id="tvOpenAllSystemsForumBtn">${esc(t("ดูครบ 6 คาบ →", "View All 6 →"))}</button>
               <button type="button" class="tv-paddle-btn" data-scroll-target="tvBeyondTrack" data-scroll-dir="-1" aria-label="เลื่อนซ้าย">‹</button>
               <button type="button" class="tv-paddle-btn" data-scroll-target="tvBeyondTrack" data-scroll-dir="1" aria-label="เลื่อนขวา">›</button>
@@ -1806,7 +1844,7 @@
               <button type="button" class="tv-episode-card ${esc(s.tone)}" id="tvSfCard-${esc(s.id)}" data-sf-id="${esc(s.id)}" data-ep-num="0${s.order}" data-tv-focus data-tv-row="4">
                 <span class="tv-ep-top">
                   <span class="tv-ep-code">${esc(s.code)}</span>
-                  <span class="tv-ep-weight">${esc(s.id === "w1-d1-global" ? "🎬 21 Slides · Screensaver" : s.kind === "panel" ? "🎬 Screensaver · Panel" : s.code === "ST1" ? "🖥️ 16 Slides · Systems" : s.id === "w5-d2-cld-ws" ? "🖥️ 48 Slides · Archetypes" : "Systems Workshop")}</span>
+                  <span class="tv-ep-weight">${esc(s.id === equity?.forum.id ? "🎬 " + (equity.rec.slideCountBadge || "Panel") : s.id === "w1-d1-global" ? "🎬 21 Slides · Screensaver" : s.kind === "panel" ? "🎬 Screensaver · Panel" : s.code === "ST1" ? "🖥️ 16 Slides · Systems" : s.id === "w5-d2-cld-ws" ? "🖥️ 48 Slides · Archetypes" : "Systems Workshop")}</span>
                 </span>
                 <span class="tv-ep-bottom">
                   <span class="tv-ep-title">${esc(s.title)}</span>
@@ -2024,6 +2062,7 @@
     }
 
     const openGlobalPsvBtn = $("tvOpenGlobalPanelScreensaverBtn");
+    if (equity) $("tvOpenEquityPanelBtn")?.addEventListener("click", equity.open);
     if (openGlobalPsvBtn) {
       openGlobalPsvBtn.addEventListener("click", () => {
         if (window.RACM_PANEL_DECK) window.RACM_PANEL_DECK.open("w1-d1-global", 0);
@@ -2043,6 +2082,7 @@
     panel.querySelectorAll("[data-sf-id]").forEach((card) => {
       card.addEventListener("click", () => {
         lastHomeTileFocusSelector = `#${card.id}`;
+        if (equity && card.dataset.sfId === equity.forum.id) return equity.open();
         if (api && api.openSystemsForum) api.openSystemsForum(card.dataset.sfId);
         else navigateTvTab("systems-forum");
       });
@@ -3516,6 +3556,21 @@
       fn();
       syncSubpageBar();
     };
+    const equity = equityPanel();
+    const equityFile = (id, folderPath) => ({
+      id,
+      folderPath,
+      name: equity.rec.pptxHref?.split("/").pop().split("?")[0] || equity.rec.fileName,
+      title: equity.forum.title,
+      sub: `${equitySession.room} · ${equity.forum.speakers}`,
+      meta: `${equity.forum.shortDate} · ${equitySession.timeLabel}`,
+      badge: t("🎬 เปิดสไลด์เสวนา", "🎬 Open panel slides"),
+      icoCls: "is-pptx",
+      icoTxt: "🎬",
+      pptxHref: equity.rec.pptxHref,
+      pdfHref: equity.rec.pdfHref,
+      onOpen: openFileAction(equity.open)
+    });
 
     const buildHsModuleFiles = (m) => {
       const files = [];
@@ -3835,6 +3890,7 @@
               if (window.RACM_HS2_DECK) window.RACM_HS2_DECK.open(0);
             }
           },
+          ...(equity ? [equityFile("sched:equity-panel-slides", ["schedule"])] : []),
           {
             id: "sched:cal",
             folderPath: ["schedule"],
@@ -3928,7 +3984,8 @@
             meta: "สัปดาห์ที่ 1, 3, 5 · 17.5 ชม. (รวมคาบ ST1 Systems Thinking · เช็คชื่อ Onsite)",
             files: [
               ...(api && api.getHsModuleMeta ? buildHsModuleFiles(api.getHsModuleMeta("ST1")) : []),
-              ...((api && api.getSystemsForumSessions ? api.getSystemsForumSessions() : []) || []).map((s) => ({
+              ...((api && api.getSystemsForumSessions ? api.getSystemsForumSessions() : []) || []).map((s) =>
+                s.id === equity?.forum.id ? equityFile(`sf:${s.id}`, ["health-systems", "systems-forum"]) : ({
                 id: `sf:${s.id}`,
                 folderPath: ["health-systems", "systems-forum"],
                 name: s.driveFileName || `0${s.order}_${s.code}.md`,
@@ -4372,6 +4429,7 @@
               if (window.RACM_HS2_DECK) window.RACM_HS2_DECK.open(0);
             }
           },
+          ...(equity ? [equityFile("man:equity-panel-slides", ["manuals"])] : []),
           {
             id: "man:course",
             folderPath: ["manuals"],
@@ -4681,7 +4739,9 @@
           card.setAttribute("aria-label", `เปิด ${f.name}`);
 
           const dlHtml =
-            f.pdfHref && f.docxHref
+            f.pptxHref
+              ? `<div class="gdrive-card-quick-acts">${f.pdfHref ? `<a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.pdfHref)}" data-bypass-pdf-preview="1" download>PDF</a>` : ""}<a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.pptxHref)}" download>PPTX</a></div>`
+              : f.pdfHref && f.docxHref
               ? `<div class="gdrive-card-quick-acts"><a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.pdfHref)}" download>PDF</a><a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.docxHref)}" download>W</a></div>`
               : f.pdfHref || f.downloadHref
               ? `<div class="gdrive-card-quick-acts"><a class="gdrive-icon-act-btn is-mini-badge" href="${esc(f.pdfHref || f.downloadHref)}" data-bypass-pdf-preview="1" download="${esc(f.downloadName || "")}">PDF</a></div>`
@@ -4705,6 +4765,7 @@
           card.querySelectorAll("a[download]").forEach((a) => a.addEventListener("click", (ev) => ev.stopPropagation()));
           card.addEventListener("click", f.onOpen);
           card.addEventListener("keydown", (ev) => {
+            if (ev.target.closest("a[download]")) return;
             if (ev.key === "Enter" || ev.key === " ") {
               ev.preventDefault();
               f.onOpen();
@@ -4730,8 +4791,10 @@
             `<td>${esc(f.meta || "")}</td>` +
             `<td><div class="gdrive-list-actions"><button type="button" class="gdrive-row-open-btn">เปิดไฟล์ →</button>${
               f.pdfHref || f.downloadHref
-                ? `<a class="gdrive-row-sec-btn" href="${esc(f.pdfHref || f.downloadHref)}" ${f.downloadHref ? 'data-bypass-pdf-preview="1"' : ""} download="${esc(f.downloadName || "")}" style="text-decoration:none">⬇ PDF</a>`
+                ? `<a class="gdrive-row-sec-btn" href="${esc(f.pdfHref || f.downloadHref)}" ${f.downloadHref || f.pptxHref ? 'data-bypass-pdf-preview="1"' : ""} download="${esc(f.downloadName || "")}" style="text-decoration:none">⬇ PDF</a>`
                 : ""
+            }${
+              f.pptxHref ? `<a class="gdrive-row-sec-btn" href="${esc(f.pptxHref)}" download>⬇ PPTX</a>` : ""
             }${
               f.docxHref ? `<a class="gdrive-row-sec-btn" href="${esc(f.docxHref)}" download style="text-decoration:none">⬇ .docx</a>` : ""
             }</div></td>`;
