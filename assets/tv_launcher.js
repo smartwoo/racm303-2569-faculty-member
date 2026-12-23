@@ -10,6 +10,7 @@
   const ROSTER = window.RACM_ROSTER_DATA || { students: [], courseTeachers: [] };
   const HSD = window.RACM_HS_DISCUSSION_DATA || { modules: [] };
   const equitySession = (SCHED.sessions || []).find(s => s.code === "PANEL-6BB");
+  const policySession = (SCHED.sessions || []).find(s => s.id === "w5-d4-policy" || s.code === "PANEL-POLICY" || s.code === "PANEL-HP");
   const $ = (id) => document.getElementById(id);
 
   let lastHomeTileFocusSelector = "";
@@ -19,13 +20,28 @@
     return window.RACM_PORTAL_API || null;
   }
 
-  function equityPanel() {
+  function customPanelForSession(sessObj) {
     const api = getApi();
-    if (!equitySession) return null;
-    const rec = api?.getSessionSlideRecord?.(equitySession.id);
-    const forum = api?.getSystemsForumSessions?.().find(s => s.id === equitySession.id);
+    if (!sessObj) return null;
+    const rec = api?.getSessionSlideRecord?.(sessObj.id);
+    const forum = api?.getSystemsForumSessions?.().find(s => s.id === sessObj.id);
     if (!rec?.isBuiltInPanelDeck || !forum) return null;
-    return { rec, forum, open: () => api.openSessionSlide(equitySession.id) };
+    return { sess: sessObj, rec, forum, open: () => api.openSessionSlide(sessObj.id) };
+  }
+
+  function equityPanel() {
+    return customPanelForSession(equitySession);
+  }
+
+  function policyPanel() {
+    return customPanelForSession(policySession);
+  }
+
+  function matchCustomPanel(sessionId) {
+    if (!sessionId) return null;
+    if (sessionId === equitySession?.id) return equityPanel();
+    if (sessionId === policySession?.id) return policyPanel();
+    return null;
   }
 
   function getLang() {
@@ -698,13 +714,13 @@
     }
 
     if (sess.category === "PANEL") {
-      const panel = sess.id === equitySession?.id ? equityPanel() : null;
+      const panel = matchCustomPanel(sess.id);
       if (panel) {
         return {
           label:
             ROLE === "student"
               ? t(`💬 ส่งคำถามสดถึงวิทยากร · ${panel.forum.caseLabel}`, "💬 Submit Live Q&A Question")
-              : t(`เปิดสไลด์เสวนา · ${panel.forum.caseLabel}`, "Open Beyond Health System Silos slides"),
+              : t(`เปิดสไลด์เสวนา · ${panel.forum.caseLabel}`, `Open ${panel.forum.code} Panel Slides`),
           run: panel.open
         };
       }
@@ -1020,7 +1036,7 @@
           nextSess.dateTH || nextSess.dateISO,
           nextSess.timeLabel || "",
           heroRoom ? `📍 ${heroRoom}` : "",
-          nextSess.id === equitySession?.id ? nextSess.format : "",
+          (nextSess.id === equitySession?.id || nextSess.id === policySession?.id) ? nextSess.format : "",
           heroCheckIn ? heroCheckIn : ""
         ]
           .filter(Boolean)
@@ -1082,7 +1098,7 @@
 
   function resolveHeroCompanionActionSpec(sess, featured, items) {
     const api = getApi();
-    if (sess && sess.id === equitySession?.id) {
+    if (sess && (sess.id === equitySession?.id || sess.id === policySession?.id)) {
       const forum = api?.getSystemsForumSessions?.().find(s => s.id === sess.id);
       if (forum?.caseModule) return {
         icon: ICONS.discussion,
@@ -1280,7 +1296,7 @@
     `;
 
     const heroPrimary = $("tvHeroPrimaryBtn");
-    const panel = snap.nextSess && snap.nextSess.id === equitySession?.id && equityPanel();
+    const panel = snap.nextSess && matchCustomPanel(snap.nextSess.id);
     heroEl.style.cursor = panel ? "pointer" : "";
     heroEl.onclick = panel ? (ev) => {
       if (!ev.target.closest("a,button") && !window.getSelection()?.toString()) panel.open();
@@ -1582,6 +1598,7 @@
     const modules = HSD.modules || [];
     const beyondSessions = (api && api.getSystemsForumSessions ? api.getSystemsForumSessions() : []) || [];
     const equity = equityPanel();
+    const policy = policyPanel();
     const hasEp123Slide = Boolean(api && api.getSessionSlideRecord && api.getSessionSlideRecord("w1-d3-ep123"));
     const hasSpssSlide = Boolean(api && api.getSessionSlideRecord && api.getSessionSlideRecord("w3-d2-spss"));
     const epiShelfItems = [
@@ -1835,6 +1852,7 @@
             <div class="tv-shelf-controls" style="flex-wrap:wrap">
               <button type="button" class="tv-pill-action-btn" id="tvOpenGlobalPanelScreensaverBtn">${esc(t("🎬 เปิด Slide เสวนา GLOBAL", "🎬 Launch GLOBAL Panel Slides"))}</button>
               ${equity ? `<button type="button" class="tv-pill-action-btn" id="tvOpenEquityPanelBtn">🎬 ${esc(t(equity.forum.caseLabel, "Beyond Health System Silos"))}</button>` : ""}
+              ${policy ? `<button type="button" class="tv-pill-action-btn" id="tvOpenPolicyPanelBtn">🎬 ${esc(t(policy.forum.caseLabel, "PHC & Health Promotion"))}</button>` : ""}
               <button type="button" class="tv-pill-action-btn" id="tvOpenAllSystemsForumBtn">${esc(t("ดูครบ 6 คาบ →", "View All 6 →"))}</button>
               <button type="button" class="tv-paddle-btn" data-scroll-target="tvBeyondTrack" data-scroll-dir="-1" aria-label="เลื่อนซ้าย">‹</button>
               <button type="button" class="tv-paddle-btn" data-scroll-target="tvBeyondTrack" data-scroll-dir="1" aria-label="เลื่อนขวา">›</button>
@@ -1847,7 +1865,7 @@
               <button type="button" class="tv-episode-card ${esc(s.tone)}" id="tvSfCard-${esc(s.id)}" data-sf-id="${esc(s.id)}" data-ep-num="0${s.order}" data-tv-focus data-tv-row="4">
                 <span class="tv-ep-top">
                   <span class="tv-ep-code">${esc(s.code)}</span>
-                  <span class="tv-ep-weight">${esc(s.id === equity?.forum.id ? "🎬 " + (equity.rec.slideCountBadge || "Panel") : s.id === "w1-d1-global" ? "🎬 21 Slides · Screensaver" : s.kind === "panel" ? "🎬 Screensaver · Panel" : s.code === "ST1" ? "🖥️ 16 Slides · Systems" : s.id === "w5-d2-cld-ws" ? "🖥️ 48 Slides · Archetypes" : "Systems Workshop")}</span>
+                  <span class="tv-ep-weight">${esc(s.id === equity?.forum.id ? "🎬 " + (equity.rec.slideCountBadge || "Panel") : s.id === policy?.forum.id ? "🎬 " + (policy.rec.slideCountBadge || "Panel") : s.id === "w1-d1-global" ? "🎬 21 Slides · Screensaver" : s.kind === "panel" ? "🎬 Screensaver · Panel" : s.code === "ST1" ? "🖥️ 16 Slides · Systems" : s.id === "w5-d2-cld-ws" ? "🖥️ 48 Slides · Archetypes" : "Systems Workshop")}</span>
                 </span>
                 <span class="tv-ep-bottom">
                   <span class="tv-ep-title">${esc(s.title)}</span>
@@ -2066,6 +2084,7 @@
 
     const openGlobalPsvBtn = $("tvOpenGlobalPanelScreensaverBtn");
     if (equity) $("tvOpenEquityPanelBtn")?.addEventListener("click", equity.open);
+    if (policy) $("tvOpenPolicyPanelBtn")?.addEventListener("click", policy.open);
     if (openGlobalPsvBtn) {
       openGlobalPsvBtn.addEventListener("click", () => {
         if (window.RACM_PANEL_DECK) window.RACM_PANEL_DECK.open("w1-d1-global", 0);
@@ -2086,6 +2105,7 @@
       card.addEventListener("click", () => {
         lastHomeTileFocusSelector = `#${card.id}`;
         if (equity && card.dataset.sfId === equity.forum.id) return equity.open();
+        if (policy && card.dataset.sfId === policy.forum.id) return policy.open();
         if (api && api.openSystemsForum) api.openSystemsForum(card.dataset.sfId);
         else navigateTvTab("systems-forum");
       });
@@ -3560,23 +3580,26 @@
       syncSubpageBar();
     };
     const equity = equityPanel();
-    const equityFile = (id, folderPath) => ({
+    const policy = policyPanel();
+    const customPanelFile = (panelObj, id, folderPath) => ({
       id,
       folderPath,
-      name: equity.rec.pptxHref?.split("/").pop().split("?")[0] || equity.rec.fileName,
-      title: equity.forum.title,
-      sub: `${equitySession.room} · ${equity.forum.speakers}`,
-      meta: `${equity.forum.shortDate} · ${equitySession.timeLabel}`,
+      name: panelObj.rec.pptxHref?.split("/").pop().split("?")[0] || panelObj.rec.fileName,
+      title: panelObj.forum.title,
+      sub: `${panelObj.sess.room} · ${panelObj.forum.speakers}`,
+      meta: `${panelObj.forum.shortDate} · ${panelObj.sess.timeLabel}`,
       badge:
         ROLE === "student"
           ? t("💬 ส่งคำถามสดถึงวิทยากร", "💬 Submit Live Q&A")
           : t("🎬 เปิดสไลด์เสวนา", "🎬 Open panel slides"),
       icoCls: "is-pptx",
       icoTxt: "🎬",
-      pptxHref: equity.rec.pptxHref,
-      pdfHref: equity.rec.pdfHref,
-      onOpen: openFileAction(equity.open)
+      pptxHref: panelObj.rec.pptxHref,
+      pdfHref: panelObj.rec.pdfHref,
+      onOpen: openFileAction(panelObj.open)
     });
+    const equityFile = (id, folderPath) => customPanelFile(equity, id, folderPath);
+    const policyFile = (id, folderPath) => customPanelFile(policy, id, folderPath);
 
     const buildHsModuleFiles = (m) => {
       const files = [];
@@ -3897,6 +3920,7 @@
             }
           },
           ...(equity ? [equityFile("sched:equity-panel-slides", ["schedule"])] : []),
+          ...(policy ? [policyFile("sched:policy-panel-slides", ["schedule"])] : []),
           {
             id: "sched:cal",
             folderPath: ["schedule"],
@@ -3991,7 +4015,8 @@
             files: [
               ...(api && api.getHsModuleMeta ? buildHsModuleFiles(api.getHsModuleMeta("ST1")) : []),
               ...((api && api.getSystemsForumSessions ? api.getSystemsForumSessions() : []) || []).map((s) =>
-                s.id === equity?.forum.id ? equityFile(`sf:${s.id}`, ["health-systems", "systems-forum"]) : ({
+                s.id === equity?.forum.id ? equityFile(`sf:${s.id}`, ["health-systems", "systems-forum"]) :
+                s.id === policy?.forum.id ? policyFile(`sf:${s.id}`, ["health-systems", "systems-forum"]) : ({
                 id: `sf:${s.id}`,
                 folderPath: ["health-systems", "systems-forum"],
                 name: s.driveFileName || `0${s.order}_${s.code}.md`,
@@ -4436,6 +4461,7 @@
             }
           },
           ...(equity ? [equityFile("man:equity-panel-slides", ["manuals"])] : []),
+          ...(policy ? [policyFile("man:policy-panel-slides", ["manuals"])] : []),
           {
             id: "man:course",
             folderPath: ["manuals"],
