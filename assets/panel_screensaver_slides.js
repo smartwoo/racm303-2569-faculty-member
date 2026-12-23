@@ -7,7 +7,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261223panel6";
+  const ASSET_VER = "20261223panel8";
   const IMG_DIR = "assets/images/panel_screensaver";
   const MODERATOR_PPTX_HREF =
     ROLE === "faculty" ? `exports/pptx/RACM303_2569_Physician_Roles_Moderator.pptx?v=${ASSET_VER}` : "";
@@ -3294,7 +3294,7 @@
       ? `${deck.code} · ${deck.shortTitle} · LIVE FLOOR Q&A (#${deck.qaSlug})`
       : `${deck.code} · LIVE FLOOR QUESTIONS`;
     const qacHeading = isEqDeck
-      ? "ส่งคำถามสดขึ้นเวทีเสวนา “สุขภาวะข้างถนน”"
+      ? "ส่งคำถามสดขึ้นเวทีเสวนา ระบบสุขภาพชุมชนเมือง (Urban Health)"
       : "ส่งคำถามสดขึ้นเวทีเสวนา";
     const qacSub = isEqDeck
       ? `ช่องส่งคำถามเฉพาะคาบวันที่ 23 ธ.ค. 2569 (#${deck.qaSlug}) — คำถามจะแสดงบนจอกลางสไลด์ ${qaSlideIndex() + 1} แบบเรียลไทม์ กรุณางดชื่อผู้ป่วยและข้อมูลระบุตัวบุคคล`

@@ -1,15 +1,15 @@
 /* RACM 303 · 23 December 2569 · Beyond Health System Silos (#panel-6bb)
-   13-slide interactive deck (Teacher Portal Stage + Student Portal Live Q&A Composer):
+   15-slide interactive deck (Teacher Portal Stage + Student Portal Live Q&A Composer):
    - Unified ~3/4 upper projection stage, dimmed atmospheric backdrops, maximized concise typography
-   - Slides 03–06: 4 Panelists (5-station career railways)
-   - Slides 07–09: Video Showcase (2 YouTube clips), Dr. Anond 34-slide PDF, Ajarn Anuk 78-slide PDF
-   - Slide 10: Consolidated "ประเด็นชวนคุย" (Topics 1–3 on 1 slide, wider columns for Topics 2 & 3)
-   - Slide 11: Live Floor Q&A Spotlight + QR Dock (GLOBAL template; Q&A syncs live, slide scrolling never syncs)
-   - Slide 12: "ข้อคิดทิ้งท้าย" to Year 3 Medical Students · Slide 13: Closing Thank-You */
+   - Slides 02–05: 4 Panelists (5-station career railways)
+   - Slides 06–08: Video Showcase (2 YouTube clips), Dr. Anond 34-slide PDF, Ajarn Anuk 78-slide PDF
+   - Slide 09: Consolidated "ประเด็นชวนคุย" (Topics 1–3 on 1 slide, wider columns for Topics 2 & 3)
+   - Slide 10: Live Floor Q&A Spotlight + QR Dock (GLOBAL template; Q&A syncs live, slide scrolling never syncs)
+   - Slide 11: "ข้อคิดทิ้งท้าย" · Slides 12–14: 5 HSS Objectives & Form 3A/4A Rubrics · Slide 15: Closing */
 (() => {
   "use strict";
 
-  const IMG_VER = "20261223panel6";
+  const IMG_VER = "20261223panel8";
   const IMG_DIR = "assets/images/panel_screensaver";
 
   const PDF_DECKS = {
@@ -82,7 +82,7 @@
       pillar: "ปฐมภูมิข้างถนน & พลังชุมชน",
       lens: "คลินิกเคลื่อนที่ ดนตรีบำบัด บ้านพักพิงทางการแพทย์ และ อสค. เชื่อมระบบหลัก",
       avatar: `${IMG_DIR}/avatar_anond.jpg?v=${IMG_VER}`,
-      slideIdx: 2,
+      slideIdx: 1,
       addonLabel: "🎬 2 คลิป · 📊 สไลด์ 34 หน้า"
     },
     {
@@ -92,7 +92,7 @@
       pillar: "ฐานข้อมูล วิจัยสังคม & นโยบายเมือง",
       lens: "แจงนับคนไร้บ้านระดับชาติ เชื่อมที่อยู่อาศัย อาชีพ และกติกาเมืองเข้ากับสุขภาพ",
       avatar: `${IMG_DIR}/avatar_anuk.jpg?v=${IMG_VER}`,
-      slideIdx: 3,
+      slideIdx: 2,
       addonLabel: "📊 สไลด์ 78 หน้า"
     },
     {
@@ -102,7 +102,7 @@
       pillar: "กองทุนบัตรทอง พิสูจน์สิทธิ & ระบบยา",
       lens: "ปลดล็อกบัตรประชาชน–ตรวจ DNA เปิดทางคนไร้บ้านเข้าถึงบัตรทองและยาจำเป็น",
       avatar: `${IMG_DIR}/avatar_yupadee.jpg?v=${IMG_VER}`,
-      slideIdx: 4
+      slideIdx: 3
     },
     {
       name: "คุณเกตุแก้ว นิลยาน",
@@ -111,7 +111,7 @@
       pillar: "รพ.รัฐ กทม. ชีวาภิบาล & ดูแลต่อเนื่อง",
       lens: "พัฒนาระบบดูแลระยะเปลี่ยนผ่าน ชีวาภิบาล และเครือข่าย 7 โซนสุขภาพ กทม.",
       avatar: `${IMG_DIR}/avatar_ketkaew.jpg?v=${IMG_VER}`,
-      slideIdx: 5
+      slideIdx: 4
     }
   ];
 
@@ -152,7 +152,7 @@
   const enTitle = "Beyond Health System Silos: Redesigning Health Systems for Equity";
   const titleLines = ["ทลายกรอบต่างคนต่างทำ", "เพื่อความเป็นธรรมทางสุขภาพ"];
   const title = titleLines.join(" ");
-  const team = "ผ่านบทเรียนคนไร้บ้านโดยทีม “สุขภาวะข้างถนน”";
+  const team = "ระบบสุขภาพชุมชนเมือง (Urban Health)";
   const details = "ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก";
   const dialogue = "แลกเปลี่ยนเปิดกว้างจากประสบการณ์จริงของวิทยากรทั้ง 4 ท่าน (Open Dialogue)";
   const two = n => String(n).padStart(2, "0");
@@ -170,7 +170,7 @@
   const speakerTimelineSlides = [
     {
       type: "timeline",
-      navLabel: "03 · นพ.อานนท์",
+      navLabel: "02 · นพ.อานนท์",
       dicutImg: "dicut_anond.png",
       roleSubtitle: "ผู้ร่วมก่อตั้ง “สุขภาวะข้างถนน” · นักวิจัยระบบสุขภาพ สธ. / IHPF · ผู้ช่วย ผอ.เขตสุขภาพที่ 13 กทม.",
       bg: art,
@@ -182,11 +182,11 @@
       addonBadges: [
         {
           label: "🎬 คลิปสุขภาวะข้างถนน (2 คลิป) →",
-          targetIdx: 6
+          targetIdx: 5
         },
         {
           label: "📊 สไลด์ หมอไก๋ (34 หน้า) →",
-          targetIdx: 7,
+          targetIdx: 6,
           pdfHref: PDF_DECKS.anond.href,
           pdfDownloadName: PDF_DECKS.anond.downloadName
         }
@@ -286,7 +286,7 @@
     },
     {
       type: "timeline",
-      navLabel: "04 · อ.อนรรฆ",
+      navLabel: "03 · อ.อนรรฆ",
       dicutImg: "dicut_anuk.png",
       roleSubtitle: "ผอ.ศูนย์แม่โขงศึกษา สถาบันเอเชียศึกษา จุฬาฯ · ผู้จัดการแผนงานสุขภาวะคนไร้บ้าน สสส.",
       bg: city,
@@ -298,7 +298,7 @@
       addonBadges: [
         {
           label: "📊 เปิดสไลด์ อ.อนรรฆ (78 หน้า) →",
-          targetIdx: 8,
+          targetIdx: 7,
           pdfHref: PDF_DECKS.anuk.href,
           pdfDownloadName: PDF_DECKS.anuk.downloadName
         }
@@ -394,7 +394,7 @@
     },
     {
       type: "timeline",
-      navLabel: "05 · รศ. ภญ. ดร.ยุพดี",
+      navLabel: "04 · รศ. ภญ. ดร.ยุพดี",
       dicutImg: "dicut_yupadee.png",
       roleSubtitle: "รองเลขาธิการสำนักงานหลักประกันสุขภาพแห่งชาติ (สปสช.) · อดีตอาจารย์คณะเภสัชศาสตร์ จุฬาฯ",
       bg: hall,
@@ -490,7 +490,7 @@
     },
     {
       type: "timeline",
-      navLabel: "06 · คุณเกตุแก้ว",
+      navLabel: "05 · คุณเกตุแก้ว",
       dicutImg: "dicut_ketkaew.png",
       roleSubtitle: "ผอ.กลุ่มภารกิจด้านการพยาบาล รพ.ราชพิพัฒน์ สำนักการแพทย์ กทม. (พยาบาลวิชาชีพชำนาญการพิเศษ)",
       bg: lamp,
@@ -523,7 +523,7 @@
           roleTag: "Nursing Science & Public Administration",
           sceneLabel: "📍 วิทยาลัยพยาบาลเกื้อการุณย์ (สมทบ ม.มหิดล) → พย.ม. → ปร.ด.",
           bg: hospital,
-          headline: "การพยาบาลข้างเตียง บริหารการพยาบาล & รัฐประศาสนศาสตร์",
+          headline: "การพยาบาล bedside บริหารการพยาบาล & รัฐประศาสนศาสตร์",
           text: "จบ พย.บ. (เกียรตินิยมอันดับ 2) เกื้อการุณย์ สมทบ ม.มหิดล ต่อยอด พย.ม. บริหารการพยาบาล และ ปร.ด. รัฐประศาสนศาสตร์"
         },
         {
@@ -591,7 +591,7 @@
   const mediaAddonSlides = [
     {
       layout: "addon-video",
-      navLabel: "07 · คลิปข้างถนน",
+      navLabel: "06 · คลิปข้างถนน",
       bg: art,
       kicker: "VIDEO SHOWCASE   /   ทีมสุขภาวะข้างถนน",
       title: "เรื่องจริงจากข้างถนนและพลังเพื่อนช่วยเพื่อน",
@@ -606,7 +606,7 @@
     {
       layout: "addon-pdf",
       pdfKey: "anond",
-      navLabel: "08 · สไลด์ หมอไก๋",
+      navLabel: "07 · สไลด์ หมอไก๋",
       bg: art,
       kicker: "LECTURE SLIDES   /   นพ.อานนท์ กุลธรรมานุสรณ์ (34 หน้า)",
       title: "Homeless Health in Thailand: Situation, Challenges & Solutions",
@@ -620,7 +620,7 @@
     {
       layout: "addon-pdf",
       pdfKey: "anuk",
-      navLabel: "09 · สไลด์ อ.อนรรฆ",
+      navLabel: "08 · สไลด์ อ.อนรรฆ",
       bg: city,
       kicker: "LECTURE SLIDES   /   อ.อนรรฆ พิทักษ์ธานิน (78 หน้า)",
       title: "คนไร้บ้านกับความไม่เป็นธรรมทางสุขภาพ",
@@ -639,17 +639,11 @@
       title, logline: team,
       notes: `${enTitle} — ${title} ${team}\n${sessionMeta}\n${details} · เรียนในห้องและเช็กชื่อ นักศึกษาแพทย์ชั้นปีที่ 3 จำนวน 169 คน\nRACM 303 เวชศาสตร์ชุมชน 1 คณะแพทยศาสตร์โรงพยาบาลรามาธิบดี มหาวิทยาลัยมหิดล\nภาพประกอบจำลองสำหรับเวทีเสวนา`
     },
-    {
-      layout: "speakers", navLabel: "02 · 4 มุมมอง", bg: hall, kicker: "RACM 303   /   FOUR SYSTEM LENSES",
-      title: "สี่มุมมองทลายรอยต่อเพื่อสุขภาวะคนไร้บ้าน",
-      logline: "คลิกการ์ดวิทยากรเพื่อดูเส้นทางวิชาชีพ คลิปภาคสนาม และสไลด์บรรยาย",
-      notes: speakers.map(s => `${s.name} · ${s.role}\n— ${s.lens}`).join("\n\n") + `\n\nผู้ดำเนินการอภิปราย: ${moderator} (${moderatorRole})\n${dialogue}`
-    },
     ...speakerTimelineSlides,
     ...mediaAddonSlides,
     {
       layout: "dialogue",
-      navLabel: "10 · ประเด็นชวนคุย",
+      navLabel: "09 · ประเด็นชวนคุย",
       bg: roads,
       kicker: "ประเด็นชวนคุย",
       title: "ประเด็นชวนคุย",
@@ -720,7 +714,7 @@
     {
       layout: "qa",
       type: "qa",
-      navLabel: "11 · Live Q&A",
+      navLabel: "10 · Live Q&A",
       bg: hall,
       kb: "kb-c",
       orbs: ["rgba(245,158,11,0.26)", "rgba(56,189,248,0.24)", "rgba(139,92,246,0.22)"],
@@ -732,7 +726,7 @@
     },
     {
       topic: 4,
-      navLabel: "12 · ข้อคิดทิ้งท้าย",
+      navLabel: "11 · ข้อคิดทิ้งท้าย",
       bg: lamp,
       layout: "question",
       kicker: "ข้อคิดทิ้งท้าย",
@@ -745,7 +739,7 @@
     },
     {
       layout: "hss-objectives",
-      navLabel: "13 · 5 วัตถุประสงค์ระบบ",
+      navLabel: "12 · 5 วัตถุประสงค์ระบบ",
       bg: water,
       kicker: "สะท้อนคิดในแต่ละกลุ่ม (1/3)  ·  เชื่อมบทเรียนเวทีเสวนาสู่การสังเคราะห์ภาคสนาม (ฟอร์ม 3A)",
       boardBadge: "FIVE HSS OBJECTIVES · ฟอร์ม 3A",
@@ -791,7 +785,7 @@
     },
     {
       layout: "rubric-matrix",
-      navLabel: "14 · Rubric ระบบ (3A)",
+      navLabel: "13 · Rubric ระบบ (3A)",
       bg: water,
       kicker: "สะท้อนคิดในแต่ละกลุ่ม (2/3)  ·  เกณฑ์นำเสนอหมวดระบบสุขภาพ (อ. 29 ธ.ค. 2569 · ห้อง 2C2-03)",
       boardBadge: "HEALTH SYSTEMS RUBRIC (FORM 3A)",
@@ -863,7 +857,7 @@
     {
       layout: "rubric-matrix",
       isCompactRows: true,
-      navLabel: "15 · Rubric ระบาด (4A)",
+      navLabel: "14 · Rubric ระบาด (4A)",
       bg: water,
       kicker: "สะท้อนคิดในแต่ละกลุ่ม (3/3)  ·  เกณฑ์นำเสนอหมวดระบาดวิทยา (พ. 30 ธ.ค. 2569 · ห้อง 2C2-03)",
       boardBadge: "EPIDEMIOLOGY RUBRIC (FORM 4A)",
@@ -947,8 +941,8 @@
         "สะท้อนคิดในแต่ละกลุ่ม (3/3) — เกณฑ์การนำเสนอระบาดวิทยา (ฟอร์ม 4A · วันพุธที่ 30 ธ.ค. 2569 ห้อง 2C2-03): เวลารวม 25 นาที/กลุ่ม (นำเสนอไม่เกิน 7 นาที + อภิปรายไม่เกิน 18 นาที) ครบ Outline 8 องค์ประกอบ รวม 100 คะแนน"
     },
     {
-      layout: "closing", navLabel: "16 · ขอบคุณ", bg: art, kicker: "RACM 303   /   เวชศาสตร์ชุมชน 1",
-      title: "ขอบคุณวิทยากรทั้งสี่ท่าน", logline: "และเครือข่าย “สุขภาวะข้างถนน”",
+      layout: "closing", navLabel: "15 · ขอบคุณ", bg: art, kicker: "RACM 303   /   เวชศาสตร์ชุมชน 1",
+      title: "ขอบคุณวิทยากรทั้งสี่ท่าน", logline: "ระบบสุขภาพชุมชนเมือง (Urban Health)",
       notes: "ขอบคุณวิทยากร นักศึกษา และทีมงานทุกท่าน\nเนื้อหาและคำถามจาก Panelists Brief วันที่ 23 ธันวาคม 2569 เอกสารประวัติวิทยากร และกรณีศึกษา HS5 รายวิชา RACM 303 ภาพวาดพื้นหลังเป็นภาพประกอบจำลอง"
     }
   ];
@@ -1714,8 +1708,8 @@
 
   window.RACM_EQUITY_PANEL = {
     id: "w5-d3-panel-homeless", code: "PANEL-6BB", hashSlug: "panel-6bb", qaSlug: "panel-6bb-qa",
-    sessionLimitMin: 180, sessionMeta, shortTitle: "สุขภาวะข้างถนน (23 ธ.ค. 69)", seriesTag: "RACM 303 · HEALTH EQUITY",
-    title: `${enTitle} — ${title} ${team}`, moderator, slides, render,
+    sessionLimitMin: 180, sessionMeta, shortTitle: "ระบบสุขภาพชุมชนเมือง (23 ธ.ค. 69)", seriesTag: "RACM 303 · HEALTH EQUITY",
+    title: `${enTitle} — ${title} · ${team}`, moderator, slides, render,
     handleKeydown, onSlideChange, resetAddonsForExport,
     pdfDecks: PDF_DECKS,
     qaTargets: ["วิทยากรทุกท่าน", "นพ.อานนท์", "อ.อนรรฆ", "รศ. ภญ. ดร.ยุพดี", "คุณเกตุแก้ว"],
