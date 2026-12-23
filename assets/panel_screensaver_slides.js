@@ -7,7 +7,7 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const ASSET_VER = "20261223panel4";
+  const ASSET_VER = "20261223panel6";
   const IMG_DIR = "assets/images/panel_screensaver";
   const MODERATOR_PPTX_HREF =
     ROLE === "faculty" ? `exports/pptx/RACM303_2569_Physician_Roles_Moderator.pptx?v=${ASSET_VER}` : "";
@@ -1430,7 +1430,9 @@
   }
 
   function getQaScanUrl() {
-    if (equity && state.deckId === equity.id) return `${PROD_STUDENT_BASE}#${equity.qaSlug}`;
+    const isEq = Boolean(equity && state.deckId === equity.id);
+    const slug = isEq ? equity.qaSlug : QA_HASH_SLUG;
+    const qVal = isEq ? "panel-6bb" : "1";
     try {
       const host = window.location.hostname || "";
       if (host === "localhost" || host === "127.0.0.1") {
@@ -1438,10 +1440,10 @@
           "/racm303-2569-faculty-member/",
           "/racm303-2569-student/"
         );
-        return `${window.location.origin}${stuPath}?qa=1#${QA_HASH_SLUG}`;
+        return `${window.location.origin}${stuPath}?qa=${qVal}#${slug}`;
       }
     } catch (_) {}
-    return `${PROD_STUDENT_BASE}?qa=1#${QA_HASH_SLUG}`;
+    return `${PROD_STUDENT_BASE}?qa=${qVal}#${slug}`;
   }
 
   function ensureQaBucket(deckId) {
@@ -1810,9 +1812,22 @@
     conn.on("error", onClose);
   }
 
+  let peerActiveDeckId = "";
+  function getPeerHostIdsForDeck(deckId) {
+    if (equity && deckId === equity.id) {
+      return [
+        "racm303-2569-pqa-6bb-1",
+        "racm303-2569-pqa-6bb-2",
+        "racm303-2569-pqa-6bb-3"
+      ];
+    }
+    return PEER_HOST_IDS;
+  }
+
   function connectPeerToHosts() {
     if (!peerInst || peerInst.destroyed || !peerInst.open) return;
-    PEER_HOST_IDS.forEach((hostId) => {
+    const hostList = getPeerHostIdsForDeck(state.deckId);
+    hostList.forEach((hostId) => {
       if (peerInst.id === hostId) return;
       const existing = peerConns.get(hostId);
       if (existing && existing.open) return;
@@ -1825,12 +1840,21 @@
 
   function initPeerBridge() {
     if (typeof window.Peer !== "function") return;
-    if (peerInst && !peerInst.destroyed) return;
+    const curDeckId = state.deckId || "w1-d1-global";
+    if (peerInst && !peerInst.destroyed) {
+      if (peerActiveDeckId === curDeckId) return;
+      try { peerInst.destroy(); } catch (_) {}
+      peerInst = null;
+      peerConns.clear();
+      peerHostSlotIdx = 0;
+    }
+    peerActiveDeckId = curDeckId;
+    const hostList = getPeerHostIdsForDeck(curDeckId);
 
     try {
       if (ROLE === "faculty") {
         const desiredId =
-          peerHostSlotIdx < PEER_HOST_IDS.length ? PEER_HOST_IDS[peerHostSlotIdx] : undefined;
+          peerHostSlotIdx < hostList.length ? hostList[peerHostSlotIdx] : undefined;
         const p = desiredId ? new window.Peer(desiredId, { debug: 0 }) : new window.Peer(undefined, { debug: 0 });
         peerInst = p;
         p.on("open", () => {
@@ -1845,7 +1869,7 @@
           try { p.reconnect(); } catch (_) {}
         });
         p.on("error", (err) => {
-          if (err && err.type === "unavailable-id" && peerHostSlotIdx < PEER_HOST_IDS.length) {
+          if (err && err.type === "unavailable-id" && peerHostSlotIdx < hostList.length) {
             peerHostSlotIdx += 1;
             try { p.destroy(); } catch (_) {}
             peerInst = null;
@@ -1873,7 +1897,7 @@
     if (!peerReconnectTimer) {
       peerReconnectTimer = setInterval(() => {
         if (!state.isOpen && !state.qaComposerOpen) return;
-        if (!peerInst || peerInst.destroyed) {
+        if (!peerInst || peerInst.destroyed || peerActiveDeckId !== (state.deckId || "w1-d1-global")) {
           initPeerBridge();
         } else if (peerInst.open) {
           connectPeerToHosts();
@@ -1947,9 +1971,27 @@
     sendPeerPacket({ type: "qa_pkt", kind: "mod", data: pkt });
   }
 
+  let qaStorageBound = false;
+
   function initLiveSync() {
     ensureQaBucket(state.deckId || "w1-d1-global");
     initPeerBridge();
+
+    if (!qaStorageBound && typeof window !== "undefined") {
+      qaStorageBound = true;
+      window.addEventListener("storage", (ev) => {
+        if (!ev || !ev.key || !ev.newValue) return;
+        const prefix = "racm303_panel_live_qa_v1_";
+        if (!ev.key.startsWith(prefix)) return;
+        const dId = ev.key.slice(prefix.length);
+        try {
+          const parsed = JSON.parse(ev.newValue);
+          if (parsed && typeof parsed === "object") {
+            ingestQaSnapshot(Object.assign({ deckId: dId }, parsed));
+          }
+        } catch (_) {}
+      });
+    }
 
     if (typeof BroadcastChannel !== "undefined" && !qaBc) {
       try {
@@ -2251,8 +2293,8 @@
     if (availH < 120) return;
 
     body.setAttribute("data-measuring", "1");
-    const minScale = (isRail || isEquity) ? 0.45 : 0.62;
-    const maxScale = (isEquity && isRail) ? 1.12 : isRail ? 1.02 : isEquity ? 1.10 : 1.16;
+    const minScale = (isRail || isEquity) ? 0.36 : 0.62;
+    const maxScale = isEquity ? 1.22 : isRail ? 1.02 : 1.16;
     let lo = minScale;
     let hi = maxScale + 0.02;
     for (let i = 0; i < 12; i += 1) {
@@ -2277,7 +2319,7 @@
 
   /* ---------- Crossfade Backdrop, Panoramic Wall & Speaker Die-Cut Logo Halo ---------- */
   function useLiveQaLayout(slide) {
-    return slide.type === "qa" && (getCurrentDeck() !== equity || getVisibleQaList(state.deckId).length > 0);
+    return Boolean(slide && slide.type === "qa");
   }
 
   function updateBackdropForSlide(slide) {
@@ -3161,7 +3203,8 @@
         const wasStandalone = state.qaComposerStandalone;
         closeQaComposerModal(true);
         if (wasStandalone || !state.isOpen) {
-          openDeck(state.deckId, qaSlideIndex());
+          const startIdx = equity && state.deckId === equity.id ? 0 : qaSlideIndex();
+          openDeck(state.deckId, startIdx, { allowStudentSlides: true });
         }
       }
     });
@@ -3223,6 +3266,15 @@
     clearIdleTimer();
 
     const deck = getCurrentDeck();
+    const isEqDeck = Boolean(equity && deck === equity);
+    if (standalone && deck.qaSlug) {
+      const curH = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+      if (curH !== deck.qaSlug) {
+        try {
+          history.replaceState(null, "", window.location.pathname + window.location.search + "#" + deck.qaSlug);
+        } catch (_) {}
+      }
+    }
     const el = ensureQaComposerElement();
     const online = connectedBrokers.size > 0;
     const savedAuthor = getSavedQaAuthor();
@@ -3237,6 +3289,16 @@
     const rightBtnHtml = state.isOpen
       ? `<button type="button" class="psv-pill-btn is-active" data-qac-act="close">✕ กลับสู่สไลด์</button>`
       : `<button type="button" class="psv-pill-btn" data-qac-act="open-slides">🎬 ดูสไลด์เสวนา</button>`;
+
+    const qacKicker = isEqDeck
+      ? `${deck.code} · ${deck.shortTitle} · LIVE FLOOR Q&A (#${deck.qaSlug})`
+      : `${deck.code} · LIVE FLOOR QUESTIONS`;
+    const qacHeading = isEqDeck
+      ? "ส่งคำถามสดขึ้นเวทีเสวนา “สุขภาวะข้างถนน”"
+      : "ส่งคำถามสดขึ้นเวทีเสวนา";
+    const qacSub = isEqDeck
+      ? `ช่องส่งคำถามเฉพาะคาบวันที่ 23 ธ.ค. 2569 (#${deck.qaSlug}) — คำถามจะแสดงบนจอกลางสไลด์ ${qaSlideIndex() + 1} แบบเรียลไทม์ กรุณางดชื่อผู้ป่วยและข้อมูลระบุตัวบุคคล`
+      : `คำถามจะแสดงบนจอสไลด์ ${qaSlideIndex() + 1} และในรายการคำถามสาธารณะ กรุณางดชื่อผู้ป่วยและข้อมูลที่ระบุตัวบุคคลได้`;
 
     el.innerHTML = `
       <div class="psv-qac-shell">
@@ -3255,9 +3317,9 @@
 
         <form class="psv-qac-card" id="psvQacForm">
           <div>
-            <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;color:#fbbf24;text-transform:uppercase;margin-bottom:4px">${esc(deck.code)} · LIVE FLOOR QUESTIONS</div>
-            <h2 class="psv-qac-title">ส่งคำถามสดขึ้นเวทีเสวนา</h2>
-            <p class="psv-qac-sub">คำถามจะแสดงบนจอสไลด์ ${qaSlideIndex() + 1} และในรายการคำถามสาธารณะ กรุณางดชื่อผู้ป่วยและข้อมูลที่ระบุตัวบุคคลได้</p>
+            <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;color:#fbbf24;text-transform:uppercase;margin-bottom:4px">${esc(qacKicker)}</div>
+            <h2 class="psv-qac-title">${esc(qacHeading)}</h2>
+            <p class="psv-qac-sub">${esc(qacSub)}</p>
           </div>
 
           <div>
@@ -3497,8 +3559,9 @@
     bar.hidden = deck !== equity;
     if (deck === equity) {
       const detail = bar.querySelector("[data-psv-act=full-prompt]");
-      detail.hidden = !slide.topic && slide.layout !== "profile" && slide.type !== "timeline";
-      detail.textContent = slide.topic ? "คำถามเต็ม" : "อ่านประวัติ";
+      const hasPromptNotes = Boolean(slide.topic || slide.layout === "dialogue");
+      detail.hidden = !hasPromptNotes && slide.layout !== "profile" && slide.type !== "timeline";
+      detail.textContent = hasPromptNotes ? "คำถามเต็ม" : "อ่านประวัติ";
       bar.querySelector(".pe-pdf").href = deck.pdfHref;
       bar.querySelector(".pe-pptx").href = deck.pptxHref;
       document.getElementById("psvStageViewport").scrollTop = 0;
@@ -3927,7 +3990,7 @@
         const dialog = modal.querySelector(".pe-prompt");
         const slide = getCurrentSlide();
         const parts = slide.notes.split("\n\n");
-        dialog.querySelector("h2").textContent = slide.topic ? parts.shift() : slide.title;
+        dialog.querySelector("h2").textContent = (slide.topic || slide.layout === "dialogue") ? parts.shift() : slide.title;
         dialog.querySelector("p").textContent = parts.join("\n\n");
         dialog.showModal();
         dialog.scrollTop = 0;
@@ -4158,6 +4221,10 @@
     }
 
     if (!PANEL_DECKS[targetDeckId]) return;
+    if (ROLE === "student" && equity && targetDeckId === equity.id && !options.allowStudentSlides) {
+      openQaComposerModal(equity.id, true);
+      return;
+    }
     state.deckId = targetDeckId;
     initLiveSync();
     const deck = getCurrentDeck();
@@ -4239,6 +4306,7 @@
     }
 
     let curIdx = 0;
+    const isStudentEquity = ROLE === "student" && deck === equity;
     const renderShelf = () => {
       const sl = deck.slides[curIdx] || deck.slides[0];
       const bgImg = sl.bg || "bg_01_bedside_horizon.jpg";
@@ -4267,6 +4335,16 @@
           ? `<a class="btn sm" href="${esc(deck.pptxHref)}" download>⬇ ดาวน์โหลด .pptx</a>`
           : "";
 
+      const primaryBtnsHtml = isStudentEquity
+        ? `
+            <button type="button" class="btn sm primary" data-inl-act="open-qa">💬 ส่งคำถามสดถึงวิทยากร (Live Q&amp;A)</button>
+            <button type="button" class="btn sm" data-inl-act="open-fs">📺 ดูสไลด์เสวนา (เริ่มสไลด์ ${esc(sl.num)})</button>
+          `
+        : `
+            <button type="button" class="btn sm primary" data-inl-act="open-fs">📺 เปิดฉายเต็มจอ 16:9 (เริ่มสไลด์ ${esc(sl.num)})</button>
+            <button type="button" class="btn sm" data-inl-act="open-qa">💬 ช่องส่งคำถามสด</button>
+          `;
+
       const chaptersHtml = deck.slides
         .map(
           (item, idx) =>
@@ -4279,11 +4357,15 @@
       containerEl.innerHTML = `
         <div class="psv-inl-head">
           <div>
-            <div class="sf-detail-kicker">🎬 Slide ประกอบคาบ ${esc(deck.code)} · แขวนประจำคาบ (${deck.slides.length} สไลด์ · 16:9 Top-Aligned)</div>
-            <p class="sf-detail-lead" style="margin-top:4px">ชุดสไลด์ประจำคาบเสวนาโดยเฉพาะ (จัดวางเนื้อหาชิดริมบนเพื่อไม่ให้โซฟาวิทยากรบังจอ) สามารถกดเลื่อนดูตัวอย่างสไลด์ด้านล่าง หรือกดฉายเต็มหน้าจอ 16:9 ได้ทันที</p>
+            <div class="sf-detail-kicker">🎬 Slide &amp; Live Q&amp;A ประจำคาบ ${esc(deck.code)} (${deck.slides.length} สไลด์ · 16:9)</div>
+            <p class="sf-detail-lead" style="margin-top:4px">${
+              isStudentEquity
+                ? "กดปุ่ม “ส่งคำถามสดถึงวิทยากร” เพื่อพิมพ์คำถามส่งขึ้นจอกลางแบบเรียลไทม์ หรือเลือกเปิดดูสไลด์บนเครื่องของคุณโดยไม่กระทบจอกลาง"
+                : "ชุดสไลด์ประจำคาบเสวนาโดยเฉพาะ (ซิงก์เฉพาะคำถามสด Q&amp;A โดยไม่ซิงก์การเลื่อนสไลด์ข้ามเครื่อง)"
+            }</p>
           </div>
           <div class="psv-inl-actions">
-            <button type="button" class="btn sm primary" data-inl-act="open-fs">📺 เปิดฉายเต็มจอ 16:9 (เริ่มสไลด์ ${esc(sl.num)})</button>
+            ${primaryBtnsHtml}
             <button type="button" class="btn sm teal" data-inl-act="copy-link">🔗 คัดลอกลิงก์ #${esc(deck.hashSlug)}</button>
             ${deck.pdfHref ? `<a class="btn sm" href="${esc(deck.pdfHref)}" data-bypass-pdf-preview="1" download>ดาวน์โหลด PDF</a>` : ""}
             ${pptxBtnHtml}
@@ -4292,7 +4374,9 @@
 
         <div class="psv-inl-stage" style="background-image:linear-gradient(180deg,rgba(4,7,16,0.88) 0%,rgba(4,7,16,0.72) 62%,rgba(4,7,16,0.38) 100%),url('${IMG_DIR}/${esc(
         bgImg
-      )}?v=${ASSET_VER}')" data-inl-act="open-fs" title="คลิกเพื่อเปิดฉายสไลด์หน้านี้แบบเต็มหน้าจอ 16:9">
+      )}?v=${ASSET_VER}')" data-inl-act="${isStudentEquity ? "open-qa" : "open-fs"}" title="${
+        isStudentEquity ? "คลิกเพื่อเปิดหน้าพิมพ์ส่งคำถามสดถึงวิทยากร" : "คลิกเพื่อเปิดฉายสไลด์หน้านี้แบบเต็มหน้าจอ 16:9"
+      }">
           <div class="psv-inl-stage-top">
             <div class="psv-inl-stage-copy">
               <span class="psv-inl-kicker">${esc(sl.kicker || deck.seriesTag)}</span>
@@ -4304,7 +4388,9 @@
           </div>
           <div class="psv-inl-stage-foot">
             <button type="button" class="psv-inl-nav-btn" data-inl-act="prev">‹ สไลด์ก่อนหน้า</button>
-            <span class="psv-inl-counter">สไลด์ ${curIdx + 1} / ${deck.slides.length} · คลิกเพื่อขยายเต็มจอ ⛶</span>
+            <span class="psv-inl-counter">สไลด์ ${curIdx + 1} / ${deck.slides.length} · ${
+              isStudentEquity ? "คลิกเพื่อส่งคำถามสด 💬" : "คลิกเพื่อขยายเต็มจอ ⛶"
+            }</span>
             <button type="button" class="psv-inl-nav-btn" data-inl-act="next">สไลด์ถัดไป ›</button>
           </div>
         </div>
@@ -4345,9 +4431,12 @@
             }, 1800);
           }).catch(() => {});
         }
+      } else if (act === "open-qa") {
+        ev.stopPropagation();
+        openQaComposerModal(deck.id, false);
       } else if (act === "open-fs") {
         ev.stopPropagation();
-        openDeck(deck.id, curIdx);
+        openDeck(deck.id, curIdx, { allowStudentSlides: true });
       }
     };
 
@@ -4386,13 +4475,14 @@
     const h = (window.location.hash || "").replace(/^#/, "").toLowerCase();
     const slideParam = (params.get("slides") || params.get("panel") || "").toUpperCase();
     const qaParam = (params.get("qa") || params.get("ask") || "").toLowerCase();
+    const forceViewSlides = (params.get("view") || "").toLowerCase() === "slides";
 
-    if (equity && h === equity.qaSlug) {
+    if (equity && (h === equity.qaSlug || qaParam === "panel-6bb" || qaParam === "6bb")) {
       openQaComposerModal(equity.id, true);
       return;
     }
     if (equity && (h === equity.hashSlug || ["PANEL-6BB", "6BB"].includes(slideParam))) {
-      openDeck(equity.id, 0);
+      openDeck(equity.id, 0, { allowStudentSlides: forceViewSlides });
       return;
     }
     if (h === QA_HASH_SLUG || h === "panel-global-qa" || qaParam === "global" || qaParam === "1" || qaParam === "true") {

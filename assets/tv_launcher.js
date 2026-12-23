@@ -701,7 +701,10 @@
       const panel = sess.id === equitySession?.id ? equityPanel() : null;
       if (panel) {
         return {
-          label: t(`เปิดสไลด์เสวนา · ${panel.forum.caseLabel}`, "Open Beyond Health System Silos slides"),
+          label:
+            ROLE === "student"
+              ? t(`💬 ส่งคำถามสดถึงวิทยากร · ${panel.forum.caseLabel}`, "💬 Submit Live Q&A Question")
+              : t(`เปิดสไลด์เสวนา · ${panel.forum.caseLabel}`, "Open Beyond Health System Silos slides"),
           run: panel.open
         };
       }
@@ -3564,7 +3567,10 @@
       title: equity.forum.title,
       sub: `${equitySession.room} · ${equity.forum.speakers}`,
       meta: `${equity.forum.shortDate} · ${equitySession.timeLabel}`,
-      badge: t("🎬 เปิดสไลด์เสวนา", "🎬 Open panel slides"),
+      badge:
+        ROLE === "student"
+          ? t("💬 ส่งคำถามสดถึงวิทยากร", "💬 Submit Live Q&A")
+          : t("🎬 เปิดสไลด์เสวนา", "🎬 Open panel slides"),
       icoCls: "is-pptx",
       icoTxt: "🎬",
       pptxHref: equity.rec.pptxHref,
