@@ -1684,7 +1684,8 @@ body.psv-deck-open {
 
 .psv-dicut-img {
   position: relative;
-  z-index: 2;
+  z-index: 6;
+  pointer-events: none;
   max-width: 90%;
   max-height: 76%;
   width: auto;
