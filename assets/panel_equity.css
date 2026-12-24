@@ -1543,6 +1543,9 @@ button.pe-cast-chip:focus-visible {
   font-size: 2.15em;
   line-height: 1.38;
 }
+.psv-modal[data-deck="panel-policy"] .pe-dlg-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 
 /* Slide 06: LO 1 Integration Ribbon + LO 2 4-Agency PHC Levers Grid */
 .psv-modal[data-deck="panel-policy"][data-layout="phc-levers"] .psv-stage-viewport {
