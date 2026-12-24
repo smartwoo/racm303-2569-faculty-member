@@ -10,8 +10,28 @@
   "use strict";
 
   const ROLE = window.PORTAL_ROLE === "faculty" ? "faculty" : "student";
-  const IMG_VER = "20261224policy3";
+  const IMG_VER = "20261224policy5";
   const IMG_DIR = "assets/images/panel_screensaver";
+
+  const PDF_DECKS = {
+    thitikorn: {
+      key: "thitikorn",
+      speakerTitle: "สไลด์บรรยาย นพ.ฐิติกร โตโพธิ์ไทย (หมอแชมป์)",
+      deckTitle: "Beyond the Clinic: How Can a Medical Doctor Create Larger Impact?",
+      href: `exports/slides/RACM303_2569_Panel_Thitikorn_Beyond_the_Clinic.pdf?v=${IMG_VER}`,
+      downloadName: "Beyond_the_Clinic_RACM303_2026_นพ.ฐิติกร_โตโพธิ์ไทย.pdf",
+      total: 10,
+      cover: `${IMG_DIR}/pol_thitikorn_addon_cover.jpg?v=${IMG_VER}`,
+      chapters: [
+        { num: "01", label: "เส้นทางแพทย์นอกห้องตรวจ", page: 2 },
+        { num: "02", label: "3 ปีแรก อุบลฯ & ศูนย์อนามัย", page: 4 },
+        { num: "03", label: "จากคลินิกสู่นโยบาย (IHPP)", page: 5 },
+        { num: "04", label: "แผนกิจกรรมทางกายชาติ & WHA", page: 6 },
+        { num: "05", label: "Ph.D. สิงคโปร์ & เมืองเอื้อสุขภาพ", page: 7 },
+        { num: "06", label: "ผู้นำวิชาการ–บริหาร & ข้อคิด นศพ.", page: 8 }
+      ]
+    }
+  };
 
   const moderator = "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์";
   const moderatorRole = "ประธานรายวิชา RACM 303 · ภาควิชาเวชศาสตร์ชุมชน รามาธิบดี";
@@ -32,11 +52,11 @@
   const enTitle = "PHC and Health Promotion Strengthening in Real-World Political Turbulence";
   const titleLines = [
     "การเสริมสร้างความเข้มแข็ง",
-    "ของระบบสุขภาพปฐมภูมิและการสร้างเสริมสุขภาพไทย",
+    "ของระบบสุขภาพปฐมภูมิและการสร้างเสริมสุขภาพ",
     "ท่ามกลางความผันผวนทางการเมืองและนโยบาย"
   ];
   const title =
-    "การเสริมสร้างความเข้มแข็งของระบบสุขภาพปฐมภูมิและการสร้างเสริมสุขภาพไทย ท่ามกลางความผันผวนทางการเมืองและนโยบาย";
+    "การเสริมสร้างความเข้มแข็งของระบบสุขภาพปฐมภูมิและการสร้างเสริมสุขภาพ ท่ามกลางความผันผวนทางการเมืองและนโยบาย";
   const team = "รากฐานปฐมภูมิและสร้างเสริมสุขภาพ ท่ามกลางลมรัฐสภาและความผันผวนเชิงนโยบาย";
   const details = "ห้อง 2C2-03 ชั้น 2 อาคารพรีคลินิก";
   const two = (n) => String(n).padStart(2, "0");
@@ -67,7 +87,8 @@
       pillar: "มาตรฐานชาติ ความร่วมมือหลายภาคส่วน & ดิจิทัล",
       lens: "วางร่มแผนชาติ Joint KPI ข้ามกระทรวง แพลตฟอร์ม “ก้าวท้าใจ” และภาษาผลประโยชน์ร่วม (Co-benefits) กับเมืองและท้องถิ่น",
       avatar: `${IMG_DIR}/avatar_thitikorn.jpg?v=${IMG_VER}`,
-      slideIdx: 3
+      slideIdx: 3,
+      addonLabel: "📊 สไลด์ 10 หน้า"
     },
     {
       name: "ดร. นพ.กติกา อรรฆศิลป์",
@@ -326,6 +347,14 @@
       kicker: "วิทยากรท่านที่ 3 · เส้นทางสายวิชาชีพ 5 สถานี",
       kickerSub: "จากนักวิจัยระบบสุขภาพและยุทธศาสตร์กิจกรรมทางกายชาติ สู่แพลตฟอร์ม “ก้าวท้าใจ” 5.37 ล้านคน และวิจัยเมืองสุขภาวะ",
       title: "นพ.ฐิติกร โตโพธิ์ไทย",
+      addonBadges: [
+        {
+          label: "📊 สไลด์บรรยาย (10 หน้า) →",
+          targetIdx: 7,
+          pdfHref: PDF_DECKS.thitikorn.href,
+          pdfDownloadName: PDF_DECKS.thitikorn.downloadName
+        }
+      ],
       haloLogos: [
         { key: "ihpp", logo: "logo_ihpp.png", label: "นักวิจัยเครือข่าย IHPP" },
         { key: "anamai", logo: "logo_anamai.png", label: "กรมอนามัย สธ." },
@@ -699,9 +728,37 @@
         : {})
     },
     {
+      layout: "addon-pdf",
+      pdfKey: "thitikorn",
+      navLabel: "08 · สไลด์ อ.ฐิติกร",
+      bg: city,
+      kicker: "LECTURE SLIDES   /   นพ.ฐิติกร โตโพธิ์ไทย (10 หน้า)",
+      title: "Beyond the Clinic: How Can a Medical Doctor Create Larger Impact?",
+      titleLines: [
+        "Beyond the Clinic:",
+        "How Can a Medical Doctor Create Larger Impact?"
+      ],
+      logline: "เส้นทางวิชาชีพแพทย์สาธารณสุข จากหน้างานคลินิกสู่นโยบายชาติและสิ่งแวดล้อมเอื้อสุขภาพ · กด Full Screen (Esc ออก)",
+      notes: [
+        "สไลด์ประกอบการบรรยายโดย นพ.ฐิติกร โตโพธิ์ไทย (หมอแชมป์ — ผู้ช่วยผู้อำนวยการกองกิจกรรมทางกายเพื่อสุขภาพ กรมอนามัย / นักวิจัยเครือข่าย IHPP) จำนวน 10 หน้า",
+        "โครงสร้างเนื้อหา 6 หมวด: (01) เส้นทางหลากหลายของปริญญาแพทยศาสตร์และระบบนิเวศสุขภาพนอกโรงพยาบาล [น.2–3] · (02) 3 ปีแรกของการทำงานที่ รพ.สรรพสิทธิประสงค์ และศูนย์อนามัยที่ 10 อุบลราชธานี [น.4] · (03) จากเวชปฏิบัติสู่นโยบายสุขภาพ: IHPP Fellowship, MPH University of Leeds และทีมวิชาการรัฐมนตรี สธ. [น.5] · (04) การขับเคลื่อนแผนกิจกรรมทางกายชาติ แนวทางระดับชาติ ท้องถิ่น เด็กปฐมวัย และเวที WHA/GAPPA [น.6] · (05) จุดเปลี่ยน Ph.D. ณ สิงคโปร์: จากการรณรงค์ออกกำลังกายสู่การสร้างสภาพแวดล้อมเอื้อสุขภาพ [น.7] · (06) บทบาทผู้นำวิชาการคู่ผู้นำบริหาร และ 5 ข้อคิดถึงนักศึกษาแพทย์ปี 3 [น.8–10]"
+      ].join("\n\n"),
+      ...(ROLE === "faculty"
+        ? {
+            moderatorNotes: {
+              lead: "สไลด์เสริมของ นพ.ฐิติกร โตโพธิ์ไทย (10 หน้า): ใช้เปิดประกอบช่วงเสวนาหรือช่วงเชื่อมเข้าสู่ข้อคิดเส้นทางแพทย์นอกห้องตรวจ (กดปุ่ม ⛶ Full Screen เพื่อขยายเต็มจอ ใช้ปุ่ม ← / → เลื่อนหน้า และกด Esc เพื่อกลับสู่เวทีเสวนา)",
+              bullets: [
+                "ไฮไลต์หน้า 3 (ระบบนิเวศสุขภาพที่ใหญ่กว่าโรงพยาบาล: Hospitals, NHSO, MOPH, ThaiHealth, NHCO, HA, IHPP/HSRI, NGOs, WHO/UN) และหน้า 7–8 (From Exercise to Supportive Environments + Technical Leader & Executive Leader)",
+                "นักศึกษาสามารถดาวน์โหลดไฟล์ PDF ทั้ง 10 หน้าได้โดยตรงจากปุ่ม Download PDF บนสไลด์นี้และบนสไลด์ 04"
+              ]
+            }
+          }
+        : {})
+    },
+    {
       layout: "qa",
       type: "qa",
-      navLabel: "08 · คลินิกภาคสนาม & Q&A",
+      navLabel: "09 · คลินิกภาคสนาม & Q&A",
       bg: hall,
       kb: "kb-c",
       orbs: ["rgba(245,158,11,0.28)", "rgba(56,189,248,0.24)", "rgba(45,212,191,0.22)"],
@@ -717,7 +774,7 @@
               lead: "15.20–16.05 น. (45 นาที): ผสาน ‘คลินิกปรึกษาโจทย์ภาคสนาม 9 อำเภอ’ เข้ากับ Live Floor Q&A บนจอใหญ่ — นักศึกษาสแกน QR ส่งคำถามเจาะจงหน่วยงานหรือถามทั้งวงได้ทันที",
               bullets: [
                 "ชวนตัวแทนกลุ่มพื้นที่ภาคสนาม (เช่น พื้นที่ชายแดน อุ้มผาง/ท่าสองยาง, พื้นที่ภูเขา ด่านซ้าย/ท่าวังผา, หรือพื้นที่กึ่งเมือง กุฉินารายณ์/ตะกั่วป่า/เพชรบูรณ์/อุบลรัตน์) โยนโจทย์จริงที่เจอในพื้นที่ เพื่อให้วิทยากรทั้ง 4 ท่านช่วยชี้ว่าควรใช้คานงัดใด (กปท., ทุน สสส., มาตรฐานกรมอนามัย, หรือข้อมูลประเมินความคุ้มค่า) ในฟอร์ม 3A",
-                "การควบคุมด้วย Clicker (→ / Space): เลื่อนแสดงทีละคำถามจนครบทุกข้อก่อนข้ามไป Slide 09 หรือคลิกปุ่ม ‘ไปสไลด์ถัดไป ›’ ด้วยเมาส์เพื่อไปข้อคิดทิ้งท้ายทันที"
+                "การควบคุมด้วย Clicker (→ / Space): เลื่อนแสดงทีละคำถามจนครบทุกข้อก่อนข้ามไป Slide 10 หรือคลิกปุ่ม ‘ไปสไลด์ถัดไป ›’ ด้วยเมาส์เพื่อไปข้อคิดทิ้งท้ายทันที"
               ]
             }
           }
@@ -725,7 +782,7 @@
     },
     {
       topic: 4,
-      navLabel: "09 · ข้อคิดทิ้งท้าย",
+      navLabel: "10 · ข้อคิดทิ้งท้าย",
       bg: communityBanyan,
       layout: "question",
       kicker: "ข้อคิดทิ้งท้ายและเข็มทิศวิชาชีพ  ·  16.05–16.22 น.",
@@ -752,7 +809,7 @@
     },
     {
       layout: "hss-objectives",
-      navLabel: "10 · 5 วัตถุประสงค์ระบบ",
+      navLabel: "11 · 5 วัตถุประสงค์ระบบ",
       bg: water,
       kicker: "สะท้อนคิดในแต่ละกลุ่ม (1/3)  ·  เชื่อมบทเรียนเวทีเสวนาสู่การสังเคราะห์ภาคสนาม (ฟอร์ม 3A)",
       boardBadge: "FIVE HSS OBJECTIVES · ฟอร์ม 3A",
@@ -798,7 +855,7 @@
     },
     {
       layout: "rubric-matrix",
-      navLabel: "11 · Rubric ระบบ (3A)",
+      navLabel: "12 · Rubric ระบบ (3A)",
       bg: water,
       kicker: "สะท้อนคิดในแต่ละกลุ่ม (2/3)  ·  เกณฑ์นำเสนอหมวดระบบสุขภาพ (อ. 29 ธ.ค. 2569 · ห้อง 2C2-03)",
       boardBadge: "HEALTH SYSTEMS RUBRIC (FORM 3A)",
@@ -870,7 +927,7 @@
     {
       layout: "rubric-matrix",
       isCompactRows: true,
-      navLabel: "12 · Rubric ระบาด (4A)",
+      navLabel: "13 · Rubric ระบาด (4A)",
       bg: water,
       kicker: "สะท้อนคิดในแต่ละกลุ่ม (3/3)  ·  เกณฑ์นำเสนอหมวดระบาดวิทยา (พ. 30 ธ.ค. 2569 · ห้อง 2C2-03)",
       boardBadge: "EPIDEMIOLOGY RUBRIC (FORM 4A)",
@@ -955,11 +1012,11 @@
     },
     {
       layout: "closing",
-      navLabel: "13 · ขอบคุณ",
+      navLabel: "14 · ขอบคุณ",
       bg: artRootsParliament,
       kicker: "RACM 303   /   เวชศาสตร์ชุมชน 1",
       title: "ขอบคุณวิทยากรทั้งสี่ท่าน",
-      logline: "รากฐานปฐมภูมิและการสร้างเสริมสุขภาพไทย ท่ามกลางความผันผวนทางการเมืองและนโยบาย",
+      logline: "รากฐานปฐมภูมิและการสร้างเสริมสุขภาพ ท่ามกลางความผันผวนทางการเมืองและนโยบาย",
       notes:
         "ขอบคุณวิทยากรทั้ง 4 ท่าน (นพ.นิธิวัชร์ แสงเรือง, นพ.พงศ์เทพ วงศ์วัชรไพบูลย์, นพ.ฐิติกร โตโพธิ์ไทย, ดร. นพ.กติกา อรรฆศิลป์) นักศึกษาแพทย์ชั้นปีที่ 3 และคณาจารย์ทุกท่าน\nเนื้อหาและโครงสร้างประเด็นเสวนาจากเอกสารเตรียมความพร้อมเวทีเสวนา (Panelist Brief) วันที่ 24 ธันวาคม 2569 ประวัติวิทยากร และบทเรียน HS1–HS6 รายวิชา RACM 303 ภาพวาดพื้นหลังเป็นภาพประกอบจำลองเพื่อการศึกษา"
     }
@@ -1317,6 +1374,429 @@
     `;
   }
 
+  /* ---------- Add-on Runtime State (Scoped PDF Slide Presenter for #panel-policy) ---------- */
+  const addonState = {
+    activePdfKey: "thitikorn",
+    decks: {
+      thitikorn: { doc: null, loading: null, page: 1, total: PDF_DECKS.thitikorn.total }
+    },
+    inlineRenderTask: null,
+    fsRenderTask: null,
+    fsOpen: false,
+    fsUsedNative: false
+  };
+
+  function getPdfCfg(key) {
+    return PDF_DECKS[key] || PDF_DECKS.thitikorn;
+  }
+
+  function getPdfDeckState(key) {
+    return addonState.decks[key] || addonState.decks.thitikorn;
+  }
+
+  function ensurePdfJs() {
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "assets/vendor/pdf.worker.min.js";
+      return Promise.resolve(window.pdfjsLib);
+    }
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[src*="assets/vendor/pdf.min.js"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve(window.pdfjsLib));
+        existing.addEventListener("error", reject);
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "assets/vendor/pdf.min.js";
+      s.async = true;
+      s.onload = () => {
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = "assets/vendor/pdf.worker.min.js";
+          resolve(window.pdfjsLib);
+        } else {
+          reject(new Error("pdfjsLib unavailable"));
+        }
+      };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function loadPdfDocByKey(key) {
+    const cfg = getPdfCfg(key);
+    const st = getPdfDeckState(cfg.key);
+    if (st.doc) return Promise.resolve(st.doc);
+    if (st.loading) return st.loading;
+    st.loading = ensurePdfJs()
+      .then((pdfjsLib) =>
+        pdfjsLib.getDocument({
+          url: cfg.href,
+          cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
+          cMapPacked: true,
+          standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/"
+        }).promise
+      )
+      .then((doc) => {
+        st.doc = doc;
+        st.total = doc.numPages || cfg.total;
+        return doc;
+      })
+      .catch((err) => {
+        st.loading = null;
+        throw err;
+      });
+    return st.loading;
+  }
+
+  function updateChapterActiveStates(key) {
+    const cfg = getPdfCfg(key);
+    const st = getPdfDeckState(cfg.key);
+    const cur = st.page;
+    const firstChapPage = cfg.chapters[0]?.page || 2;
+    let activeChapPage = 0;
+    for (const ch of cfg.chapters) {
+      if (cur >= ch.page) activeChapPage = ch.page;
+    }
+    document.querySelectorAll(`[data-pp-pdf-key="${cfg.key}"][data-pp-pdf-page]`).forEach((btn) => {
+      const p = Number(btn.getAttribute("data-pp-pdf-page"));
+      btn.classList.toggle("is-active", p === activeChapPage || (p === 1 && cur < firstChapPage));
+    });
+  }
+
+  function renderPdfCanvas(key, canvas, taskKey, targetCssWidth) {
+    if (!canvas) return;
+    const cfg = getPdfCfg(key);
+    const st = getPdfDeckState(cfg.key);
+    loadPdfDocByKey(cfg.key)
+      .then((doc) => {
+        const pageNum = Math.max(1, Math.min(doc.numPages, st.page));
+        return doc.getPage(pageNum);
+      })
+      .then((page) => {
+        if (!canvas.isConnected || addonState.activePdfKey !== cfg.key) return;
+        if (addonState[taskKey]) {
+          try {
+            addonState[taskKey].cancel();
+          } catch (_) {}
+          addonState[taskKey] = null;
+        }
+        const baseVp = page.getViewport({ scale: 1 });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+        const cssW = Math.max(480, targetCssWidth || canvas.parentElement?.clientWidth || 960);
+        const scale = (cssW * dpr) / baseVp.width;
+        const vp = page.getViewport({ scale });
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        const task = page.render({ canvasContext: canvas.getContext("2d"), viewport: vp });
+        addonState[taskKey] = task;
+        return task.promise.then(() => {
+          addonState[taskKey] = null;
+          canvas.parentElement?.classList.add("is-pdf-ready");
+        });
+      })
+      .catch(() => {});
+  }
+
+  function populateFsHeaderForDeck(key) {
+    const cfg = getPdfCfg(key);
+    const st = getPdfDeckState(cfg.key);
+    const fsEl = document.getElementById("ppAddonFsOverlay");
+    if (!fsEl) return;
+    const spkEl = fsEl.querySelector("#ppFsSpkTitle");
+    const dkEl = fsEl.querySelector("#ppFsDeckTitle");
+    const chapsEl = fsEl.querySelector("#ppFsChaps");
+    const dlEl = fsEl.querySelector("#ppFsDlBtn");
+    const fbEl = fsEl.querySelector("#ppFsCoverFallback");
+    const inpEl = fsEl.querySelector("#ppFsPdfInput");
+    const totEl = fsEl.querySelector("#ppFsPdfTotal");
+
+    if (spkEl) spkEl.textContent = cfg.speakerTitle;
+    if (dkEl) dkEl.textContent = cfg.deckTitle;
+    if (dlEl) {
+      dlEl.href = cfg.href;
+      dlEl.setAttribute("download", cfg.downloadName);
+    }
+    if (fbEl) fbEl.src = cfg.cover;
+    if (inpEl) {
+      inpEl.max = String(st.total);
+      inpEl.value = String(st.page);
+    }
+    if (totEl) totEl.textContent = `/ ${st.total}`;
+    if (chapsEl) {
+      chapsEl.innerHTML =
+        `<button type="button" class="pe-fs-chap-btn" data-pp-pdf-key="${cfg.key}" data-pp-pdf-page="1">หน้าปก</button>` +
+        cfg.chapters
+          .map(
+            (c) =>
+              `<button type="button" class="pe-fs-chap-btn" data-pp-pdf-key="${cfg.key}" data-pp-pdf-page="${c.page}">${c.num} · ${c.label}</button>`
+          )
+          .join("");
+    }
+  }
+
+  function syncPdfUi(key) {
+    const cfg = getPdfCfg(key || addonState.activePdfKey);
+    const st = getPdfDeckState(cfg.key);
+    addonState.activePdfKey = cfg.key;
+    st.page = Math.max(1, Math.min(st.total, st.page));
+
+    const inlineLbl = document.getElementById("ppInlinePdfPageLbl");
+    if (inlineLbl && inlineLbl.dataset.pdfKey === cfg.key) {
+      inlineLbl.textContent = `หน้า ${st.page} / ${st.total}`;
+    }
+
+    const fsInput = document.getElementById("ppFsPdfInput");
+    if (fsInput && document.activeElement !== fsInput) fsInput.value = String(st.page);
+    const fsTotal = document.getElementById("ppFsPdfTotal");
+    if (fsTotal) fsTotal.textContent = `/ ${st.total}`;
+
+    updateChapterActiveStates(cfg.key);
+
+    const inlineCanvas = document.getElementById("ppInlinePdfCanvas");
+    if (inlineCanvas && inlineCanvas.dataset.pdfKey === cfg.key) {
+      const fallbackImg = document.getElementById("ppInlinePdfFallback");
+      if (fallbackImg) {
+        fallbackImg.style.opacity =
+          st.page === 1 && !inlineCanvas.parentElement?.classList.contains("is-pdf-ready") ? "1" : "0";
+      }
+      renderPdfCanvas(cfg.key, inlineCanvas, "inlineRenderTask", inlineCanvas.parentElement?.clientWidth || 860);
+    }
+
+    if (addonState.fsOpen) {
+      const fsCanvas = document.getElementById("ppFsPdfCanvas");
+      if (fsCanvas) {
+        renderPdfCanvas(
+          cfg.key,
+          fsCanvas,
+          "fsRenderTask",
+          Math.min(window.innerWidth, window.innerHeight * (16 / 9))
+        );
+      }
+    }
+  }
+
+  function ensureFsOverlay() {
+    const modal = document.getElementById("panelDeckModal") || document.body;
+    let fsEl = document.getElementById("ppAddonFsOverlay");
+    if (fsEl) return fsEl;
+
+    fsEl = document.createElement("div");
+    fsEl.id = "ppAddonFsOverlay";
+    fsEl.className = "pe-addon-fs-overlay";
+    fsEl.hidden = true;
+    fsEl.innerHTML = `
+      <header class="pe-fs-topbar">
+        <div class="pe-fs-title">
+          <strong id="ppFsSpkTitle"></strong>
+          <span id="ppFsDeckTitle"></span>
+        </div>
+        <div class="pe-fs-chaps" id="ppFsChaps"></div>
+        <div class="pe-fs-actions">
+          <a class="pe-fs-btn is-dl" id="ppFsDlBtn" data-bypass-pdf-preview="1" download>⬇ Download PDF</a>
+          <button type="button" class="pe-fs-btn is-exit" data-pp-pdf-act="close-fs">✕ ออกเต็มจอ (Esc)</button>
+        </div>
+      </header>
+      <div class="pe-fs-stage">
+        <button type="button" class="pe-fs-arrow is-prev" data-pp-pdf-act="prev" aria-label="หน้าก่อนหน้า">‹</button>
+        <div class="pe-fs-canvas-box">
+          <img class="pe-pdf-cover-fallback" id="ppFsCoverFallback" alt="ปกสไลด์วิทยากร" />
+          <canvas id="ppFsPdfCanvas"></canvas>
+        </div>
+        <button type="button" class="pe-fs-arrow is-next" data-pp-pdf-act="next" aria-label="หน้าถัดไป">›</button>
+      </div>
+      <footer class="pe-fs-footbar">
+        <button type="button" class="pe-fs-btn" data-pp-pdf-act="prev">← ก่อนหน้า</button>
+        <label class="pe-fs-page-box">
+          <span>หน้า</span>
+          <input id="ppFsPdfInput" type="number" min="1" max="10" value="1" />
+          <span id="ppFsPdfTotal">/ 10</span>
+        </label>
+        <button type="button" class="pe-fs-btn" data-pp-pdf-act="next">ถัดไป →</button>
+        <span class="pe-fs-hint">กด ← / → เพื่อเลื่อนหน้า · กด Esc เพื่อออกจากโหมดเต็มจอ</span>
+      </footer>
+    `;
+    modal.appendChild(fsEl);
+
+    fsEl.addEventListener("change", (ev) => {
+      if (ev.target && ev.target.id === "ppFsPdfInput") {
+        const st = getPdfDeckState(addonState.activePdfKey);
+        const val = parseInt(ev.target.value, 10);
+        if (!Number.isNaN(val)) {
+          st.page = Math.max(1, Math.min(st.total, val));
+          syncPdfUi(addonState.activePdfKey);
+        }
+      }
+    });
+
+    return fsEl;
+  }
+
+  function openPdfFullscreen(key) {
+    const targetKey = key || addonState.activePdfKey;
+    addonState.activePdfKey = targetKey;
+    const fsEl = ensureFsOverlay();
+    fsEl.querySelector(".pe-fs-canvas-box")?.classList.remove("is-pdf-ready");
+    populateFsHeaderForDeck(targetKey);
+    addonState.fsOpen = true;
+    fsEl.hidden = false;
+    addonState.fsUsedNative = false;
+    if (!document.fullscreenElement && fsEl.requestFullscreen) {
+      fsEl
+        .requestFullscreen()
+        .then(() => {
+          if (addonState.fsOpen) addonState.fsUsedNative = true;
+        })
+        .catch(() => {});
+    }
+    syncPdfUi(targetKey);
+  }
+
+  function closePdfFullscreen(fromFullscreenChange) {
+    if (!addonState.fsOpen) return;
+    addonState.fsOpen = false;
+    const fsEl = document.getElementById("ppAddonFsOverlay");
+    if (fsEl) fsEl.hidden = true;
+    if (
+      !fromFullscreenChange &&
+      addonState.fsUsedNative &&
+      document.fullscreenElement &&
+      document.exitFullscreen
+    ) {
+      addonState.fsUsedNative = false;
+      document.exitFullscreen().catch(() => {});
+    }
+    addonState.fsUsedNative = false;
+    syncPdfUi(addonState.activePdfKey);
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    if (addonState.fsOpen && addonState.fsUsedNative && !document.fullscreenElement) {
+      closePdfFullscreen(true);
+    }
+  });
+
+  document.addEventListener("click", (ev) => {
+    const pageBtn = ev.target.closest && ev.target.closest("[data-pp-pdf-page]");
+    if (pageBtn) {
+      ev.preventDefault();
+      const key = pageBtn.getAttribute("data-pp-pdf-key") || addonState.activePdfKey;
+      const st = getPdfDeckState(key);
+      st.page = Number(pageBtn.getAttribute("data-pp-pdf-page")) || 1;
+      syncPdfUi(key);
+      return;
+    }
+    const pdfActEl = ev.target.closest && ev.target.closest("[data-pp-pdf-act]");
+    if (pdfActEl) {
+      const act = pdfActEl.getAttribute("data-pp-pdf-act");
+      const key = pdfActEl.getAttribute("data-pp-pdf-key") || addonState.activePdfKey;
+      const st = getPdfDeckState(key);
+      if (act === "prev") {
+        ev.preventDefault();
+        st.page = Math.max(1, st.page - 1);
+        syncPdfUi(key);
+      } else if (act === "next") {
+        ev.preventDefault();
+        st.page = Math.min(st.total, st.page + 1);
+        syncPdfUi(key);
+      } else if (act === "fullscreen") {
+        ev.preventDefault();
+        openPdfFullscreen(key);
+      } else if (act === "close-fs") {
+        ev.preventDefault();
+        closePdfFullscreen(false);
+      }
+    }
+  });
+
+  function handleKeydown(ev) {
+    if (!addonState.fsOpen) return false;
+    const st = getPdfDeckState(addonState.activePdfKey);
+    if (ev.target && ev.target.id === "ppFsPdfInput") {
+      if (ev.key === "Escape") {
+        ev.target.blur();
+        ev.preventDefault();
+        return true;
+      }
+      return true;
+    }
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      closePdfFullscreen(false);
+      return true;
+    }
+    if (ev.key === "ArrowRight" || ev.key === "PageDown" || ev.key === " " || ev.key === "ArrowDown") {
+      ev.preventDefault();
+      st.page = Math.min(st.total, st.page + 1);
+      syncPdfUi(addonState.activePdfKey);
+      return true;
+    }
+    if (ev.key === "ArrowLeft" || ev.key === "PageUp" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      st.page = Math.max(1, st.page - 1);
+      syncPdfUi(addonState.activePdfKey);
+      return true;
+    }
+    return true;
+  }
+
+  function onSlideChange(slide) {
+    if (!slide) return;
+    if (slide.layout === "addon-pdf" && slide.pdfKey) {
+      addonState.activePdfKey = slide.pdfKey;
+      syncPdfUi(slide.pdfKey);
+    }
+  }
+
+  function renderAddonPdfSlide(slide, esc) {
+    const cfg = getPdfCfg(slide.pdfKey);
+    const st = getPdfDeckState(cfg.key);
+    const chapPills = cfg.chapters
+      .map(
+        (c) => `
+      <button type="button" class="pe-pdf-chap-pill" data-pp-pdf-key="${cfg.key}" data-pp-pdf-page="${c.page}">
+        <span>${c.num}</span>${esc(c.label)} <em>น.${c.page}</em>
+      </button>
+    `
+      )
+      .join("");
+
+    return `
+      <div class="pe-addon-grid is-pdf">
+        <div class="pe-addon-left">
+          ${renderTitleHtml(slide, esc)}
+          <p class="pe-sublead">${esc(slide.logline)}</p>
+          <div class="pe-pdf-chap-grid">
+            ${chapPills}
+          </div>
+          <div class="pe-addon-cta-row">
+            <button type="button" class="pe-addon-cta is-fs" data-pp-pdf-key="${cfg.key}" data-pp-pdf-act="fullscreen">⛶ Full Screen เต็มจอ (Esc ออก)</button>
+            <a class="pe-addon-cta is-dl" href="${cfg.href}" data-bypass-pdf-preview="1" download="${cfg.downloadName}">⬇ Download PDF (${cfg.total} หน้า)</a>
+          </div>
+        </div>
+        <div class="pe-addon-right">
+          <div class="pe-pdf-stage-wrap">
+            <img class="pe-pdf-cover-fallback" id="ppInlinePdfFallback" src="${cfg.cover}" alt="${esc(cfg.speakerTitle)}" loading="eager" />
+            <canvas id="ppInlinePdfCanvas" data-pdf-key="${cfg.key}"></canvas>
+            <button type="button" class="pe-pdf-fs-corner" data-pp-pdf-key="${cfg.key}" data-pp-pdf-act="fullscreen" title="ขยายสไลด์เต็มจอ (กด Esc เพื่อออก)">⛶ Full Screen</button>
+          </div>
+          <div class="pe-addon-bar">
+            <div class="pe-pdf-nav-group">
+              <button type="button" class="pe-pdf-mini-btn" data-pp-pdf-key="${cfg.key}" data-pp-pdf-act="prev">← ก่อนหน้า</button>
+              <span class="pe-pdf-page-lbl" id="ppInlinePdfPageLbl" data-pdf-key="${cfg.key}">หน้า ${st.page} / ${st.total}</span>
+              <button type="button" class="pe-pdf-mini-btn" data-pp-pdf-key="${cfg.key}" data-pp-pdf-act="next">ถัดไป →</button>
+            </div>
+            <a class="pe-addon-ext" href="${cfg.href}" data-bypass-pdf-preview="1" download="${cfg.downloadName}">⬇ Download PDF</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function resetAddonsForExport() {
+    addonState.decks.thitikorn.page = 1;
+    closePdfFullscreen(false);
+  }
+
   function render(slide, { esc, buildQrSvg, qaUrl }) {
     if (slide.layout === "phc-levers") {
       return `<section class="pe-slide pe-phc-levers">${renderPhcLeversSlide(slide, esc)}</section>`;
@@ -1357,7 +1837,7 @@
                     </div>
                   </div>
                   <p class="pe-spk-lens">${esc(s.lens)}</p>
-                  <span class="pe-spk-jump">เส้นทางวิชาชีพ 5 สถานี →</span>
+                  <span class="pe-spk-jump">${s.addonLabel ? `<em class="pe-spk-addon-tag">${esc(s.addonLabel)}</em> · ` : ""}เส้นทางวิชาชีพ 5 สถานี →</span>
                 </button>
               `
                 )
@@ -1371,6 +1851,8 @@
                 <small>${esc(moderatorRole)}</small>
               </div>
             </div>`;
+        case "addon-pdf":
+          return renderAddonPdfSlide(slide, esc);
         case "question":
           return `<h2>${slide.lines.map(esc).join("<br>")}</h2>
             <div class="pe-follow">${slide.follow.map((text) => `<p>${esc(text)}</p>`).join("")}</div>`;
@@ -1406,6 +1888,10 @@
     moderator,
     slides,
     render,
+    handleKeydown,
+    onSlideChange,
+    resetAddonsForExport,
+    pdfDecks: PDF_DECKS,
     qaTargets: [
       "วิทยากรทุกท่าน",
       "นพ.นิธิวัชร์ (สปสช.)",
