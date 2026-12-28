@@ -10,12 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/present_score.css?v=20261228score4">
+  <link rel="stylesheet" href="assets/present_score.css?v=20261228score5">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 </head>
-<body class="mode-hs">
+<body class="mode-hs" data-page="score">
   <!-- Faculty Confidentiality Ribbon -->
   <div class="ps-faculty-ribbon" role="region" aria-label="แถบสถานะพอร์ทัลคณาจารย์">
     <div class="ps-ribbon-left">
@@ -34,7 +34,7 @@
       <div class="ps-header-top">
         <div class="ps-title-wrap">
           <h1 id="psHeaderTitle">ตารางให้คะแนนนำเสนอ ระบบสุขภาพ (Health Systems) (ฟอร์ม 3A)</h1>
-          <p class="ps-title-meta" id="psHeaderMeta">วันอังคารที่ 29 ธันวาคม 2569 · เวลา 08.30–14.45 น. · ห้อง 2C2-03</p>
+          <p class="ps-title-meta" id="psHeaderMeta">วันอังคารที่ 29 ธันวาคม 2569 · เวลา 08.30–15.30 น. · ห้อง 2C2-03</p>
         </div>
 
         <div class="ps-mode-switch" role="group" aria-label="เลือกหมวดการนำเสนอ">
@@ -53,9 +53,9 @@
         <nav class="ps-view-tabs" aria-label="เมนูหลักระบบให้คะแนน">
           <button type="button" class="ps-view-tab" data-view="score">📝 ลงคะแนนของฉัน</button>
           <button type="button" class="ps-view-tab" data-view="dashboard">📊 สรุปคะแนน Real-Time</button>
-          <button type="button" class="ps-view-tab" data-view="reveal">🏆 เวทีประกาศผล (4–9 → 3-2-1)</button>
           <button type="button" class="ps-view-tab" data-view="rubric">📖 เกณฑ์ 5 ระดับ &amp; ตารางเวลา</button>
           <button type="button" class="ps-view-tab" data-view="links">🔗 ลิงก์อาจารย์แต่ละท่าน</button>
+          <a class="ps-view-tab is-result-link" id="psOpenResultPageTab" href="present-result.html" target="_blank" rel="noopener">🏆 เวทีประกาศผล (แยกหน้าจอ) ↗</a>
         </nav>
 
         <button type="button" class="ps-session-chip" id="psSessionChip" title="คลิกเพื่อสลับระหว่างห้องประเมินจริง (Live) กับโหมดซ้อมทดสอบ (Test)">
@@ -69,7 +69,6 @@
   <main class="ps-main">
     <section id="viewScore" aria-label="หน้าลงคะแนนรายอาจารย์"></section>
     <section id="viewDashboard" aria-label="หน้าสรุปคะแนนรวม Real-Time" hidden></section>
-    <section id="viewReveal" aria-label="เวทีประกาศผลการนำเสนอ 4-9 และ 3-2-1" hidden></section>
     <section id="viewRubric" aria-label="เกณฑ์การประเมินฉบับเต็ม 5 ระดับ" hidden></section>
     <section id="viewLinks" aria-label="ลิงก์เฉพาะตัวสำหรับอาจารย์แต่ละท่าน" hidden></section>
   </main>
@@ -111,6 +110,6 @@
   <div class="ps-toast" id="psToast" role="status" aria-live="polite"></div>
 
   <script src="assets/vendor/mqtt.min.js?v=20261122tv7"></script>
-  <script src="assets/present_score.js?v=20261228score4"></script>
+  <script src="assets/present_score.js?v=20261228score5"></script>
 </body>
 </html>
