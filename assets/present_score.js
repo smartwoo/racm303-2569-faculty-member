@@ -1304,7 +1304,9 @@
                   <p class="ps-crit-sub">${esc(c.subtitle)}</p>
                 </div>
                 <div class="ps-crit-score-box">
+                  <button type="button" class="ps-step-half-btn" data-step-score="${c.code}" data-delta="-0.5" title="ลด 0.5 คะแนน">−0.5</button>
                   <input type="number" class="ps-score-input" data-score-input="${c.code}" min="0" max="${c.max}" step="0.5" value="${hasVal ? curVal : ""}" placeholder="—" aria-label="คะแนนข้อ ${c.code}">
+                  <button type="button" class="ps-step-half-btn" data-step-score="${c.code}" data-delta="0.5" title="เพิ่ม 0.5 คะแนน">+0.5</button>
                   <span class="ps-score-max">/ ${c.max}</span>
                 </div>
               </div>
@@ -1312,10 +1314,13 @@
                 ${c.bands.map((b, bIdx) => {
                   const lv = bIdx + 1;
                   const lvInfo = LEVEL_NAMES[bIdx];
-                  const isSel = hasVal && curVal >= b.range[0] && curVal <= b.range[1];
+                  const prevMax = bIdx === 0 ? 0 : c.bands[bIdx - 1].range[1];
+                  const isSel = hasVal && curVal > prevMax && curVal <= b.range[1];
                   const chips = [];
-                  for (let n = b.range[0]; n <= b.range[1]; n++) {
-                    chips.push(`<button type="button" class="ps-score-chip ${hasVal && curVal === n ? "is-picked" : ""}" data-pick-score="${c.code}" data-val="${n}">${n}</button>`);
+                  for (let v = prevMax + 0.5; v <= b.range[1] + 0.001; v += 0.5) {
+                    const n = Math.round(v * 2) / 2;
+                    const isHalf = !Number.isInteger(n);
+                    chips.push(`<button type="button" class="ps-score-chip ${isHalf ? "is-half" : ""} ${hasVal && Math.abs(curVal - n) < 0.001 ? "is-picked" : ""}" data-pick-score="${c.code}" data-val="${n}">${n}</button>`);
                   }
                   const rangeLabel = b.range[0] === b.range[1] ? `${b.range[0]} คะแนน` : `${b.range[0]}–${b.range[1]} คะแนน`;
                   return `
@@ -1334,7 +1339,7 @@
                 <button type="button" class="ps-zero-btn ${hasVal && curVal === 0 ? "is-picked" : ""}" data-pick-score="${c.code}" data-val="0">
                   ให้ 0 คะแนน (กรณีไม่ปรากฏองค์ประกอบในหัวข้อนี้เลย)
                 </button>
-                <span style="font-size:12px;color:var(--ink-soft)">แตะปุ่มตัวเลขหรือพิมพ์คะแนนเองได้ (รองรับทศนิยม .5)</span>
+                <span style="font-size:12px;color:var(--ink-soft)">แตะเลือกคะแนนเต็มหรือ .5 ได้ทันที (หรือกด −0.5 / +0.5 / พิมพ์เองด้านขวาบน)</span>
               </div>
             </div>
           `;
@@ -1416,12 +1421,29 @@
     const entry = ensureEntry(state.mode, fac.slug, g.id);
     const mObj = getModeObj();
 
-    // Score chips
+    // Score chips (integers & .5)
     document.querySelectorAll("[data-pick-score]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const code = btn.dataset.pickScore;
         const val = parseFloat(btn.dataset.val);
         entry.scores[code] = val;
+        commitLocalEdit(state.mode, fac.slug, g.id);
+        refreshScoreDomWithoutScroll(fac, g, entry);
+      });
+    });
+
+    // ±0.5 stepper buttons
+    document.querySelectorAll("[data-step-score]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const code = btn.dataset.stepScore;
+        const delta = parseFloat(btn.dataset.delta);
+        const crit = mObj.criteria.find((c) => c.code === code);
+        const maxVal = crit ? crit.max : 100;
+        const cur = typeof entry.scores[code] === "number" && !Number.isNaN(entry.scores[code]) ? entry.scores[code] : 0;
+        let next = Math.round((cur + delta) * 2) / 2;
+        if (next < 0) next = 0;
+        if (next > maxVal) next = maxVal;
+        entry.scores[code] = next;
         commitLocalEdit(state.mode, fac.slug, g.id);
         refreshScoreDomWithoutScroll(fac, g, entry);
       });
@@ -1580,13 +1602,14 @@
 
       card.querySelectorAll(`[data-pick-score="${c.code}"]`).forEach((btn) => {
         const bv = parseFloat(btn.dataset.val);
-        btn.classList.toggle("is-picked", hasVal && val === bv);
+        btn.classList.toggle("is-picked", hasVal && Math.abs(val - bv) < 0.001);
       });
 
       const bandEls = card.querySelectorAll(".ps-band-card");
       c.bands.forEach((b, idx) => {
         if (bandEls[idx]) {
-          bandEls[idx].classList.toggle("is-selected", hasVal && val >= b.range[0] && val <= b.range[1]);
+          const prevMax = idx === 0 ? 0 : c.bands[idx - 1].range[1];
+          bandEls[idx].classList.toggle("is-selected", hasVal && val > prevMax && val <= b.range[1]);
         }
       });
     }
