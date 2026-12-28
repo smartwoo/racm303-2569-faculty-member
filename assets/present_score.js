@@ -2786,33 +2786,45 @@
   // Persistent Background Soundtracks (Autoplay + Infinite Loop, Play/Pause + Volume Slider, Zero Restart across consecutive slides of the same track)
   // - Intro & Category Awards (ส.1, Q&A, ส.3): Native HTML5 MP3 (assets/audio/bgm_intro_award.mp3)
   // - Overall Ranks 7–9 & 4–6: Native HTML5 MP3 (assets/audio/bgm_mid_7to4.mp3)
-  // - Rank 3 -> 1–2 scores (up to before final name reveal): 74th Miss Universe Crowning Moment Extended (8c_YxUcVjms)
+  // - Rank 3 -> 1–2 scores (before final name reveal): Native HTML5 MP3 (assets/audio/bgm_crown_top3.mp3)
+  // - Rank 1–2 name reveal -> Finale: Native HTML5 MP3 (assets/audio/bgm_winner_celebration.mp3) — starts at 0:14 on first play, loops from 0:00 thereafter!
   const STAGE_BGM_TRACKS = {
     intro: {
       type: "local",
       src: "assets/audio/bgm_intro_award.mp3",
+      startAt: 0,
       label: "เพลงเปิดพิธี & รางวัลรายด้าน"
     },
     mid: {
       type: "local",
       src: "assets/audio/bgm_mid_7to4.mp3",
+      startAt: 0,
       label: "เพลงประกาศอันดับ 7–9 & 4–6"
     },
     crown: {
       type: "local",
       src: "assets/audio/bgm_crown_top3.mp3",
+      startAt: 0,
       label: "เพลงชิงอันดับ 1–3 (อันดับ 3 & แต้ม 1–2)"
+    },
+    winner: {
+      type: "local",
+      src: "assets/audio/bgm_winner_celebration.mp3",
+      startAt: 14,
+      label: "เพลงฉลองชนะเลิศ อันดับ 1–2"
     }
   };
   function getStageBgmTrackKey(slideKind) {
     if (["intro", "cat_score", "cat_reveal"].includes(slideKind)) return "intro";
     if (["bottom7to9_show", "bottom7to9_fb", "mid4to6_show", "mid4to6_fb"].includes(slideKind)) return "mid";
     if (["rank3_score", "rank3_reveal", "dual21_scores"].includes(slideKind)) return "crown";
+    if (["dual21_reveal", "finale"].includes(slideKind)) return "winner";
     return "";
   }
   let activeBgmKey = "";
   let desiredBgmKind = "";
   let bgmNeedsGesture = false;
+  let pendingBgmSeekHandler = null;
 
   function getVolumeIcon(vol) {
     const pct = Math.round((vol || 0) * 100);
@@ -3024,7 +3036,7 @@
       return;
     }
 
-    // Local HTML5 MP3 track (Intro/Cat 1–3 OR Ranks 7–9 & 4–6)
+    // Local HTML5 MP3 track (Intro/Cat 1–3, Ranks 7–9 & 4–6, Rank 3 & 1–2 Scores, Winner Celebration 1–2 -> Finale)
     if (track.type === "local") {
       if (host) {
         host.innerHTML = "";
@@ -3034,10 +3046,37 @@
         const needSwitch = activeBgmKey !== trackKey || localAudio.dataset.bgmSrc !== track.src;
         activeBgmKey = trackKey;
         if (needSwitch) {
+          if (pendingBgmSeekHandler) {
+            localAudio.removeEventListener("loadedmetadata", pendingBgmSeekHandler);
+            localAudio.removeEventListener("canplay", pendingBgmSeekHandler);
+            pendingBgmSeekHandler = null;
+          }
+          const startSec = Number(track.startAt) || 0;
           localAudio.dataset.bgmSrc = track.src;
           localAudio.src = track.src;
-          localAudio.currentTime = 0;
-          localAudio.load();
+          localAudio.loop = true;
+          if (startSec > 0) {
+            let seekApplied = false;
+            pendingBgmSeekHandler = () => {
+              if (seekApplied || localAudio.dataset.bgmSrc !== track.src) return;
+              seekApplied = true;
+              localAudio.removeEventListener("loadedmetadata", pendingBgmSeekHandler);
+              localAudio.removeEventListener("canplay", pendingBgmSeekHandler);
+              pendingBgmSeekHandler = null;
+              try {
+                if (!localAudio.duration || startSec < localAudio.duration) {
+                  localAudio.currentTime = startSec;
+                }
+              } catch (_e) { /* ignore */ }
+            };
+            localAudio.addEventListener("loadedmetadata", pendingBgmSeekHandler);
+            localAudio.addEventListener("canplay", pendingBgmSeekHandler);
+            localAudio.load();
+            if (localAudio.readyState >= 1 && pendingBgmSeekHandler) pendingBgmSeekHandler();
+          } else {
+            localAudio.currentTime = 0;
+            localAudio.load();
+          }
         }
         if (state.bgmMuted) {
           // Pause in place so clicking Play resumes smoothly without resetting!
@@ -4507,6 +4546,8 @@
         warmMid.preload = "auto";
         const warmCrown = new Audio(STAGE_BGM_TRACKS.crown.src);
         warmCrown.preload = "auto";
+        const warmWinner = new Audio(STAGE_BGM_TRACKS.winner.src);
+        warmWinner.preload = "metadata";
       } catch (_e) { /* ignore */ }
     }
 
