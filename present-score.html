@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/present_score.css?v=20261228score9">
+  <link rel="stylesheet" href="assets/present_score.css?v=20261228score15">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -52,10 +52,7 @@
       <div class="ps-nav-bar">
         <nav class="ps-view-tabs" aria-label="เมนูหลักระบบให้คะแนน">
           <button type="button" class="ps-view-tab" data-view="score">📝 ลงคะแนนของฉัน</button>
-          <button type="button" class="ps-view-tab" data-view="dashboard">📊 สรุปคะแนน Real-Time</button>
           <button type="button" class="ps-view-tab" data-view="rubric">📖 เกณฑ์ 5 ระดับ &amp; ตารางเวลา</button>
-          <button type="button" class="ps-view-tab" data-view="links">🔗 ลิงก์อาจารย์แต่ละท่าน</button>
-          <a class="ps-view-tab is-result-link" id="psOpenResultPageTab" href="present-result.html" target="_blank" rel="noopener">🏆 เวทีประกาศผล (แยกหน้าจอ) ↗</a>
         </nav>
 
         <button type="button" class="ps-session-chip" id="psSessionChip" title="คลิกเพื่อสลับระหว่างห้องประเมินจริง (Live) กับโหมดซ้อมทดสอบ (Test)">
@@ -68,9 +65,7 @@
   <!-- Main Workspace -->
   <main class="ps-main">
     <section id="viewScore" aria-label="หน้าลงคะแนนรายอาจารย์"></section>
-    <section id="viewDashboard" aria-label="หน้าสรุปคะแนนรวม Real-Time" hidden></section>
     <section id="viewRubric" aria-label="เกณฑ์การประเมินฉบับเต็ม 5 ระดับ" hidden></section>
-    <section id="viewLinks" aria-label="ลิงก์เฉพาะตัวสำหรับอาจารย์แต่ละท่าน" hidden></section>
   </main>
 
   <!-- Sticky Bottom Score Summary Bar (Score View Only) -->
@@ -84,32 +79,10 @@
     </div>
   </div>
 
-  <!-- Import / Merge JSON Modal -->
-  <div class="ps-modal-backdrop" id="psImportModal" hidden>
-    <div class="ps-modal">
-      <h3>📂 นำเข้าและรวมข้อมูลสำรอง (JSON Backup Merge)</h3>
-      <p style="font-size:13.5px;color:var(--ink-muted);margin:0 0 12px">
-        ใช้สำหรับรวมคะแนนจากเครื่องสำรองหรือกรณีเครื่องของกรรมการขาดการเชื่อมต่ออินเทอร์เน็ต ระบบจะรวมเฉพาะรายการที่ใหม่กว่า (Last-Write-Wins) โดยไม่ทับคะแนนของท่านอื่น
-      </p>
-      <div class="ps-field" style="margin-bottom:12px">
-        <label>เลือกไฟล์ .json ที่ส่งออกจากเครื่องอื่น:</label>
-        <input type="file" id="psImportFile" accept=".json,application/json" class="ps-input">
-      </div>
-      <div class="ps-field" style="margin-bottom:12px">
-        <label>หรือวางข้อความ JSON ที่นี่:</label>
-        <textarea id="psImportTextarea" class="ps-textarea" placeholder='{"entries": ...}'></textarea>
-      </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px">
-        <button type="button" class="ps-btn" id="psImportCloseBtn">ปิด</button>
-        <button type="button" class="ps-btn is-primary" id="psImportPasteBtn">นำเข้าและซิงค์ทันที</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
   <div class="ps-toast" id="psToast" role="status" aria-live="polite"></div>
 
   <script src="assets/vendor/mqtt.min.js?v=20261122tv7"></script>
-  <script src="assets/present_score.js?v=20261228score9"></script>
+  <script src="assets/present_score.js?v=20261228score15"></script>
 </body>
 </html>

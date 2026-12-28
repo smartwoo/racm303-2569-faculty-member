@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>📊 RACM 303 (2569) · ตารางสรุปคะแนน Real-Time (Anonymized · Live Sync)</title>
+  <meta name="description" content="ตารางสรุปคะแนนการนำเสนอภาคสนามแบบ Real-Time รายวิชา RACM 303 (2569) ซิงค์สดจากระบบลงคะแนนอาจารย์ พร้อมปกปิดชื่อคณะกรรมการผู้ประเมิน (Anonymized)">
+  <meta name="theme-color" content="#1b4332">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%231b4332'/%3E%3Crect x='3' y='3' width='58' height='58' rx='12' fill='none' stroke='%2386efac' stroke-width='3'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial,sans-serif' font-size='28'%3E%F0%9F%93%8A%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/present_score.css?v=20261228score15">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+</head>
+<body class="mode-hs" data-page="dashboard">
+  <!-- Faculty Confidentiality Ribbon -->
+  <div class="ps-faculty-ribbon" role="region" aria-label="แถบสถานะตารางสรุปคะแนน Real-Time">
+    <div class="ps-ribbon-left">
+      <span class="ps-ribbon-badge">📊 LIVE SUMMARY · RACM 303 (2569)</span>
+      <span>ตารางสรุปคะแนนนำเสนอแบบ Real-Time (ปกปิดชื่อคณะกรรมการ · ซิงค์สดจากหน้าลงคะแนน)</span>
+    </div>
+    <div class="ps-ribbon-right">
+      <span class="ps-sync-pill" id="psSyncPill"><span class="ps-sync-dot"></span> กำลังซิงค์คะแนนสด…</span>
+      <a class="ps-ribbon-link" id="psBackToScoringLink" href="present-score.html" target="_blank" rel="noopener">📝 หน้าลงคะแนนอาจารย์ ↗</a>
+      <a class="ps-ribbon-link" id="psOpenResultPageLink" href="present-result.html" target="_blank" rel="noopener">🏆 เวทีประกาศผล ↗</a>
+    </div>
+  </div>
+
+  <!-- Header & Mode Switcher -->
+  <header class="ps-header">
+    <div class="ps-header-inner">
+      <div class="ps-header-top">
+        <div class="ps-title-wrap">
+          <h1 id="psHeaderTitle">📊 ตารางสรุปคะแนน Real-Time (Anonymized) — ระบบสุขภาพ (ฟอร์ม 3A)</h1>
+          <p class="ps-title-meta" id="psHeaderMeta">วันอังคารที่ 29 ธันวาคม 2569 · เวลา 08.30–15.30 น. · ห้อง 2C2-03</p>
+        </div>
+
+        <div class="ps-mode-switch" role="group" aria-label="เลือกหมวดการนำเสนอ">
+          <button type="button" class="ps-mode-btn is-active" data-mode="hs">
+            <span>🏥 ระบบสุขภาพ (ฟอร์ม 3A)</span>
+            <small>อ. 29 ธ.ค. 69 · 65 : 20 : 15</small>
+          </button>
+          <button type="button" class="ps-mode-btn" data-mode="epi">
+            <span>📊 ระบาดวิทยา (ฟอร์ม 4A)</span>
+            <small>พ. 30 ธ.ค. 69 · 70 : 20 : 10</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="ps-nav-bar">
+        <nav class="ps-view-tabs" aria-label="เมนูตารางสรุปคะแนน">
+          <button type="button" class="ps-view-tab" data-view="dashboard">📊 สรุปคะแนน Real-Time (Anonymized)</button>
+          <button type="button" class="ps-view-tab" data-view="links">🔗 ลิงก์อาจารย์แต่ละท่าน</button>
+          <a class="ps-view-tab is-result-link" id="psOpenResultPageTab" href="present-result.html" target="_blank" rel="noopener">🏆 เวทีประกาศผล (แยกหน้าจอ) ↗</a>
+        </nav>
+
+        <button type="button" class="ps-session-chip" id="psSessionChip" title="คลิกเพื่อสลับระหว่างห้องประเมินจริง (Live) กับโหมดซ้อมทดสอบ (Test)">
+          🔴 ห้องประเมินจริง (Live)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Real-Time Summary Workspace -->
+  <main class="ps-main">
+    <section id="viewDashboard" aria-label="หน้าสรุปคะแนนรวม Real-Time (ปกปิดชื่อกรรมการ)"></section>
+    <section id="viewLinks" aria-label="ลิงก์เฉพาะตัวสำหรับอาจารย์แต่ละท่าน" hidden></section>
+  </main>
+
+  <!-- Import / Merge JSON Modal -->
+  <div class="ps-modal-backdrop" id="psImportModal" hidden>
+    <div class="ps-modal">
+      <h3>📂 นำเข้าและรวมข้อมูลสำรอง (JSON Backup Merge)</h3>
+      <p style="font-size:13.5px;color:var(--ink-muted);margin:0 0 12px">
+        ใช้สำหรับรวมคะแนนจากเครื่องสำรองหรือกรณีเครื่องของกรรมการขาดการเชื่อมต่ออินเทอร์เน็ต ระบบจะรวมเฉพาะรายการที่ใหม่กว่า (Last-Write-Wins) โดยไม่ทับคะแนนของท่านอื่น
+      </p>
+      <div class="ps-field" style="margin-bottom:12px">
+        <label>เลือกไฟล์ .json ที่ส่งออกจากเครื่องอื่น:</label>
+        <input type="file" id="psImportFile" accept=".json,application/json" class="ps-input">
+      </div>
+      <div class="ps-field" style="margin-bottom:12px">
+        <label>หรือวางข้อความ JSON ที่นี่:</label>
+        <textarea id="psImportTextarea" class="ps-textarea" placeholder='{"entries": ...}'></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="ps-btn" id="psImportCloseBtn">ปิด</button>
+        <button type="button" class="ps-btn is-primary" id="psImportPasteBtn">นำเข้าและซิงค์ทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="ps-toast" id="psToast" role="status" aria-live="polite"></div>
+
+  <script src="assets/vendor/mqtt.min.js?v=20261122tv7"></script>
+  <script src="assets/present_score.js?v=20261228score15"></script>
+</body>
+</html>
