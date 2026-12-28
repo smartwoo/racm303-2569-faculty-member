@@ -2805,7 +2805,9 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span style="font-size:12.5px;color:#94a3b8">คีย์ลัด: <strong style="color:#f8fafc">Space / →</strong> สไลด์ถัดไป · <strong style="color:#f8fafc">←</strong> ย้อนกลับ</span>
-          <button type="button" class="ps-btn is-soft is-sm" id="psFullscreenBtn">⛶ เต็มจอ (ขึ้นโปรเจกเตอร์)</button>
+          <button type="button" class="ps-btn is-soft is-sm" id="psFullscreenBtn">
+            ${(document.fullscreenElement || document.webkitFullscreenElement) ? "✕ ออกจากเต็มจอ (Esc)" : "⛶ เต็มจอ (ขึ้นโปรเจกเตอร์)"}
+          </button>
         </div>
       </div>
 
@@ -2901,12 +2903,17 @@
     const fsBtn = document.getElementById("psFullscreenBtn");
     if (fsBtn) {
       fsBtn.addEventListener("click", () => {
-        const stage = document.getElementById("psRevealStage");
-        if (!stage) return;
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        } else if (stage.requestFullscreen) {
-          stage.requestFullscreen().catch(() => {});
+        // Request fullscreen on persistent #viewReveal container (NOT inner #psRevealStage)
+        // so re-rendering slides on Next/Prev NEVER exits fullscreen!
+        const fsTarget = document.getElementById("viewReveal") || document.documentElement;
+        const activeFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (activeFs) {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else if (fsTarget.requestFullscreen) {
+          fsTarget.requestFullscreen().catch(() => {});
+        } else if (fsTarget.webkitRequestFullscreen) {
+          fsTarget.webkitRequestFullscreen();
         }
       });
     }
@@ -3485,6 +3492,17 @@
         else if (state.view === "reveal" && !state.revealDemo) renderRevealView(false);
       }
     });
+
+    // Update fullscreen button label cleanly when entering/exiting fullscreen (e.g. Esc key)
+    const onFsChange = () => {
+      const btn = document.getElementById("psFullscreenBtn");
+      if (btn) {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        btn.textContent = isFs ? "✕ ออกจากเต็มจอ (Esc)" : "⛶ เต็มจอ (ขึ้นโปรเจกเตอร์)";
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
 
     document.querySelectorAll(".ps-view-tab[data-view]").forEach((btn) => {
       btn.addEventListener("click", () => {

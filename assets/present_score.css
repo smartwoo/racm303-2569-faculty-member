@@ -1427,6 +1427,33 @@ body.mode-epi .ps-group-pill.is-active {
   min-height: 100vh;
 }
 
+#viewReveal:fullscreen,
+#viewReveal:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  overflow-y: auto;
+  background: #070b14;
+  padding: 14px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+#viewReveal:fullscreen .ps-reveal-controls,
+#viewReveal:-webkit-full-screen .ps-reveal-controls {
+  margin-bottom: 0;
+  padding: 8px 14px;
+  background: rgba(15, 23, 42, 0.85);
+}
+
+#viewReveal:fullscreen .ps-reveal-stage,
+#viewReveal:-webkit-full-screen .ps-reveal-stage {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 36px 26px;
+}
+
 .ps-confetti-canvas {
   position: absolute;
   inset: 0;
