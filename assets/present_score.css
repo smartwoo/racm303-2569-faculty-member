@@ -2182,6 +2182,36 @@ body.is-result-page .ps-reveal-controls .ps-btn.is-soft {
   font-weight: 700;
 }
 
+.ps-title-en {
+  display: inline-block;
+  font-size: 0.78em;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-top: 4px;
+  letter-spacing: 0.01em;
+}
+
+.ps-cat-winner-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px 16px 16px;
+  gap: 10px;
+}
+
+.ps-winner-hero-name {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(46px, 7.2vw, 84px);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  text-shadow: 0 6px 32px rgba(250, 204, 21, 0.28);
+  animation: psPopReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .ps-spot-head {
   display: flex;
   align-items: center;
@@ -2191,6 +2221,58 @@ body.is-result-page .ps-reveal-controls .ps-btn.is-soft {
   padding-bottom: 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   margin-bottom: 18px;
+}
+
+.ps-spot-head.is-centered {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.ps-spot-head.is-centered .ps-spot-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.ps-spot-head.is-centered .ps-spot-group-title {
+  font-size: clamp(40px, 6vw, 68px);
+}
+
+.ps-spot-head.is-centered .ps-spot-topic {
+  max-width: 900px;
+  border-left: none;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  text-align: center;
+}
+
+.ps-spot-score-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.65);
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  margin-top: 2px;
+}
+
+.ps-spot-score-inline .val {
+  font-family: var(--font-mono);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  color: #fde047;
+  line-height: 1;
+}
+
+.ps-spot-score-inline .sub {
+  font-size: 13.5px;
+  color: #cbd5e1;
+  font-weight: 600;
 }
 
 .ps-spot-left {

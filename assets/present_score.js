@@ -2200,14 +2200,50 @@
     // Compute Highest Part 1, Part 2, Part 3 awards (handles ties cleanly)
     const catMeta = modeId === "epi"
       ? {
-          1: { icon: "📊", short: "Highest เนื้อหา & ระเบียบวิธีวิจัย", full: "Highest เนื้อหาและระเบียบวิธีวิจัยทางระบาดวิทยา (Epidemiological Content & Methods)", max: mObj.partMax[1] },
-          2: { icon: "💬", short: "Highest Q&A (4Cs)", full: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A (Quality of Response · 4Cs)", max: mObj.partMax[2] },
-          3: { icon: "🎬", short: "Highest นำเสนอ & เวลา", full: "Highest การออกแบบการนำเสนอและการบริหารเวลา 7 นาที (Delivery & Time Management)", max: mObj.partMax[3] }
+          1: {
+            icon: "📊", short: "Highest เนื้อหา & ระเบียบวิธีวิจัย",
+            th: "Highest เนื้อหาและระเบียบวิธีวิจัยทางระบาดวิทยา",
+            en: "(Epidemiological Content & Methods)",
+            full: "Highest เนื้อหาและระเบียบวิธีวิจัยทางระบาดวิทยา (Epidemiological Content & Methods)",
+            max: mObj.partMax[1]
+          },
+          2: {
+            icon: "💬", short: "Highest Q&A (4Cs)",
+            th: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A",
+            en: "(Quality of Response · 4Cs)",
+            full: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A (Quality of Response · 4Cs)",
+            max: mObj.partMax[2]
+          },
+          3: {
+            icon: "🎬", short: "Highest นำเสนอ & เวลา",
+            th: "Highest การออกแบบการนำเสนอและการบริหารเวลา 7 นาที",
+            en: "(Delivery & Time Management)",
+            full: "Highest การออกแบบการนำเสนอและการบริหารเวลา 7 นาที (Delivery & Time Management)",
+            max: mObj.partMax[3]
+          }
         }
       : {
-          1: { icon: "📚", short: "Highest เนื้อหาระบบสุขภาพ", full: "Highest เนื้อหาและการเรียนรู้ระบบสุขภาพ (Content & Systems Learning)", max: mObj.partMax[1] },
-          2: { icon: "💬", short: "Highest Q&A 20 นาที", full: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A 20 นาที (Quality of Response · 4Cs)", max: mObj.partMax[2] },
-          3: { icon: "🎬", short: "Highest ออกแบบนำเสนอ & เวลา", full: "Highest การออกแบบการนำเสนอและการบริหารเวลา 12 นาที (Delivery & Time Management)", max: mObj.partMax[3] }
+          1: {
+            icon: "📚", short: "Highest เนื้อหาระบบสุขภาพ",
+            th: "Highest เนื้อหาและการเรียนรู้ระบบสุขภาพ",
+            en: "(Content & Systems Learning)",
+            full: "Highest เนื้อหาและการเรียนรู้ระบบสุขภาพ (Content & Systems Learning)",
+            max: mObj.partMax[1]
+          },
+          2: {
+            icon: "💬", short: "Highest Q&A 20 นาที",
+            th: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A 20 นาที",
+            en: "(Quality of Response · 4Cs)",
+            full: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A 20 นาที (Quality of Response · 4Cs)",
+            max: mObj.partMax[2]
+          },
+          3: {
+            icon: "🎬", short: "Highest ออกแบบนำเสนอ & เวลา",
+            th: "Highest การออกแบบการนำเสนอและการบริหารเวลา 12 นาที",
+            en: "(Delivery & Time Management)",
+            full: "Highest การออกแบบการนำเสนอและการบริหารเวลา 12 นาที (Delivery & Time Management)",
+            max: mObj.partMax[3]
+          }
         };
 
     const partWinners = {};
@@ -2225,6 +2261,8 @@
         partNo,
         icon: catMeta[partNo].icon,
         short: catMeta[partNo].short,
+        th: catMeta[partNo].th,
+        en: catMeta[partNo].en,
         full: catMeta[partNo].full,
         max: catMeta[partNo].max,
         score: bestScore,
@@ -2454,39 +2492,39 @@
     const firstHonoreeIdx = slides.findIndex((s) => s.kind === "honoree");
 
     // Headline + Next CTA copy tailored to each slide
-    let headTitle = "";
+    let headTitleHtml = "";
     let headSub = "";
     let nextCta = "🏆 ประกาศผลครบทุกรางวัลแล้ว!";
 
     if (!data.ready) {
-      headTitle = `🏆 เวทีประกาศผลและสะท้อนคิดการนำเสนอ — ${mObj.title}`;
+      headTitleHtml = esc(`🏆 เวทีประกาศผลและสะท้อนคิดการนำเสนอ — ${mObj.title}`);
       headSub = `ซิงค์คะแนนและข้อเสนอแนะ Real-Time จากหน้าลงคะแนนของอาจารย์ (ได้รับคะแนนแล้ว ${data.liveGradedCount} / 9 กลุ่ม · ${data.totalSubmissions} ใบคะแนน)`;
       nextCta = "รอคะแนนจากกรรมการ (อย่างน้อย 4 กลุ่ม)";
     } else if (curSlide.kind === "intro") {
-      headTitle = `🏆 พิธีประกาศผลและสะท้อนคิดการนำเสนอภาคสนาม — ${mObj.title}`;
+      headTitleHtml = esc(`🏆 พิธีประกาศผลและสะท้อนคิดการนำเสนอภาคสนาม — ${mObj.title}`);
       headSub = `ลำดับพิธีประกาศผล: ① Highest ส่วนที่ 1 (/${mObj.partMax[1]}) → ② Highest Q&A (/${mObj.partMax[2]}) → ③ Highest นำเสนอและเวลา (/${mObj.partMax[3]}) → ④ กลุ่มอันดับ 4–9 (ทีละกลุ่ม) → ⑤ Overall อันดับ 3 → 2 → 1 (/100)`;
     } else if (curSlide.kind === "cat_score") {
-      headTitle = `${curSlide.award.icon} รางวัลที่ ${curSlide.partNo}: ${curSlide.award.full}`;
+      headTitleHtml = `${curSlide.award.icon} รางวัลที่ ${curSlide.partNo}: ${esc(curSlide.award.th)}<br><span class="ps-title-en">${esc(curSlide.award.en)}</span>`;
       headSub = `เปิดเผยคะแนนเฉลี่ยสูงสุดในส่วนที่ ${curSlide.partNo} (เต็ม ${curSlide.award.max} คะแนน) ก่อน · กดอีกครั้งเพื่อเฉลยชื่อกลุ่มเจ้าของรางวัล!`;
     } else if (curSlide.kind === "cat_reveal") {
-      headTitle = `${curSlide.award.icon} ขอแสดงความยินดี! ${curSlide.award.full}`;
+      headTitleHtml = `${curSlide.award.icon} ขอแสดงความยินดี! ${esc(curSlide.award.th)}<br><span class="ps-title-en">${esc(curSlide.award.en)}</span>`;
       headSub = `คะแนนเฉลี่ยสูงสุดในส่วนที่ ${curSlide.partNo} จากคณะกรรมการทุกท่าน (${curSlide.award.score !== null ? fmtNum(curSlide.award.score, 2) : "—"} / ${curSlide.award.max} คะแนน)`;
     } else if (curSlide.kind === "honoree") {
-      headTitle = `🌟 Overall อันดับ 4–9 — กลุ่มผลงานภาคสนามยอดเยี่ยม (${curSlide.honoreeIdx} / ${curSlide.honoreeTotal})`;
+      headTitleHtml = esc(`🌟 Overall อันดับ 4–9 — กลุ่มผลงานภาคสนามยอดเยี่ยม (${curSlide.honoreeIdx} / ${curSlide.honoreeTotal})`);
       headSub = state.revealShow4to9Score
-        ? `เรียงตามลำดับนำเสนอ (ไม่ระบุลำดับ 4–9) · แสดงคะแนนเฉลี่ยและข้อเสนอแนะเชิงสร้างสรรค์ทั้ง 3 ด้าน`
-        : `เรียงตามลำดับนำเสนอ (ไม่ระบุลำดับ 4–9 · ซ่อนคะแนนไว้ สามารถกดปุ่มแสดงคะแนนได้) — สะท้อนคิดเชิงสร้างสรรค์ร่วมกันทั้ง 3 ด้าน`;
+        ? `กลุ่มผลงานภาคสนามยอดเยี่ยม (ไม่ระบุลำดับ 4–9) · แสดงคะแนนเฉลี่ยและข้อเสนอแนะเชิงสร้างสรรค์ทั้ง 3 ด้าน`
+        : `กลุ่มผลงานภาคสนามยอดเยี่ยม (ไม่ระบุลำดับ 4–9 · ซ่อนคะแนนไว้ สามารถกดปุ่มแสดงคะแนนได้) — สะท้อนคิดเชิงสร้างสรรค์ร่วมกันทั้ง 3 ด้าน`;
     } else if (curSlide.kind === "finalists") {
-      headTitle = `🔥 เปิดโผ 3 กลุ่มสุดท้ายที่ผ่านเข้าสู่รอบชิง Overall อันดับ 3 → 2 → 1!`;
+      headTitleHtml = esc(`🔥 เปิดโผ 3 กลุ่มสุดท้ายที่ผ่านเข้าสู่รอบชิง Overall อันดับ 3 → 2 → 1!`);
       headSub = `ขอเสียงปรบมือให้ทั้ง 3 กลุ่มสุดท้าย · สไลด์ถัดไปจะโชว์คะแนนรวม /100 ก่อน แล้วค่อยกดเฉลยชื่อกลุ่มพร้อมข้อเสนอแนะ!`;
     } else if (curSlide.kind === "top_score") {
-      headTitle = `${curSlide.medal} เตรียมประกาศผล — ${curSlide.label}`;
+      headTitleHtml = esc(`${curSlide.medal} เตรียมประกาศผล — ${curSlide.label}`);
       headSub = `เปิดเผยคะแนนเฉลี่ยรวม /100 ของ ${curSlide.label} ก่อน · กดอีกครั้งเพื่อเฉลยชื่อกลุ่มเจ้าของรางวัลพร้อมข้อเสนอแนะ!`;
     } else if (curSlide.kind === "top_reveal") {
-      headTitle = `${curSlide.medal} ขอแสดงความยินดีกับ ${curSlide.label}!`;
+      headTitleHtml = esc(`${curSlide.medal} ขอแสดงความยินดีกับ ${curSlide.label}!`);
       headSub = `เฉลยชื่อกลุ่มเจ้าของรางวัลพร้อมคะแนนเฉลี่ยรวม /100 และข้อเสนอแนะเชิงสร้างสรรค์จากคณะกรรมการ`;
     } else if (curSlide.kind === "finale") {
-      headTitle = `🏆 สรุปทุกรางวัลการนำเสนอภาคสนาม — ${mObj.title}`;
+      headTitleHtml = esc(`🏆 สรุปทุกรางวัลการนำเสนอภาคสนาม — ${mObj.title}`);
       headSub = `ครบทั้ง 3 รางวัลรายด้าน (ส่วนที่ 1–3) และ Overall ทั้ง 9 กลุ่มพื้นที่ · คลิกการ์ดใดก็ได้เพื่อเปิดดูสไลด์รายละเอียด`;
     }
 
@@ -2522,7 +2560,7 @@
         <div class="ps-podium-slot slot-${rankNum} is-revealed" style="cursor:pointer" data-jump-step="${slideIdxForJump}" title="คลิกเพื่อดูสไลด์ข้อเสนอแนะของกลุ่มนี้">
           <div class="ps-medal">${medals[rankIdx]}</div>
           <div class="ps-podium-rank">${rankTitles[rankIdx]}</div>
-          <div class="ps-podium-group">${esc(getGroupSlotLong(row.group))} · ${esc(row.group.short)}</div>
+          <div class="ps-podium-group" style="font-size:24px">${esc(row.group.short)}</div>
           <div class="ps-podium-area">${esc(row.group.area)}</div>
           ${defTopic ? `<div class="ps-podium-topic">📌 ${esc(defTopic)}</div>` : ""}
           <div style="font-size:12px;color:#cbd5e1;margin-top:4px">อ.ที่ปรึกษา: ${esc(row.group.advisors)}</div>
@@ -2552,9 +2590,8 @@
         <div class="ps-mystery-grid">
           ${getOrderedGroups(state.mode).map((g, idx) => `
             <div class="ps-mystery-card" style="animation-delay:${idx * 0.04}s">
-              <div class="g-num">${esc(getGroupSlotLong(g))}</div>
-              <div class="g-name">${esc(g.short)}</div>
-              <div class="g-adv">${esc(g.advisors)}</div>
+              <div class="g-name" style="font-size:22px">${esc(g.short)}</div>
+              <div class="g-adv" style="margin-top:4px">${esc(g.advisors)}</div>
             </div>
           `).join("")}
         </div>
@@ -2564,7 +2601,7 @@
       stageBodyHtml = `
         <div class="ps-score-first-card tier-cat-${curSlide.partNo}">
           <div class="ps-score-first-medal">${aw.icon}</div>
-          <div class="ps-score-first-rank">${esc(aw.full)}</div>
+          <div class="ps-score-first-rank">${esc(aw.th)}<br><span class="ps-title-en">${esc(aw.en)}</span></div>
 
           <div class="ps-score-hero-box">
             <div class="ps-score-hero-label">คะแนนเฉลี่ยสูงสุดของส่วนที่ ${curSlide.partNo} (เต็ม ${aw.max} คะแนน)</div>
@@ -2587,29 +2624,27 @@
       const winners = aw.winners || [];
       stageBodyHtml = `
         <div class="ps-spotlight-slide tier-cat-${curSlide.partNo}">
-          <div style="text-align:center;margin-bottom:18px">
-            <div class="ps-spot-badge tier-cat-${curSlide.partNo}" style="font-size:14.5px;padding:6px 16px">
-              ${aw.icon} รางวัลที่ ${curSlide.partNo} · ${esc(aw.full)}
+          <div class="ps-cat-winner-hero">
+            <div class="ps-spot-badge tier-cat-${curSlide.partNo}" style="font-size:14.5px;padding:6px 18px">
+              ${aw.icon} รางวัลที่ ${curSlide.partNo} · ${esc(aw.th)} ${esc(aw.en)}
+            </div>
+            ${winners.map((row) => {
+              const defTopic = getDefaultTopic(row.group, state.mode);
+              return `
+                <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;${winners.length > 1 ? "padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.12)" : ""}">
+                  ${winners.length > 1 ? `<div style="font-size:13px;color:#fde68a;font-weight:700">✨ คะแนนสูงสุดร่วมกัน (${winners.length} กลุ่ม)</div>` : ""}
+                  <h3 class="ps-winner-hero-name">${esc(row.group.short)}</h3>
+                  <div class="ps-spot-area" style="font-size:16px">${esc(row.group.area)} · อ.ที่ปรึกษา: ${esc(row.group.advisors)}</div>
+                  ${defTopic ? `<div class="ps-spot-topic" style="border-left:none;border:1px solid rgba(250,204,21,0.35);max-width:860px">📌 ${esc(defTopic)}</div>` : ""}
+                </div>
+              `;
+            }).join("")}
+            <div class="ps-spot-score-inline" style="margin-top:8px;padding:12px 28px">
+              <span class="sub">คะแนนเฉลี่ยส่วนที่ ${curSlide.partNo}:</span>
+              <span class="val" style="font-size:clamp(30px,4vw,42px)">${aw.score !== null ? fmtNum(aw.score, 2) : "—"}</span>
+              <span class="sub">/ ${aw.max} คะแนน (${aw.score !== null ? fmtNum((aw.score / aw.max) * 100, 1) + "%" : "—"})</span>
             </div>
           </div>
-          ${winners.map((row) => {
-            const defTopic = getDefaultTopic(row.group, state.mode);
-            return `
-              <div class="ps-spot-head" style="border-bottom:none;margin-bottom:${winners.length > 1 ? "16px" : "0"};padding-bottom:${winners.length > 1 ? "14px" : "4px"}">
-                <div class="ps-spot-left">
-                  ${winners.length > 1 ? `<div style="font-size:12.5px;color:#fde68a;font-weight:700;margin-bottom:4px">✨ คะแนนสูงสุดร่วมกัน (${winners.length} กลุ่ม)</div>` : ""}
-                  <h3 class="ps-spot-group-title">${esc(getGroupSlotLong(row.group))} · ${esc(row.group.short)}</h3>
-                  <div class="ps-spot-area">${esc(row.group.area)} · อ.ที่ปรึกษา: ${esc(row.group.advisors)}</div>
-                  ${defTopic ? `<div class="ps-spot-topic">📌 ${esc(defTopic)}</div>` : ""}
-                </div>
-                <div class="ps-spot-score-pill">
-                  <div class="lbl">คะแนนเฉลี่ยส่วนที่ ${curSlide.partNo}</div>
-                  <div class="val">${aw.score !== null ? fmtNum(aw.score, 2) : "—"}</div>
-                  <div class="sub">/ ${aw.max} คะแนน (${aw.score !== null ? fmtNum((aw.score / aw.max) * 100, 1) + "%" : "—"})</div>
-                </div>
-              </div>
-            `;
-          }).join("")}
         </div>
       `;
     } else if (curSlide.kind === "honoree") {
@@ -2620,24 +2655,23 @@
 
       stageBodyHtml = `
         <div class="ps-spotlight-slide tier-honoree">
-          <div class="ps-spot-head">
+          <div class="ps-spot-head is-centered">
             <div class="ps-spot-left">
               <div class="ps-spot-badge tier-honoree">🌟 กลุ่มผลงานภาคสนามยอดเยี่ยม · สไลด์ที่ ${curSlide.honoreeIdx} จาก ${curSlide.honoreeTotal} (Overall อันดับ 4–9 · ไม่ระบุลำดับ)</div>
-              <h3 class="ps-spot-group-title">${esc(getGroupSlotLong(row.group))} · ${esc(row.group.short)}</h3>
+              <h3 class="ps-spot-group-title">${esc(row.group.short)}</h3>
               <div class="ps-spot-area">${esc(row.group.area)} · อ.ที่ปรึกษา: ${esc(row.group.advisors)}</div>
               ${defTopic ? `<div class="ps-spot-topic">📌 ${esc(defTopic)}</div>` : ""}
             </div>
             ${state.revealShow4to9Score ? `
-              <div class="ps-spot-score-pill">
-                <div class="lbl">คะแนนเฉลี่ยรวม</div>
-                <div class="val">${row.mean !== null ? fmtNum(row.mean, 2) : "—"}</div>
-                <div class="sub">/ 100 คะแนน${row.level ? ` · ระดับ ${row.level.lv}` : ""}</div>
-                <button type="button" class="ps-btn is-sm" data-toggle-4to9-score style="margin-top:8px;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.28);color:#e2e8f0">🙈 ซ่อนคะแนน</button>
+              <div class="ps-spot-score-inline">
+                <span class="sub">คะแนนเฉลี่ยรวม:</span>
+                <span class="val">${row.mean !== null ? fmtNum(row.mean, 2) : "—"}</span>
+                <span class="sub">/ 100 คะแนน${row.level ? ` · ระดับ ${row.level.lv}` : ""}</span>
+                <button type="button" class="ps-btn is-sm" data-toggle-4to9-score style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.28);color:#e2e8f0">🙈 ซ่อนคะแนน</button>
               </div>
             ` : `
-              <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-                <div style="font-size:13px;color:#93c5fd;font-weight:700">Overall อันดับ 4–9</div>
-                <div style="font-size:12px;color:#94a3b8">ไม่ระบุลำดับ · ซ่อนคะแนนไว้</div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:2px">
+                <span style="font-size:13px;color:#93c5fd;font-weight:600">Overall อันดับ 4–9 (ไม่ระบุลำดับ · ซ่อนคะแนนไว้)</span>
                 <button type="button" class="ps-btn is-sm" data-toggle-4to9-score style="background:rgba(250,204,21,0.16);border-color:rgba(250,204,21,0.5);color:#fef08a;font-weight:700">👁️ กดแสดงคะแนน (Unhide)</button>
               </div>
             `}
@@ -2649,7 +2683,7 @@
           <span style="font-size:12px;color:#94a3b8;font-weight:700">ประกาศกลุ่ม 4–9 แล้ว (${curSlide.honoreeIdx}/${curSlide.honoreeTotal}):</span>
           ${announcedSoFar.map((r, i) => `
             <button type="button" class="ps-announced-chip ${i + 1 === curSlide.honoreeIdx ? "is-active" : ""}" data-jump-step="${firstHonoreeIdx + i}">
-              ${esc(getGroupSlotLabel(r.group))} ${esc(r.group.short)}
+              ${esc(r.group.short)}
             </button>
           `).join("")}
           ${Array.from({ length: pendingCount }).map((_, i) => `
@@ -2663,17 +2697,16 @@
           <div class="ps-score-first-medal">🔥</div>
           <div class="ps-score-first-rank">3 กลุ่มสุดท้ายที่ผ่านเข้าสู่รอบชิง Overall อันดับ 3 → 2 → 1</div>
           <p style="margin:0 0 20px;color:#cbd5e1;font-size:15px">
-            (เรียงตามลำดับนำเสนอ — ยังไม่ระบุว่ากลุ่มใดได้อันดับ 3, 2 หรือ 1)
+            (ยังไม่ระบุว่ากลุ่มใดได้อันดับ 3, 2 หรือ 1)
           </p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:960px;margin:0 auto">
             ${data.finalistsNeutral.map((r, idx) => {
               const defTopic = getDefaultTopic(r.group, state.mode);
               return `
-                <div class="ps-mystery-card" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.1);padding:20px 16px;animation-delay:${idx * 0.08}s">
-                  <div class="g-num" style="color:#fde68a">✨ ${esc(getGroupSlotLong(r.group))}</div>
-                  <div class="g-name" style="font-size:24px;margin-top:4px">${esc(r.group.short)}</div>
-                  <div class="g-adv" style="margin-top:4px">${esc(r.group.area)}</div>
-                  ${defTopic ? `<div class="ps-podium-topic" style="margin-top:6px">📌 ${esc(defTopic)}</div>` : ""}
+                <div class="ps-mystery-card" style="border-color:rgba(250,204,21,0.55);background:rgba(250,204,21,0.1);padding:22px 16px;animation-delay:${idx * 0.08}s">
+                  <div class="g-name" style="font-size:28px;color:#ffffff">✨ ${esc(r.group.short)}</div>
+                  <div class="g-adv" style="margin-top:6px">${esc(r.group.area)}</div>
+                  ${defTopic ? `<div class="ps-podium-topic" style="margin-top:8px">📌 ${esc(defTopic)}</div>` : ""}
                 </div>
               `;
             }).join("")}
@@ -2706,7 +2739,7 @@
           <div class="ps-mystery-name-box">
             <div class="ps-mystery-name-q">? ? ?</div>
             <div class="ps-mystery-name-hint">
-              กด <strong>Space / →</strong> หรือปุ่มสีทองด้านล่าง เพื่อเฉลยชื่อกลุ่มเจ้าของรางวัล${esc(curSlide.label)}!
+              กด <strong>Space / →</strong> หรือปุ่มสีทองด้านล่าง เพื่อเฉลยชื่อกลุ่มเจ้าของรางวัล ${esc(curSlide.label)}!
             </div>
           </div>
 
@@ -2714,7 +2747,7 @@
             <div style="margin-top:20px">
               <div style="font-size:12.5px;color:#94a3b8;margin-bottom:8px;font-weight:600">กลุ่มที่ยังอยู่ในรอบลุ้นขณะนี้ (${remainingFinalists.length} กลุ่ม):</div>
               <div class="ps-finalist-chips">
-                ${remainingFinalists.map((r) => `<span class="ps-finalist-chip">✨ ${esc(getGroupSlotLabel(r.group))} · ${esc(r.group.short)}</span>`).join("")}
+                ${remainingFinalists.map((r) => `<span class="ps-finalist-chip">✨ ${esc(r.group.short)}</span>`).join("")}
               </div>
             </div>
           ` : ""}
@@ -2725,17 +2758,17 @@
       const defTopic = getDefaultTopic(row.group, state.mode);
       stageBodyHtml = `
         <div class="ps-spotlight-slide tier-${curSlide.rankNum}">
-          <div class="ps-spot-head">
+          <div class="ps-spot-head is-centered">
             <div class="ps-spot-left">
               <div class="ps-spot-badge tier-${curSlide.rankNum}">${curSlide.medal} ${esc(curSlide.label)}</div>
-              <h3 class="ps-spot-group-title">${esc(getGroupSlotLong(row.group))} · ${esc(row.group.short)}</h3>
+              <h3 class="ps-spot-group-title">${esc(row.group.short)}</h3>
               <div class="ps-spot-area">${esc(row.group.area)} · อ.ที่ปรึกษา: ${esc(row.group.advisors)}</div>
               ${defTopic ? `<div class="ps-spot-topic">📌 ${esc(defTopic)}</div>` : ""}
             </div>
-            <div class="ps-spot-score-pill">
-              <div class="lbl">คะแนนเฉลี่ยรวม</div>
-              <div class="val">${row && row.mean !== null ? fmtNum(row.mean, 2) : "—"}</div>
-              <div class="sub">/ 100 คะแนน${row && row.level ? ` · ระดับ ${row.level.lv}` : ""}</div>
+            <div class="ps-spot-score-inline">
+              <span class="sub">คะแนนเฉลี่ยรวม:</span>
+              <span class="val">${row && row.mean !== null ? fmtNum(row.mean, 2) : "—"}</span>
+              <span class="sub">/ 100 คะแนน${row && row.level ? ` · ระดับ ${row.level.lv}` : ""}</span>
             </div>
           </div>
           ${renderStageFeedbackBoard(row.feedbackList)}
@@ -2772,13 +2805,13 @@
 
         <div class="ps-honoree-box">
           <div class="ps-honoree-title">
-            <span>🌟 กลุ่มผลงานภาคสนามยอดเยี่ยม — Overall อันดับ 4–9 (${data.rest4to9.length} กลุ่ม · เรียงตามลำดับนำเสนอ ไม่ระบุลำดับ)</span>
+            <span>🌟 กลุ่มผลงานภาคสนามยอดเยี่ยม — Overall อันดับ 4–9 (${data.rest4to9.length} กลุ่ม · ไม่ระบุลำดับ)</span>
             <span style="font-size:12px;color:#93c5fd;font-weight:600">คลิกการ์ดเพื่อเปิดสไลด์ข้อเสนอแนะของกลุ่มนั้น</span>
           </div>
           <div class="ps-honoree-grid">
             ${data.rest4to9.map((r, i) => `
               <div class="ps-honoree-card" style="cursor:pointer" data-jump-step="${firstHonoreeIdx + i}">
-                <span class="ps-honoree-badge">🌟 ${esc(getGroupSlotLong(r.group))} · ผลงานยอดเยี่ยม</span>
+                <span class="ps-honoree-badge">🌟 ผลงานยอดเยี่ยม</span>
                 <span class="ps-honoree-name">${esc(r.group.short)}</span>
                 <span class="ps-honoree-adv">${esc(r.group.area)}</span>
                 ${state.revealShow4to9Score && r.mean !== null ? `<span class="ps-honoree-score-tag">${fmtNum(r.mean, 2)} / 100 คะแนน</span>` : ""}
@@ -2829,7 +2862,7 @@
             <div class="ps-reveal-kicker">
               ${state.revealDemo ? "🧪 PROTOTYPE DEMO" : "🔴 LIVE SYNCED WITH SCORING APP"} · RACM 303 (2569) · ${esc(mObj.formName)}
             </div>
-            <h2 class="ps-reveal-title">${esc(headTitle)}</h2>
+            <h2 class="ps-reveal-title">${headTitleHtml}</h2>
             <p class="ps-reveal-sub">${esc(headSub)}</p>
           </div>
 
