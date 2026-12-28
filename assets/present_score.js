@@ -898,6 +898,8 @@
       u.searchParams.set("view", state.view);
       if (state.judgeSlug) u.searchParams.set("judge", state.judgeSlug);
       else u.searchParams.delete("judge");
+      if (state.view === "score" && state.judgeSlug) u.searchParams.set("group", String(state.activeGroup));
+      else u.searchParams.delete("group");
       if (state.sessionType === "test") u.searchParams.set("session", "test");
       else u.searchParams.delete("session");
       window.history.replaceState({}, "", u.toString());
@@ -1018,6 +1020,7 @@
       btn.addEventListener("click", () => {
         stopTimer();
         state.activeGroup = parseInt(btn.dataset.groupId, 10);
+        updateUrlState();
         publishPresence();
         renderScoreView();
       });
@@ -1070,6 +1073,7 @@
       nextBtn.onclick = () => {
         stopTimer();
         state.activeGroup = nextG.id;
+        updateUrlState();
         publishPresence();
         renderScoreView();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1380,8 +1384,9 @@
     const copyLinkBtn = document.getElementById("psCopyMyLinkBtn");
     if (copyLinkBtn) {
       copyLinkBtn.addEventListener("click", () => {
-        const link = `${PROD_BASE_URL}?mode=${state.mode}&judge=${fac.slug}`;
-        copyText(link, `คัดลอกลิงก์ส่วนตัวของ ${fac.short} แล้ว!`);
+        const sessParam = state.sessionType === "test" ? "&session=test" : "";
+        const link = `${PROD_BASE_URL}?mode=${state.mode}&judge=${fac.slug}&group=${g.id}${sessParam}`;
+        copyText(link, `คัดลอกลิงก์ของ ${fac.short} (กลุ่ม ${g.id} ${g.short}) แล้ว!`);
       });
     }
 
@@ -1942,7 +1947,7 @@
   }
 
   // ========================================================================
-  // VIEW 4: PER-FACULTY DIRECT GITHUB LINKS DIRECTORY
+  // VIEW 4: PER-FACULTY & PER-GROUP DIRECT GITHUB LINKS DIRECTORY
   // ========================================================================
   function renderLinksView() {
     const container = document.getElementById("viewLinks");
@@ -1954,32 +1959,40 @@
     container.innerHTML = `
       <div class="ps-card">
         <div class="ps-card-head">
-          <h2 class="ps-card-title">🔗 ลิงก์ GitHub Pages เฉพาะตัวสำหรับอาจารย์แต่ละท่าน (Real-Time)</h2>
+          <h2 class="ps-card-title">🔗 ลิงก์ให้คะแนนรายอาจารย์ &amp; แยกรายกลุ่ม — ${esc(mObj.title)} (${esc(mObj.formName)})</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="ps-btn is-primary" id="psCopyAllLineBtn">📋 คัดลอกรวมลิงก์ทุกท่านส่งกลุ่ม LINE อาจารย์</button>
-            <button type="button" class="ps-btn is-soft" id="psCopyDashLinkBtn">📊 คัดลอกลิงก์หน้าสรุปคะแนนสด</button>
+            <button type="button" class="ps-btn is-primary" id="psCopyAllLineBtn">📋 คัดลอกรวมลิงก์ทุกท่านส่ง LINE</button>
+            <button type="button" class="ps-btn is-soft" id="psCopyDashLinkBtn">📊 คัดลอกลิงก์สรุปคะแนนสด</button>
           </div>
         </div>
-        <p style="margin:0 0 14px;font-size:14px;color:var(--ink-muted)">
-          อาจารย์แต่ละท่านสามารถกดลิงก์เฉพาะชื่อของตนเองจากมือถือ / iPad / คอมพิวเตอร์ แล้วกรอกคะแนนได้ทันทีโดยไม่ต้องล็อกอิน
-          ระบบจะล็อกกลุ่มที่ตนเองเป็นที่ปรึกษาไว้ให้อัตโนมัติ และซิงค์คะแนนทั้งหมดขึ้นหน้า <strong>สรุปคะแนน Real-Time</strong> ทันทีครับ
+        <p style="margin:0 0 12px;font-size:14px;color:var(--ink-muted)">
+          อาจารย์แต่ละท่านมีทั้ง <strong>ลิงก์รวมส่วนตัว</strong> และ <strong>ลิงก์ตรงแยกสำหรับแต่ละกลุ่ม (กลุ่ม 1–9)</strong> — กดสลับหมวด <strong>ระบบสุขภาพ (3A) / ระบาดวิทยา (4A)</strong> ที่แถบด้านบนเพื่อสลับชุดลิงก์ได้ทันทีครับ
         </p>
 
+        <div style="padding:12px 14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-border);margin-bottom:14px">
+          <div style="font-weight:700;color:var(--accent);font-size:13.5px">📣 ส่งลิงก์รายกลุ่มเข้ากลุ่ม LINE อาจารย์ (กดปุ่มกลุ่มที่กำลังจะขึ้นนำเสนอ → คัดลอกลิงก์เฉพาะกลุ่มนั้นครบทุกกรรมการทันที):</div>
+          <div class="ps-broadcast-strip">
+            ${GROUPS.map((g) => `
+              <button type="button" class="ps-btn is-sm" data-copy-group-broadcast="${g.id}">
+                📋 กลุ่ม ${g.id} ${esc(g.short)} (${esc(state.mode === "hs" ? g.hsTime : g.epiTime)})
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-bottom:16px">
-          <div style="padding:12px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0">
-            <div style="font-weight:700;color:#1b4332;margin-bottom:4px">📊 หน้าสรุปคะแนนสด — ระบบสุขภาพ (ฟอร์ม 3A · 29 ธ.ค.)</div>
+          <div style="padding:10px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0">
+            <div style="font-weight:700;color:#1b4332;font-size:13px;margin-bottom:3px">📊 สรุปคะแนนสด — ระบบสุขภาพ (ฟอร์ม 3A · 29 ธ.ค.)</div>
             <div class="ps-fac-url-preview">${esc(dashHsUrl)}</div>
           </div>
-          <div style="padding:12px 14px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe">
-            <div style="font-weight:700;color:#1e3a5f;margin-bottom:4px">📊 หน้าสรุปคะแนนสด — ระบาดวิทยา (ฟอร์ม 4A · 30 ธ.ค.)</div>
+          <div style="padding:10px 14px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe">
+            <div style="font-weight:700;color:#1e3a5f;font-size:13px;margin-bottom:3px">📊 สรุปคะแนนสด — ระบาดวิทยา (ฟอร์ม 4A · 30 ธ.ค.)</div>
             <div class="ps-fac-url-preview">${esc(dashEpiUrl)}</div>
           </div>
         </div>
 
         <div class="ps-links-grid">
           ${FACULTY.map((f) => {
-            const hsUrl = `${PROD_BASE_URL}?mode=hs&judge=${f.slug}${sessParam}`;
-            const epiUrl = `${PROD_BASE_URL}?mode=epi&judge=${f.slug}${sessParam}`;
             return `
               <div class="ps-fac-link-card">
                 <div class="ps-fac-card-top">
@@ -1991,13 +2004,28 @@
                     </div>
                   </div>
                 </div>
-                <div class="ps-fac-url-preview">
-                  <strong>ระบบสุขภาพ (29 ธ.ค.):</strong><br>${esc(hsUrl)}<br>
-                  <strong>ระบาดวิทยา (30 ธ.ค.):</strong><br>${esc(epiUrl)}
+
+                <div style="font-size:12px;font-weight:700;color:var(--ink-muted)">ลิงก์ให้คะแนนรายกลุ่ม (${esc(mObj.formName)}) — กดเปิดหรือกด 📋 เพื่อคัดลอก:</div>
+                <div class="ps-group-link-grid">
+                  ${GROUPS.map((g) => {
+                    const isOwn = f.ownGroups.includes(g.id);
+                    if (isOwn) {
+                      return `<div class="ps-gl-item is-own" title="อาจารย์ประจำกลุ่ม — งดประเมินกลุ่มตนเอง">ก.${g.id} งดประเมิน</div>`;
+                    }
+                    const gUrl = `${PROD_BASE_URL}?mode=${state.mode}&judge=${f.slug}&group=${g.id}${sessParam}`;
+                    return `
+                      <div class="ps-gl-item">
+                        <a class="ps-gl-a" href="${esc(gUrl)}" data-jump-fac="${f.slug}" data-jump-group="${g.id}" title="เปิดหน้าลงคะแนน ${esc(f.short)} · กลุ่มที่ ${g.id} ${esc(g.short)}">ก.${g.id} ${esc(g.short)}</a>
+                        <button type="button" class="ps-gl-copy" data-copy-single-url="${esc(gUrl)}" data-copy-label="${esc(f.short)} · กลุ่ม ${g.id} (${esc(g.short)})" title="คัดลอกลิงก์กลุ่มที่ ${g.id}">📋</button>
+                      </div>
+                    `;
+                  }).join("")}
                 </div>
+
                 <div class="ps-fac-card-btns">
                   <button type="button" class="ps-btn is-primary is-sm" data-open-fac="${f.slug}">เปิดหน้าลงคะแนน</button>
-                  <button type="button" class="ps-btn is-soft is-sm" data-copy-fac-line="${f.slug}">📋 คัดลอกส่ง LINE</button>
+                  <button type="button" class="ps-btn is-soft is-sm" data-copy-fac-groups="${f.slug}">📋 คัดลอกครบทุกกลุ่ม (${esc(mObj.formName)})</button>
+                  <button type="button" class="ps-btn is-sm" data-copy-fac-line="${f.slug}">ลิงก์รวม 3A+4A</button>
                 </div>
               </div>
             `;
@@ -2005,6 +2033,24 @@
         </div>
       </div>
     `;
+
+    container.querySelectorAll("[data-jump-fac]").forEach((a) => {
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        state.judgeSlug = a.dataset.jumpFac;
+        state.activeGroup = parseInt(a.dataset.jumpGroup, 10) || 1;
+        localStorage.setItem("racm303_ps_last_judge", state.judgeSlug);
+        state.view = "score";
+        publishPresence();
+        renderAll();
+      });
+    });
+
+    container.querySelectorAll("[data-copy-single-url]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        copyText(btn.dataset.copySingleUrl, `คัดลอกลิงก์ ${btn.dataset.copyLabel} แล้ว!`);
+      });
+    });
 
     container.querySelectorAll("[data-open-fac]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2014,6 +2060,28 @@
         state.view = "score";
         publishPresence();
         renderAll();
+      });
+    });
+
+    container.querySelectorAll("[data-copy-fac-groups]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const f = getFaculty(btn.dataset.copyFacGroups);
+        if (!f) return;
+        const lines = [
+          `📋 ลิงก์ให้คะแนนนำเสนอ ${mObj.title} (${mObj.formName}) — แยกรายกลุ่ม`,
+          `สำหรับ ${f.full}`,
+          `(${f.ownGroups.length ? "ประเมินข้ามกลุ่ม: งดประเมิน" + f.ownLabel : "ประเมินครบทั้ง 9 กลุ่มพื้นที่"})`,
+          ``
+        ];
+        for (const g of GROUPS) {
+          if (f.ownGroups.includes(g.id)) {
+            lines.push(`• กลุ่ม ${g.id} ${g.short}: งดประเมิน (กลุ่มของตนเอง)`);
+          } else {
+            const t = state.mode === "hs" ? g.hsTime : g.epiTime;
+            lines.push(`• กลุ่ม ${g.id} ${g.short} (${t}): ${PROD_BASE_URL}?mode=${state.mode}&judge=${f.slug}&group=${g.id}${sessParam}`);
+          }
+        }
+        copyText(lines.join("\n"), `คัดลอกลิงก์ครบทุกกลุ่มของ ${f.short} (${mObj.formName}) แล้ว!`);
       });
     });
 
@@ -2033,6 +2101,25 @@
           `${PROD_BASE_URL}?mode=epi&judge=${f.slug}${sessParam}`
         ].join("\n");
         copyText(msg, `คัดลอกข้อความ LINE ของ ${f.short} แล้ว!`);
+      });
+    });
+
+    container.querySelectorAll("[data-copy-group-broadcast]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const gid = parseInt(btn.dataset.copyGroupBroadcast, 10);
+        const g = GROUPS.find((x) => x.id === gid);
+        if (!g) return;
+        const t = state.mode === "hs" ? g.hsTime : g.epiTime;
+        const lines = [
+          `🎯 ลิงก์ลงคะแนน — กลุ่มที่ ${g.id}: ${g.area} (${t} น.)`,
+          `หมวด ${mObj.title} (${mObj.formName}) · อาจารย์ประจำกลุ่ม: ${g.advisors} (งดประเมิน)`,
+          ``
+        ];
+        for (const f of FACULTY) {
+          if (f.ownGroups.includes(gid)) continue;
+          lines.push(`• ${f.short}: ${PROD_BASE_URL}?mode=${state.mode}&judge=${f.slug}&group=${gid}${sessParam}`);
+        }
+        copyText(lines.join("\n"), `คัดลอกลิงก์กลุ่มที่ ${gid} (${g.short}) ครบทุกกรรมการสำหรับส่ง LINE แล้ว!`);
       });
     });
 
