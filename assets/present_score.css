@@ -1355,10 +1355,450 @@ body.mode-epi .ps-group-pill.is-active {
   line-height: 1.48;
 }
 
+/* ==========================================================================
+   AWARD REVEAL STAGE (4–9 Unranked -> 3 -> 2 -> 1 Podium Ceremony)
+   ========================================================================== */
+.ps-reveal-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ps-reveal-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 0%, #1e3a5f 0%, #0f172a 55%, #070b14 100%);
+  color: #f8fafc;
+  padding: 28px 26px 32px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.ps-reveal-stage:fullscreen {
+  border-radius: 0;
+  padding: 36px 48px;
+  min-height: 100vh;
+}
+
+.ps-confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ps-reveal-inner {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 1;
+}
+
+.ps-reveal-header {
+  text-align: center;
+}
+
+.ps-reveal-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  color: #fde047;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin-bottom: 8px;
+}
+
+.ps-reveal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+.ps-reveal-sub {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  color: #cbd5e1;
+}
+
+/* Step Indicator Dots */
+.ps-step-pills {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ps-step-pill {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #94a3b8;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.ps-step-pill.is-done {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+.ps-step-pill.is-current {
+  background: #facc15;
+  border-color: #fde047;
+  color: #0f172a;
+  font-weight: 800;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+}
+
+/* Mystery 9-Group Grid (Step 0) */
+.ps-mystery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .ps-mystery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.ps-mystery-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 14px 16px;
+  text-align: center;
+  backdrop-filter: blur(6px);
+  animation: psFadeUp 0.4s ease both;
+}
+
+.ps-mystery-card .g-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.ps-mystery-card .g-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-top: 2px;
+}
+
+.ps-mystery-card .g-adv {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+/* Top 3 Finalist Strip (shown after 4-9 revealed) */
+.ps-finalists-strip {
+  text-align: center;
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  border-radius: 14px;
+  padding: 12px 16px;
+  animation: psFadeUp 0.45s ease both;
+}
+
+.ps-finalists-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #fde047;
+  margin-bottom: 8px;
+}
+
+.ps-finalist-chips {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ps-finalist-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fff;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Olympic Podium (2 - 1 - 3) */
+.ps-podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .ps-podium-grid {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+}
+
+.ps-podium-slot {
+  border-radius: 18px;
+  padding: 18px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ps-podium-slot.slot-1 { min-height: 285px; }
+.ps-podium-slot.slot-2 { min-height: 250px; }
+.ps-podium-slot.slot-3 { min-height: 218px; }
+
+.ps-podium-slot.is-hidden-slot {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #64748b;
+}
+
+.ps-podium-slot.is-spotlight {
+  animation: psPopReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ps-podium-slot.slot-3.is-revealed {
+  background: linear-gradient(160deg, rgba(180, 83, 9, 0.38), rgba(120, 53, 15, 0.55));
+  border-color: #f59e0b;
+  box-shadow: 0 12px 32px rgba(245, 158, 11, 0.24);
+}
+
+.ps-podium-slot.slot-2.is-revealed {
+  background: linear-gradient(160deg, rgba(148, 163, 184, 0.35), rgba(51, 65, 85, 0.65));
+  border-color: #e2e8f0;
+  box-shadow: 0 14px 36px rgba(226, 232, 240, 0.22);
+}
+
+.ps-podium-slot.slot-1.is-revealed {
+  background: linear-gradient(160deg, rgba(250, 204, 21, 0.36), rgba(161, 98, 7, 0.55));
+  border-color: #fde047;
+  box-shadow: 0 18px 48px rgba(250, 204, 21, 0.38);
+}
+
+.ps-medal {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.ps-podium-rank {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #fde047;
+}
+
+.ps-podium-slot.slot-2 .ps-podium-rank { color: #e2e8f0; }
+.ps-podium-slot.slot-3 .ps-podium-rank { color: #fdba74; }
+
+.ps-podium-group {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.3vw, 28px);
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.ps-podium-area {
+  font-size: 13.5px;
+  color: #e2e8f0;
+}
+
+.ps-podium-score-tag {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #fef08a;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.ps-mystery-q {
+  font-family: var(--font-mono);
+  font-size: 44px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.22);
+}
+
+/* Ranks 4–9 Unranked Honoree Grid */
+.ps-honoree-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.ps-honoree-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.ps-honoree-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .ps-honoree-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.ps-honoree-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-honoree-card.is-anim-in {
+  animation: psFadeUp 0.45s ease both;
+}
+
+.ps-honoree-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #93c5fd;
+  font-family: var(--font-display);
+}
+
+.ps-honoree-name {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ps-honoree-adv {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+/* Bottom Stage Navigation */
+.ps-stage-footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ps-stage-btn {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.16s;
+}
+
+.ps-stage-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.ps-stage-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ps-stage-btn.is-cta {
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  color: #0f172a;
+  border-color: #fde047;
+  font-size: 15.5px;
+  padding: 11px 24px;
+  box-shadow: 0 6px 20px rgba(250, 204, 21, 0.35);
+}
+
+.ps-stage-btn.is-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(250, 204, 21, 0.48);
+}
+
+@keyframes psFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes psPopReveal {
+  0% { opacity: 0; transform: scale(0.76) translateY(28px); }
+  65% { opacity: 1; transform: scale(1.04) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
 /* Print */
 @media print {
   .ps-faculty-ribbon, .ps-mode-switch, .ps-nav-bar, .ps-sticky-bar,
-  .ps-judge-actions, .ps-group-strip, .ps-no-print {
+  .ps-judge-actions, .ps-group-strip, .ps-no-print, .ps-reveal-controls, .ps-stage-footer {
     display: none !important;
   }
   body { background: #fff; }

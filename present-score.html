@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/present_score.css?v=20261228score2">
+  <link rel="stylesheet" href="assets/present_score.css?v=20261228score3">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -53,6 +53,7 @@
         <nav class="ps-view-tabs" aria-label="เมนูหลักระบบให้คะแนน">
           <button type="button" class="ps-view-tab" data-view="score">📝 ลงคะแนนของฉัน</button>
           <button type="button" class="ps-view-tab" data-view="dashboard">📊 สรุปคะแนน Real-Time</button>
+          <button type="button" class="ps-view-tab" data-view="reveal">🏆 เวทีประกาศผล (4–9 → 3-2-1)</button>
           <button type="button" class="ps-view-tab" data-view="rubric">📖 เกณฑ์ 5 ระดับ &amp; ตารางเวลา</button>
           <button type="button" class="ps-view-tab" data-view="links">🔗 ลิงก์อาจารย์แต่ละท่าน</button>
         </nav>
@@ -68,6 +69,7 @@
   <main class="ps-main">
     <section id="viewScore" aria-label="หน้าลงคะแนนรายอาจารย์"></section>
     <section id="viewDashboard" aria-label="หน้าสรุปคะแนนรวม Real-Time" hidden></section>
+    <section id="viewReveal" aria-label="เวทีประกาศผลการนำเสนอ 4-9 และ 3-2-1" hidden></section>
     <section id="viewRubric" aria-label="เกณฑ์การประเมินฉบับเต็ม 5 ระดับ" hidden></section>
     <section id="viewLinks" aria-label="ลิงก์เฉพาะตัวสำหรับอาจารย์แต่ละท่าน" hidden></section>
   </main>
@@ -109,6 +111,6 @@
   <div class="ps-toast" id="psToast" role="status" aria-live="polite"></div>
 
   <script src="assets/vendor/mqtt.min.js?v=20261122tv7"></script>
-  <script src="assets/present_score.js?v=20261228score2"></script>
+  <script src="assets/present_score.js?v=20261228score3"></script>
 </body>
 </html>

@@ -329,17 +329,23 @@
   const initialView = (urlParams.get("view") || "").toLowerCase();
   const initialGroup = parseInt(urlParams.get("group") || "0", 10);
   const initialSession = (urlParams.get("session") || "live").toLowerCase() === "test" ? "test" : "live";
+  const initialDemo = urlParams.get("demo") === "1";
 
   const state = {
     sessionType: initialSession,
     mode: initialMode === "epi" || initialMode === "hs" ? initialMode : defaultModeByDate(),
     judgeSlug: FACULTY.some((f) => f.slug === initialJudge) ? initialJudge : (localStorage.getItem("racm303_ps_last_judge") || ""),
-    view: ["score", "dashboard", "rubric", "links"].includes(initialView)
+    view: ["score", "dashboard", "reveal", "rubric", "links"].includes(initialView)
       ? initialView
       : (initialJudge ? "score" : "dashboard"),
     activeGroup: (initialGroup >= 1 && initialGroup <= 9) ? initialGroup : 1,
     compactRubric: false,
     feedbackFilterGroup: 0, // 0 = all groups
+    // Award Reveal Stage (Prototype & Live Ceremony)
+    revealStep: 0, // 0: Ready | 1: Ranks 4-9 (unranked) | 2: Bronze #3 | 3: Silver #2 | 4: Gold #1 Finale
+    revealDemo: initialDemo,
+    revealShowTop3Score: false,
+    demoRows: { hs: null, epi: null },
     // Store: entries[mode][judgeSlug][groupId] = { scores, meta, feedback, total, updatedAt }
     entries: { hs: {}, epi: {} },
     // Online presence: presence[judgeSlug] = { mode, activeGroup, ts }
@@ -902,6 +908,8 @@
       else u.searchParams.delete("group");
       if (state.sessionType === "test") u.searchParams.set("session", "test");
       else u.searchParams.delete("session");
+      if (state.view === "reveal" && state.revealDemo) u.searchParams.set("demo", "1");
+      else u.searchParams.delete("demo");
       window.history.replaceState({}, "", u.toString());
     } catch (_) {}
   }
@@ -964,18 +972,21 @@
     updateUrlState();
     const scoreSec = document.getElementById("viewScore");
     const dashSec = document.getElementById("viewDashboard");
+    const revSec = document.getElementById("viewReveal");
     const rubSec = document.getElementById("viewRubric");
     const linksSec = document.getElementById("viewLinks");
     const stickyBar = document.getElementById("psStickyBar");
 
     scoreSec.hidden = state.view !== "score";
     dashSec.hidden = state.view !== "dashboard";
+    if (revSec) revSec.hidden = state.view !== "reveal";
     rubSec.hidden = state.view !== "rubric";
     linksSec.hidden = state.view !== "links";
     stickyBar.hidden = !(state.view === "score" && state.judgeSlug);
 
     if (state.view === "score") renderScoreView();
     if (state.view === "dashboard") renderDashboardView();
+    if (state.view === "reveal") renderRevealView();
     if (state.view === "rubric") renderRubricView();
     if (state.view === "links") renderLinksView();
   }
@@ -1665,6 +1676,7 @@
         <div class="ps-card-head">
           <h2 class="ps-card-title">📊 ส่วน ก. สรุปคะแนนเฉลี่ยรายกลุ่มพื้นที่ — ${esc(mObj.title)} (${esc(mObj.formName)})</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap" class="ps-no-print">
+            <button type="button" class="ps-btn is-sm" id="psOpenRevealFromDashBtn" style="background:#fef08a;color:#713f12;border-color:#eab308;font-weight:700">🏆 เปิดเวทีประกาศผล (4–9 → 3-2-1)</button>
             <button type="button" class="ps-btn is-primary is-sm" id="psExportCsvBtn">📥 ดาวน์โหลด Excel (.csv)</button>
             <button type="button" class="ps-btn is-soft is-sm" id="psCopyTsvBtn">📋 คัดลอกวาง Google Sheets</button>
             <button type="button" class="ps-btn is-sm" id="psExportJsonBtn">💾 สำรอง JSON</button>
@@ -1833,6 +1845,14 @@
     `;
 
     // Bind Dashboard actions
+    const openRevBtn = document.getElementById("psOpenRevealFromDashBtn");
+    if (openRevBtn) {
+      openRevBtn.addEventListener("click", () => {
+        state.view = "reveal";
+        state.revealStep = 0;
+        renderAll();
+      });
+    }
     document.getElementById("psExportCsvBtn").addEventListener("click", () => exportDashboardCsv(state.mode));
     document.getElementById("psCopyTsvBtn").addEventListener("click", () => copyDashboardTsv(state.mode));
     document.getElementById("psExportJsonBtn").addEventListener("click", exportJsonBackup);
@@ -1866,6 +1886,435 @@
         copyText(lines.join("\n"), `คัดลอกข้อเสนอแนะกลุ่มที่ ${gid} แล้ว!`);
       });
     });
+  }
+
+  // ========================================================================
+  // VIEW 2.5: AWARD REVEAL STAGE (4–9 Unranked -> 3 -> 2 -> 1 Podium)
+  // ========================================================================
+  function generateDemoRows(modeId) {
+    // Generate realistic sample scores for all 9 groups (in-memory only, never touches live scores)
+    const pool = [89.4, 86.8, 84.5, 81.2, 79.6, 77.8, 75.4, 73.1, 70.5];
+    const shuffledGroups = [...GROUPS].sort(() => Math.random() - 0.5);
+    return shuffledGroups.map((g, idx) => {
+      const jitter = round2((Math.random() - 0.5) * 1.4);
+      const mean = round2(pool[idx] + jitter);
+      return {
+        group: g,
+        n: 10,
+        mean,
+        partAvg: { 1: round2(mean * 0.65), 2: round2(mean * 0.2), 3: round2(mean * 0.15) },
+        sd: round2(2.1 + Math.random() * 2.5),
+        level: getOverallLevel(mean)
+      };
+    });
+  }
+
+  function getRevealDataset(modeId) {
+    const agg = aggregateDashboard(modeId);
+    const liveGraded = agg.groupRows.filter((r) => r.mean !== null);
+    const useDemo = state.revealDemo;
+
+    let rows;
+    if (useDemo) {
+      if (!state.demoRows[modeId]) state.demoRows[modeId] = generateDemoRows(modeId);
+      rows = [...state.demoRows[modeId]];
+    } else {
+      rows = [...agg.groupRows];
+    }
+
+    // Sort by mean descending (tie-breaker: Part 1 -> Part 2 -> lower SD -> group ID)
+    const sorted = [...rows].sort((a, b) => {
+      const ma = a.mean !== null ? a.mean : -1;
+      const mb = b.mean !== null ? b.mean : -1;
+      if (mb !== ma) return mb - ma;
+      const p1a = (a.partAvg && a.partAvg[1]) || 0;
+      const p1b = (b.partAvg && b.partAvg[1]) || 0;
+      if (p1b !== p1a) return p1b - p1a;
+      const p2a = (a.partAvg && a.partAvg[2]) || 0;
+      const p2b = (b.partAvg && b.partAvg[2]) || 0;
+      if (p2b !== p2a) return p2b - p2a;
+      return a.group.id - b.group.id;
+    });
+
+    const ready = useDemo || liveGraded.length >= 4;
+    const top3 = sorted.slice(0, 3); // [rank1, rank2, rank3]
+    // Ranks 4-9 sorted NEUTRALLY by Group ID (1..9) so NO ONE can tell who is 4th vs 9th!
+    const rest4to9 = sorted.slice(3).sort((a, b) => a.group.id - b.group.id);
+    // Top 3 finalists displayed neutrally by Group ID before revealing 3 -> 2 -> 1
+    const finalistsNeutral = [...top3].sort((a, b) => a.group.id - b.group.id);
+
+    return {
+      ready,
+      useDemo,
+      liveGradedCount: liveGraded.length,
+      top3,
+      rest4to9,
+      finalistsNeutral
+    };
+  }
+
+  let confettiAnimId = null;
+  function launchConfetti(intensity) {
+    const canvas = document.getElementById("psConfettiCanvas");
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width || 1000;
+    canvas.height = rect.height || 600;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+    const colors = intensity === "gold"
+      ? ["#facc15", "#fde047", "#f59e0b", "#ffffff", "#38bdf8", "#4ade80"]
+      : intensity === "silver"
+        ? ["#e2e8f0", "#cbd5e1", "#93c5fd", "#ffffff", "#fde047"]
+        : ["#f59e0b", "#fdba74", "#fed7aa", "#ffffff"];
+
+    const count = intensity === "gold" ? 150 : 65;
+    const particles = [];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 4.2,
+        vy: 2.2 + Math.random() * 3.8,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[i % colors.length],
+        life: 1
+      });
+    }
+
+    let frames = 0;
+    function tick() {
+      frames++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = 0;
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.04;
+        p.rot += p.vrot;
+        if (frames > 95) p.life -= 0.015;
+        if (p.life > 0 && p.y < canvas.height + 30) {
+          alive++;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      }
+      if (alive > 0 && frames < 190) {
+        confettiAnimId = requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    confettiAnimId = requestAnimationFrame(tick);
+  }
+
+  function renderRevealView(triggerFx) {
+    const container = document.getElementById("viewReveal");
+    if (!container) return;
+    const mObj = getModeObj();
+    const data = getRevealDataset(state.mode);
+    const step = state.revealStep;
+
+    const stepLabels = [
+      "0. เตรียมประกาศผล",
+      "1. อันดับ 4–9 (ไม่ระบุลำดับ)",
+      "2. 🥉 อันดับที่ 3",
+      "3. 🥈 อันดับที่ 2",
+      "4. 🥇 อันดับที่ 1"
+    ];
+
+    const nextCtaLabels = [
+      "▶ ขั้นที่ 1: ประกาศ 6 กลุ่ม (อันดับ 4–9 · ไม่ระบุลำดับ)",
+      "🥉 ขั้นที่ 2: เปิดเผยอันดับที่ 3 →",
+      "🥈 ขั้นที่ 3: เปิดเผยอันดับที่ 2 →",
+      "🥇 ขั้นที่ 4: เปิดเผยอันดับที่ 1 (ชนะเลิศ) →",
+      "🏆 ประกาศผลครบทุกอันดับแล้ว!"
+    ];
+
+    const stepHeadlines = [
+      {
+        title: `🏆 พิธีประกาศผลการนำเสนอภาคสนาม ${mObj.title}`,
+        sub: `ครบทั้ง 9 กลุ่มพื้นที่ · เริ่มจากการชื่นชมกลุ่มอันดับ 4–9 (ไม่ระบุลำดับ) ก่อนเข้าสู่การลุ้น 3 กลุ่มสุดท้ายแบบ 3 → 2 → 1`
+      },
+      {
+        title: "🌟 ขอแสดงความยินดีกับ 6 กลุ่มผลงานภาคสนามยอดเยี่ยม (อันดับ 4–9)",
+        sub: "เรียงตามหมายเลขกลุ่ม (ไม่ระบุลำดับ 4–9 และไม่เปิดคะแนน) — เหลือ 3 กลุ่มสุดท้ายชิงอันดับ 3, 2, 1!"
+      },
+      {
+        title: "🥉 ประกาศผลรางวัล — อันดับที่ 3",
+        sub: "ขอเสียงปรบมือให้กับเจ้าของรางวัลอันดับที่ 3 · เหลืออีก 2 กลุ่มสุดท้ายชิงอันดับ 2 และ 1!"
+      },
+      {
+        title: "🥈 ประกาศผลรางวัล — อันดับที่ 2",
+        sub: "ขอเสียงปรบมือให้กับเจ้าของรางวัลรองชนะเลิศอันดับที่ 2 · เหลือกลุ่มสุดท้ายเจ้าของรางวัลชนะเลิศ!"
+      },
+      {
+        title: `🥇 ขอแสดงความยินดีกับผู้ชนะเลิศ อันดับที่ 1 — ${mObj.title}!`,
+        sub: "สรุปผลภาพรวมทั้ง 9 กลุ่มพื้นที่ · ขอชื่นชมความทุ่มเทและพลังการเรียนรู้ภาคสนามของนักศึกษาแพทย์ทุกกลุ่ม"
+      }
+    ];
+
+    // Helper for Podium Slot HTML
+    function podiumSlotHtml(rankIdx, isRevealed, isSpotlight) {
+      // rankIdx: 0 = 1st, 1 = 2nd, 2 = 3rd
+      const rankNum = rankIdx + 1;
+      const medals = ["🥇", "🥈", "🥉"];
+      const rankTitles = ["ชนะเลิศ · อันดับที่ 1", "รองชนะเลิศ · อันดับที่ 2", "อันดับที่ 3"];
+      const row = data.top3[rankIdx];
+
+      if (!isRevealed || !row) {
+        return `
+          <div class="ps-podium-slot slot-${rankNum} is-hidden-slot">
+            <div class="ps-medal" style="opacity:0.45">${medals[rankIdx]}</div>
+            <div class="ps-podium-rank">${rankTitles[rankIdx]}</div>
+            <div class="ps-mystery-q">?</div>
+            <div style="font-size:12.5px;color:#94a3b8">รอเปิดเผยผล</div>
+          </div>
+        `;
+      }
+
+      const scoreBadge = state.revealShowTop3Score && row.mean !== null
+        ? `<div class="ps-podium-score-tag">${fmtNum(row.mean, 2)} / 100 คะแนน${row.level ? ` · ระดับ ${row.level.lv}` : ""}</div>`
+        : (row.level ? `<div class="ps-podium-score-tag">ระดับ ${row.level.lv} · ${row.level.en}</div>` : "");
+
+      return `
+        <div class="ps-podium-slot slot-${rankNum} is-revealed ${isSpotlight ? "is-spotlight" : ""}">
+          <div class="ps-medal">${medals[rankIdx]}</div>
+          <div class="ps-podium-rank">${rankTitles[rankIdx]}</div>
+          <div class="ps-podium-group">กลุ่มที่ ${row.group.id} · ${esc(row.group.short)}</div>
+          <div class="ps-podium-area">${esc(row.group.area)}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:2px">อ.ที่ปรึกษา: ${esc(row.group.advisors)}</div>
+          ${scoreBadge}
+        </div>
+      `;
+    }
+
+    // Build stage body depending on readiness & step
+    let stageBodyHtml = "";
+    if (!data.ready) {
+      stageBodyHtml = `
+        <div style="text-align:center;padding:34px 16px;background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.22);border-radius:16px">
+          <div style="font-size:44px;margin-bottom:8px">⏳</div>
+          <h3 style="margin:0 0 8px;font-family:var(--font-display);font-size:21px;color:#fff">
+            ยังไม่มีคะแนนจริงเพียงพอสำหรับประกาศผล (มีคะแนนแล้ว ${data.liveGradedCount} / 9 กลุ่ม)
+          </h3>
+          <p style="margin:0 auto 18px;max-width:560px;color:#cbd5e1;font-size:14.5px">
+            เมื่อกรรมการลงคะแนนจริงครบทุกกลุ่มแล้ว ระบบจะดึงผลมาประกาศบนเวทีนี้ให้อัตโนมัติแบบ Real-Time
+            หรือกดปุ่มด้านล่างเพื่อ <strong>ทดลองเล่นโหมด Prototype (จำลองคะแนน 9 กลุ่ม)</strong> ได้ทันทีโดยไม่กระทบข้อมูลจริงครับ
+          </p>
+          <button type="button" class="ps-stage-btn is-cta" id="psEnableDemoCta">🧪 ทดลองเปิดเวทีด้วยคะแนนจำลอง 9 กลุ่ม (Prototype)</button>
+        </div>
+      `;
+    } else if (step === 0) {
+      stageBodyHtml = `
+        <div class="ps-mystery-grid">
+          ${GROUPS.map((g, idx) => `
+            <div class="ps-mystery-card" style="animation-delay:${idx * 0.04}s">
+              <div class="g-num">กลุ่มที่ ${g.id}</div>
+              <div class="g-name">${esc(g.short)}</div>
+              <div class="g-adv">${esc(g.advisors)}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    } else {
+      // Step >= 1: Show Top 3 Podium (2 - 1 - 3) + Finalists Strip (when not all revealed) + Ranks 4-9 Unranked Box
+      const show3 = step >= 2;
+      const show2 = step >= 3;
+      const show1 = step >= 4;
+
+      const finalistsBanner = step < 4 ? `
+        <div class="ps-finalists-strip">
+          <div class="ps-finalists-label">🔥 3 กลุ่มสุดท้ายที่ผ่านเข้าสู่รอบประกาศอันดับ 3 → 2 → 1 (เรียงตามหมายเลขกลุ่ม):</div>
+          <div class="ps-finalist-chips">
+            ${data.finalistsNeutral.map((r) => `
+              <span class="ps-finalist-chip">✨ กลุ่มที่ ${r.group.id} · ${esc(r.group.short)}</span>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      const podiumSection = `
+        <div class="ps-podium-grid">
+          ${podiumSlotHtml(1, show2, step === 3)}
+          ${podiumSlotHtml(0, show1, step === 4)}
+          ${podiumSlotHtml(2, show3, step === 2)}
+        </div>
+      `;
+
+      const honoreeSection = `
+        <div class="ps-honoree-box">
+          <div class="ps-honoree-title">
+            <span>🌟 กลุ่มผลงานภาคสนามยอดเยี่ยม — อันดับ 4–9 (6 กลุ่ม · เรียงตามเลขกลุ่ม ไม่ระบุลำดับ)</span>
+            <span style="font-size:12px;color:#93c5fd;font-weight:600">ไม่แสดงลำดับที่ 4–9 และไม่เปิดคะแนนรายกลุ่ม</span>
+          </div>
+          <div class="ps-honoree-grid">
+            ${data.rest4to9.map((r, idx) => `
+              <div class="ps-honoree-card ${step === 1 && triggerFx === 1 ? "is-anim-in" : ""}" style="${step === 1 && triggerFx === 1 ? `animation-delay:${idx * 0.05}s` : ""}">
+                <span class="ps-honoree-badge">🌟 กลุ่มที่ ${r.group.id} · ผลงานยอดเยี่ยม</span>
+                <span class="ps-honoree-name">${esc(r.group.short)}</span>
+                <span class="ps-honoree-adv">${esc(r.group.area)}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      // On Step 1, highlight the 6 groups (4-9) prominently on top, then finalists + mystery podium below!
+      // On Steps 2-4, put the 3-2-1 Podium prominently on top, and keep the 4-9 honorees gracefully below!
+      stageBodyHtml = step === 1
+        ? `${honoreeSection}${finalistsBanner}${podiumSection}`
+        : `${finalistsBanner}${podiumSection}${honoreeSection}`;
+    }
+
+    const headInfo = stepHeadlines[step] || stepHeadlines[0];
+
+    container.innerHTML = `
+      <div class="ps-reveal-controls ps-no-print">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button type="button" class="ps-btn is-sm ${state.revealDemo ? "is-primary" : ""}" id="psToggleDemoBtn">
+            ${state.revealDemo ? "🧪 กำลังใช้คะแนนจำลอง (กดเพื่อกลับคะแนนจริง)" : "🧪 เปิดโหมด Prototype (คะแนนจำลอง 9 กลุ่ม)"}
+          </button>
+          ${state.revealDemo ? `<button type="button" class="ps-btn is-sm" id="psRerollDemoBtn">🎲 สุ่มคะแนนตัวอย่างใหม่</button>` : ""}
+          <button type="button" class="ps-btn is-sm" id="psToggleTop3ScoreBtn">
+            ${state.revealShowTop3Score ? "👁️ แสดงคะแนน Top 3 อยู่ (กดเพื่อซ่อน)" : "🙈 ซ่อนคะแนน Top 3 อยู่ (กดเพื่อแสดง)"}
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:12.5px;color:var(--ink-soft)">คีย์ลัด: <strong>Space / →</strong> ขั้นถัดไป · <strong>←</strong> ย้อนกลับ</span>
+          <button type="button" class="ps-btn is-soft is-sm" id="psFullscreenBtn">⛶ เต็มจอ (ขึ้นโปรเจกเตอร์)</button>
+        </div>
+      </div>
+
+      <div class="ps-reveal-stage" id="psRevealStage">
+        <canvas class="ps-confetti-canvas" id="psConfettiCanvas"></canvas>
+        <div class="ps-reveal-inner">
+          <div class="ps-reveal-header">
+            <div class="ps-reveal-kicker">
+              ${state.revealDemo ? "🧪 PROTOTYPE DEMO" : "🔴 LIVE REAL-TIME RESULTS"} · RACM 303 (2569) · ${esc(mObj.formName)}
+            </div>
+            <h2 class="ps-reveal-title">${esc(headInfo.title)}</h2>
+            <p class="ps-reveal-sub">${esc(headInfo.sub)}</p>
+          </div>
+
+          <div class="ps-step-pills ps-no-print">
+            ${stepLabels.map((lbl, idx) => `
+              <button type="button" class="ps-step-pill ${idx === step ? "is-current" : (idx < step ? "is-done" : "")}" data-jump-step="${idx}" ${!data.ready && idx > 0 ? "disabled" : ""}>
+                ${esc(lbl)}
+              </button>
+            `).join("")}
+          </div>
+
+          ${stageBodyHtml}
+        </div>
+
+        <div class="ps-stage-footer ps-no-print">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="ps-stage-btn" id="psRevResetBtn" ${step === 0 ? "disabled" : ""}>↺ เริ่มใหม่</button>
+            <button type="button" class="ps-stage-btn" id="psRevPrevBtn" ${step === 0 ? "disabled" : ""}>← ย้อนกลับ</button>
+          </div>
+          <button type="button" class="ps-stage-btn is-cta" id="psRevNextBtn" ${!data.ready || step >= 4 ? "disabled" : ""}>
+            ${esc(nextCtaLabels[step])}
+          </button>
+        </div>
+      </div>
+    `;
+
+    // Bind controls
+    const enableDemoCta = document.getElementById("psEnableDemoCta");
+    if (enableDemoCta) {
+      enableDemoCta.addEventListener("click", () => {
+        state.revealDemo = true;
+        state.revealStep = 0;
+        if (!state.demoRows[state.mode]) state.demoRows[state.mode] = generateDemoRows(state.mode);
+        updateUrlState();
+        renderRevealView();
+        showToast("โหลดคะแนนจำลอง 9 กลุ่มเรียบร้อย — กดปุ่มสีทองเพื่อเริ่มประกาศผล!");
+      });
+    }
+
+    const toggleDemoBtn = document.getElementById("psToggleDemoBtn");
+    if (toggleDemoBtn) {
+      toggleDemoBtn.addEventListener("click", () => {
+        state.revealDemo = !state.revealDemo;
+        state.revealStep = 0;
+        if (state.revealDemo && !state.demoRows[state.mode]) {
+          state.demoRows[state.mode] = generateDemoRows(state.mode);
+        }
+        updateUrlState();
+        renderRevealView();
+      });
+    }
+
+    const rerollBtn = document.getElementById("psRerollDemoBtn");
+    if (rerollBtn) {
+      rerollBtn.addEventListener("click", () => {
+        state.demoRows[state.mode] = generateDemoRows(state.mode);
+        state.revealStep = 0;
+        renderRevealView();
+        showToast("สุ่มคะแนนตัวอย่างชุดใหม่แล้ว!");
+      });
+    }
+
+    const toggleScoreBtn = document.getElementById("psToggleTop3ScoreBtn");
+    if (toggleScoreBtn) {
+      toggleScoreBtn.addEventListener("click", () => {
+        state.revealShowTop3Score = !state.revealShowTop3Score;
+        renderRevealView();
+      });
+    }
+
+    const fsBtn = document.getElementById("psFullscreenBtn");
+    if (fsBtn) {
+      fsBtn.addEventListener("click", () => {
+        const stage = document.getElementById("psRevealStage");
+        if (!stage) return;
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (stage.requestFullscreen) {
+          stage.requestFullscreen().catch(() => {});
+        }
+      });
+    }
+
+    container.querySelectorAll("[data-jump-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = parseInt(btn.dataset.jumpStep, 10);
+        if (!data.ready && target > 0) return;
+        const fx = target > state.revealStep ? target : 0;
+        state.revealStep = target;
+        renderRevealView(fx);
+      });
+    });
+
+    const resetBtn = document.getElementById("psRevResetBtn");
+    if (resetBtn) resetBtn.addEventListener("click", () => { state.revealStep = 0; renderRevealView(); });
+    const prevBtn = document.getElementById("psRevPrevBtn");
+    if (prevBtn) prevBtn.addEventListener("click", () => { if (state.revealStep > 0) { state.revealStep--; renderRevealView(); } });
+    const nextBtn = document.getElementById("psRevNextBtn");
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        if (data.ready && state.revealStep < 4) {
+          state.revealStep++;
+          renderRevealView(state.revealStep);
+        }
+      });
+    }
+
+    if (triggerFx === 2) launchConfetti("bronze");
+    else if (triggerFx === 3) launchConfetti("silver");
+    else if (triggerFx === 4) launchConfetti("gold");
   }
 
   // ========================================================================
@@ -2323,9 +2772,30 @@
       btn.addEventListener("click", () => {
         stopTimer();
         state.mode = btn.dataset.mode;
+        state.revealStep = 0;
         publishPresence();
         renderAll();
       });
+    });
+
+    document.addEventListener("keydown", (ev) => {
+      if (state.view !== "reveal") return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
+      if (ev.key === "ArrowRight" || ev.key === " ") {
+        const data = getRevealDataset(state.mode);
+        if (data.ready && state.revealStep < 4) {
+          ev.preventDefault();
+          state.revealStep++;
+          renderRevealView(state.revealStep);
+        }
+      } else if (ev.key === "ArrowLeft") {
+        if (state.revealStep > 0) {
+          ev.preventDefault();
+          state.revealStep--;
+          renderRevealView();
+        }
+      }
     });
 
     document.querySelectorAll(".ps-view-tab").forEach((btn) => {
