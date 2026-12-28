@@ -1427,30 +1427,55 @@ body.mode-epi .ps-group-pill.is-active {
   min-height: 100vh;
 }
 
-#viewReveal:fullscreen,
-#viewReveal:-webkit-full-screen {
-  width: 100vw;
-  height: 100vh;
-  overflow-y: auto;
+html:fullscreen body.is-result-page,
+html:-webkit-full-screen body.is-result-page,
+body.is-stage-fullscreen {
   background: #070b14;
-  padding: 14px 24px 20px;
+}
+
+html:fullscreen .ps-faculty-ribbon,
+html:fullscreen .ps-header,
+html:-webkit-full-screen .ps-faculty-ribbon,
+html:-webkit-full-screen .ps-header,
+body.is-stage-fullscreen .ps-faculty-ribbon,
+body.is-stage-fullscreen .ps-header {
+  display: none !important;
+}
+
+html:fullscreen .ps-main.is-result-main,
+html:-webkit-full-screen .ps-main.is-result-main,
+body.is-stage-fullscreen .ps-main.is-result-main {
+  max-width: 100%;
+  width: 100vw;
+  min-height: 100vh;
+  margin: 0;
+  padding: 12px 24px 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+html:fullscreen #viewReveal,
+html:-webkit-full-screen #viewReveal,
+body.is-stage-fullscreen #viewReveal {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-sizing: border-box;
 }
 
-#viewReveal:fullscreen .ps-reveal-controls,
-#viewReveal:-webkit-full-screen .ps-reveal-controls {
+html:fullscreen .ps-reveal-controls,
+html:-webkit-full-screen .ps-reveal-controls,
+body.is-stage-fullscreen .ps-reveal-controls {
   margin-bottom: 0;
   padding: 8px 14px;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
 }
 
-#viewReveal:fullscreen .ps-reveal-stage,
-#viewReveal:-webkit-full-screen .ps-reveal-stage {
+html:fullscreen .ps-reveal-stage,
+html:-webkit-full-screen .ps-reveal-stage,
+body.is-stage-fullscreen .ps-reveal-stage {
   flex: 1;
-  min-height: 0;
+  min-height: calc(100vh - 88px);
   padding: 24px 36px 26px;
 }
 

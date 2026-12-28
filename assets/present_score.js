@@ -2903,9 +2903,9 @@
     const fsBtn = document.getElementById("psFullscreenBtn");
     if (fsBtn) {
       fsBtn.addEventListener("click", () => {
-        // Request fullscreen on persistent #viewReveal container (NOT inner #psRevealStage)
-        // so re-rendering slides on Next/Prev NEVER exits fullscreen!
-        const fsTarget = document.getElementById("viewReveal") || document.documentElement;
+        // Request fullscreen on document.documentElement (<html> root) so inner slide re-renders
+        // can NEVER exit fullscreen in Chrome, Safari, Edge, or Firefox!
+        const fsTarget = document.documentElement;
         const activeFs = document.fullscreenElement || document.webkitFullscreenElement;
         if (activeFs) {
           if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
@@ -3493,11 +3493,12 @@
       }
     });
 
-    // Update fullscreen button label cleanly when entering/exiting fullscreen (e.g. Esc key)
+    // Update fullscreen class & button label cleanly when entering/exiting fullscreen (e.g. Esc key)
     const onFsChange = () => {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      document.body.classList.toggle("is-stage-fullscreen", isFs);
       const btn = document.getElementById("psFullscreenBtn");
       if (btn) {
-        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
         btn.textContent = isFs ? "✕ ออกจากเต็มจอ (Esc)" : "⛶ เต็มจอ (ขึ้นโปรเจกเตอร์)";
       }
     };
