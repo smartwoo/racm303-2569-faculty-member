@@ -2889,6 +2889,361 @@ body.is-result-page .ps-reveal-controls .ps-btn.is-soft {
   50% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.28); border-color: rgba(250, 204, 21, 0.72); }
 }
 
+/* ==========================================================================
+   Per-Group Submit / Edit Workflow & Dashboard Live-Draft Tracker
+   ========================================================================== */
+.ps-submit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ps-submit-banner.is-submitted {
+  background: linear-gradient(135deg, #ecfdf5, #dcfce7);
+  border: 2px solid #22c55e;
+  color: #14532d;
+}
+
+.ps-submit-banner.is-draft {
+  background: linear-gradient(135deg, #fffbeb, #fef9c3);
+  border: 2px solid #f59e0b;
+  color: #78350f;
+}
+
+.ps-submit-banner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.ps-submit-banner-title {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ps-submit-banner-sub {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.ps-submit-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ps-btn.is-submit-cta {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border-color: #15803d;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 22px;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.28);
+}
+
+.ps-btn.is-submit-cta:hover {
+  background: linear-gradient(135deg, #15803d, #166534);
+  border-color: #166534;
+  transform: translateY(-1px);
+}
+
+.ps-btn.is-edit-cta {
+  background: #ffffff;
+  border: 1.5px solid #16a34a;
+  color: #166534;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 9px 18px;
+}
+
+.ps-btn.is-edit-cta:hover {
+  background: #f0fdf4;
+  border-color: #15803d;
+}
+
+.ps-form-body.is-locked-submitted {
+  opacity: 0.78;
+  pointer-events: none;
+  user-select: none;
+  filter: saturate(0.88);
+}
+
+.ps-crit-card.is-missing-flash {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2);
+}
+
+.ps-gp-score.is-submitted {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.ps-gp-score.is-draft-ready {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+/* Dashboard Live Submission Status Tracker & Matrix Cell Indicators */
+.ps-sub-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.ps-sub-tracker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ps-sub-tracker-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 155px;
+}
+
+.ps-sub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ps-sub-chip.is-complete {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.ps-sub-chip.is-incomplete {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.ps-sub-chip.is-typing {
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+
+.ps-table td.is-cell-submitted {
+  background: #f0fdf4;
+  color: #14532d;
+  font-weight: 700;
+}
+
+.ps-table td.is-cell-draft {
+  background: #fffbeb;
+  color: #b45309;
+  font-weight: 700;
+}
+
+.ps-live-draft-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* Sleek Bottom-Right BGM Mini-Dock (sits cleanly inside bottom 24vh safe zone, visible to Chrome so autoplay is never throttled) */
+.ps-bgm-dock {
+  position: fixed;
+  right: 14px;
+  bottom: 12px;
+  z-index: 9998;
+  width: 210px;
+  background: rgba(2, 6, 23, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ps-bgm-dock[hidden] {
+  display: none !important;
+}
+
+.ps-bgm-dock-lbl {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde047;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.ps-bgm-dock iframe {
+  width: 196px;
+  height: 110px;
+  border-radius: 8px;
+  display: block;
+}
+
+/* Inline Stage BGM Player (Play/Pause + Track Name + Volume Slider) */
+.ps-bgm-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
+  font-size: 12.5px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ps-bgm-bar.is-playing {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+}
+
+.ps-bgm-bar.is-needs-click {
+  border-color: rgba(250, 204, 21, 0.8);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.28);
+}
+
+.ps-bgm-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #334155;
+  color: #f8fafc;
+  transition: transform 0.12s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+
+.ps-bgm-play-btn:hover {
+  transform: translateY(-1px);
+  background: #475569;
+}
+
+.ps-bgm-bar.is-playing .ps-bgm-play-btn {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #ffffff;
+}
+
+.ps-bgm-bar.is-needs-click .ps-bgm-play-btn {
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  color: #0f172a;
+}
+
+.ps-bgm-track-lbl {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-bgm-vol-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.ps-bgm-vol-btn {
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  color: #f8fafc;
+}
+
+.ps-bgm-vol-slider {
+  width: 78px;
+  height: 5px;
+  accent-color: #facc15;
+  cursor: pointer;
+  margin: 0;
+}
+
+.ps-bgm-vol-pct {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fde68a;
+  min-width: 34px;
+  text-align: right;
+}
+
+.ps-stage-footer .ps-bgm-bar {
+  background: rgba(2, 6, 23, 0.72);
+  padding: 3px 9px 3px 5px;
+}
+
+.ps-stage-footer .ps-bgm-track-lbl {
+  max-width: 185px;
+}
+
+.ps-stage-footer .ps-bgm-vol-slider {
+  width: 68px;
+}
+
+@media (max-width: 780px) {
+  .ps-bgm-track-lbl {
+    max-width: 130px;
+  }
+  .ps-bgm-vol-slider {
+    width: 60px;
+  }
+}
+
 /* Print */
 @media print {
   .ps-faculty-ribbon, .ps-mode-switch, .ps-nav-bar, .ps-sticky-bar,

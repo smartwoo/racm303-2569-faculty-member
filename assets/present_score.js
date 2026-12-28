@@ -459,6 +459,14 @@
     revealShow4to9Score: false,
     revealShowJudgeNames: false,
     bgmMuted: false,
+    bgmVolume: (() => {
+      try {
+        const v = parseFloat(localStorage.getItem("racm303_stage_bgm_vol"));
+        if (!Number.isNaN(v) && v >= 0 && v <= 1) return v;
+      } catch (_e) {}
+      return 0.78;
+    })(),
+    bgmLastNonZeroVol: 0.78,
     dualFbFocus: 1,
     demoRows: { hs: null, epi: null },
     // Store: entries[mode][judgeSlug][groupId] = { scores, meta, feedback, total, updatedAt }
@@ -549,6 +557,9 @@
           aiDeclaration: ""
         },
         feedback: { good: "", gap: "", next: "" },
+        submitted: false,
+        submittedAt: null,
+        wasSubmitted: false,
         updatedAt: 0
       };
     }
@@ -559,28 +570,44 @@
     const mObj = getModeObj(modeId);
     const partSum = { 1: 0, 2: 0, 3: 0 };
     const partCount = { 1: 0, 2: 0, 3: 0 };
+    const missingCodes = [];
     let total = 0;
     let filledCount = 0;
 
-    if (entry && entry.scores) {
-      for (const c of mObj.criteria) {
-        const v = entry.scores[c.code];
-        if (typeof v === "number" && !Number.isNaN(v)) {
-          partSum[c.part] += v;
-          partCount[c.part] += 1;
-          total += v;
-          filledCount += 1;
-        }
+    for (const c of mObj.criteria) {
+      const v = entry && entry.scores ? entry.scores[c.code] : undefined;
+      if (typeof v === "number" && !Number.isNaN(v)) {
+        partSum[c.part] += v;
+        partCount[c.part] += 1;
+        total += v;
+        filledCount += 1;
+      } else {
+        missingCodes.push(c.code);
       }
     }
     const allCount = mObj.criteria.length;
+    const hasFeedback = Boolean(
+      entry && entry.feedback && (
+        (entry.feedback.good && entry.feedback.good.trim()) ||
+        (entry.feedback.gap && entry.feedback.gap.trim()) ||
+        (entry.feedback.next && entry.feedback.next.trim())
+      )
+    );
+    const submitted = Boolean(entry && entry.submitted);
+    const isDraft = !submitted && (filledCount > 0 || hasFeedback);
     return {
       partSum,
       partCount,
       total: filledCount > 0 ? round2(total) : null,
       filledCount,
       allCount,
+      missingCodes,
       isComplete: filledCount === allCount,
+      hasFeedback,
+      submitted,
+      submittedAt: (entry && entry.submittedAt) || null,
+      wasSubmitted: Boolean(entry && entry.wasSubmitted),
+      isDraft,
       level: filledCount > 0 ? getOverallLevel(total) : null
     };
   }
@@ -624,7 +651,7 @@
     const groupRows = [];
     const judgeStats = {};
     for (const f of FACULTY) {
-      judgeStats[f.slug] = { totals: [], graded: 0, expected: 9 - f.ownGroups.length };
+      judgeStats[f.slug] = { totals: [], graded: 0, submitted: 0, drafting: 0, expected: 9 - f.ownGroups.length };
     }
 
     for (const g of getOrderedGroups(modeId)) {
@@ -634,20 +661,36 @@
       const totalBucket = [];
       const byJudge = {};
       const feedbackList = { good: [], gap: [], next: [] };
+      let submittedCount = 0;
 
       for (const f of FACULTY) {
         if (f.ownGroups.includes(g.id)) {
-          byJudge[f.slug] = { own: true, total: null, complete: false };
+          byJudge[f.slug] = { own: true, total: null, complete: false, submitted: false, drafting: false };
           continue;
         }
         const entry = getEntry(modeId, f.slug, g.id);
         const st = computeEntryStats(modeId, entry);
-        byJudge[f.slug] = { own: false, total: st.total, complete: st.isComplete, filled: st.filledCount };
+        byJudge[f.slug] = {
+          own: false,
+          total: st.total,
+          complete: st.isComplete,
+          filled: st.filledCount,
+          submitted: st.submitted,
+          submittedAt: st.submittedAt,
+          drafting: st.isDraft,
+          hasFeedback: st.hasFeedback
+        };
 
         if (st.total !== null) {
           totalBucket.push(st.total);
           judgeStats[f.slug].totals.push(st.total);
           judgeStats[f.slug].graded += 1;
+        }
+        if (st.submitted) {
+          judgeStats[f.slug].submitted += 1;
+          submittedCount += 1;
+        } else if (st.isDraft) {
+          judgeStats[f.slug].drafting += 1;
         }
         if (entry && entry.scores) {
           for (const c of mObj.criteria) {
@@ -660,13 +703,13 @@
         }
         if (entry && entry.feedback) {
           if (entry.feedback.good && entry.feedback.good.trim()) {
-            feedbackList.good.push({ slug: f.slug, judge: f.short, text: entry.feedback.good.trim() });
+            feedbackList.good.push({ slug: f.slug, judge: f.short, text: entry.feedback.good.trim(), submitted: st.submitted });
           }
           if (entry.feedback.gap && entry.feedback.gap.trim()) {
-            feedbackList.gap.push({ slug: f.slug, judge: f.short, text: entry.feedback.gap.trim() });
+            feedbackList.gap.push({ slug: f.slug, judge: f.short, text: entry.feedback.gap.trim(), submitted: st.submitted });
           }
           if (entry.feedback.next && entry.feedback.next.trim()) {
-            feedbackList.next.push({ slug: f.slug, judge: f.short, text: entry.feedback.next.trim() });
+            feedbackList.next.push({ slug: f.slug, judge: f.short, text: entry.feedback.next.trim(), submitted: st.submitted });
           }
         }
       }
@@ -677,6 +720,7 @@
       groupRows.push({
         group: g,
         n: totalBucket.length,
+        submittedCount,
         critAvg,
         partAvg: { 1: calcMean(pBuckets[1]), 2: calcMean(pBuckets[2]), 3: calcMean(pBuckets[3]) },
         mean,
@@ -703,6 +747,10 @@
 
     const allGroupMeans = groupRows.filter((r) => r.mean !== null).map((r) => r.mean);
     const totalSubmissions = groupRows.reduce((a, r) => a + r.n, 0);
+    const totalSubmitted = FACULTY.reduce((a, f) => a + judgeStats[f.slug].submitted, 0);
+    const totalDrafts = FACULTY.reduce((a, f) => a + judgeStats[f.slug].drafting, 0);
+    const totalExpectedSubmissions = FACULTY.reduce((a, f) => a + judgeStats[f.slug].expected, 0);
+    const judgesCompletedCount = FACULTY.filter((f) => judgeStats[f.slug].submitted >= judgeStats[f.slug].expected).length;
     const gradedGroupsCount = allGroupMeans.length;
 
     return {
@@ -710,6 +758,10 @@
       judgeStats,
       classMean: calcMean(allGroupMeans),
       totalSubmissions,
+      totalSubmitted,
+      totalDrafts,
+      totalExpectedSubmissions,
+      judgesCompletedCount,
       gradedGroupsCount
     };
   }
@@ -955,6 +1007,9 @@
         gap: (incoming.feedback && incoming.feedback.gap) || "",
         next: (incoming.feedback && incoming.feedback.next) || ""
       },
+      submitted: Boolean(incoming.submitted),
+      submittedAt: incoming.submittedAt || null,
+      wasSubmitted: Boolean(incoming.wasSubmitted),
       updatedAt: incTs || Date.now()
     };
 
@@ -981,16 +1036,20 @@
   }
 
   const publishTimers = {};
-  function commitLocalEdit(modeId, judgeSlug, groupId) {
+  function commitLocalEdit(modeId, judgeSlug, groupId, immediate) {
     const entry = ensureEntry(modeId, judgeSlug, groupId);
     entry.updatedAt = Date.now();
     saveLocalStore();
 
     const k = `${modeId}|${judgeSlug}|${groupId}`;
     clearTimeout(publishTimers[k]);
-    publishTimers[k] = setTimeout(() => {
+    if (immediate) {
       publishEntryToMqtt(modeId, judgeSlug, groupId, entry);
-    }, 220);
+    } else {
+      publishTimers[k] = setTimeout(() => {
+        publishEntryToMqtt(modeId, judgeSlug, groupId, entry);
+      }, 220);
+    }
   }
 
   // ========================================================================
@@ -1159,6 +1218,15 @@
   // ========================================================================
   // VIEW 1: PER-FACULTY SCORING SHEET
   // ========================================================================
+  function formatThaiTime(isoOrMs) {
+    if (!isoOrMs) return "";
+    try {
+      return new Date(isoOrMs).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    } catch (_) {
+      return "";
+    }
+  }
+
   function renderGroupStrip() {
     const container = document.getElementById("psGroupStrip");
     if (!container) return;
@@ -1176,10 +1244,14 @@
         badgeHtml = `<span class="ps-gp-score is-own">งดประเมิน</span>`;
       } else if (fac) {
         const st = computeEntryStats(state.mode, getEntry(state.mode, fac.slug, g.id));
-        if (st.isComplete) {
-          badgeHtml = `<span class="ps-gp-score is-done">${fmtNum(st.total)}/100 ✓</span>`;
+        if (st.submitted) {
+          badgeHtml = `<span class="ps-gp-score is-submitted">${fmtNum(st.total)} ✓ ส่งแล้ว</span>`;
+        } else if (st.isComplete) {
+          badgeHtml = `<span class="ps-gp-score is-draft-ready">${fmtNum(st.total)} · รอ Submit</span>`;
         } else if (st.total !== null) {
           badgeHtml = `<span class="ps-gp-score is-partial">${fmtNum(st.total)} (${st.filledCount}/${st.allCount})</span>`;
+        } else if (st.hasFeedback) {
+          badgeHtml = `<span class="ps-gp-score is-partial">✎ พิมพ์สด</span>`;
         }
       }
       return `
@@ -1205,6 +1277,36 @@
     });
   }
 
+  function submitCurrentGroup(fac, g) {
+    const entry = ensureEntry(state.mode, fac.slug, g.id);
+    const st = computeEntryStats(state.mode, entry);
+    if (!st.isComplete) {
+      const firstCode = st.missingCodes[0];
+      const firstCard = firstCode ? document.querySelector(`[data-crit-card="${firstCode}"]`) : null;
+      if (firstCard) {
+        firstCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        firstCard.classList.add("is-missing-flash");
+        setTimeout(() => firstCard.classList.remove("is-missing-flash"), 2200);
+      }
+      showToast(`⚠️ ยังกรอกคะแนนไม่ครบ (${st.filledCount}/${st.allCount} หัวข้อ — ขาด ${st.missingCodes.join(", ")}) กรุณากรอกให้ครบก่อนกด Submit`);
+      return;
+    }
+    entry.submitted = true;
+    entry.wasSubmitted = true;
+    entry.submittedAt = new Date().toISOString();
+    commitLocalEdit(state.mode, fac.slug, g.id, true);
+    renderScoreView();
+    showToast(`✅ ยืนยันส่งคะแนน ${getGroupSlotLabel(g)} (${g.short}) เรียบร้อยแล้ว! (กด ✏️ แก้ไขคะแนน ได้ทุกเมื่อ)`);
+  }
+
+  function unlockCurrentGroupForEdit(fac, g) {
+    const entry = ensureEntry(state.mode, fac.slug, g.id);
+    entry.submitted = false;
+    commitLocalEdit(state.mode, fac.slug, g.id, true);
+    renderScoreView();
+    showToast(`✏️ เปิดโหมดแก้ไขคะแนน ${getGroupSlotLabel(g)} (${g.short}) แล้ว — ปรับแก้เสร็จกด Submit อีกครั้งครับ`);
+  }
+
   function renderStickyBar() {
     const fac = getFaculty(state.judgeSlug);
     const bar = document.getElementById("psStickyBar");
@@ -1228,6 +1330,9 @@
       const st = computeEntryStats(state.mode, entry);
       const lvClass = st.level ? `lv-${st.level.lv}` : "lv-0";
       const lvLabel = st.level ? `ระดับ ${st.level.lv} (${st.level.en})` : "ยังไม่กรอกคะแนน";
+      const subBadge = st.submitted
+        ? `<button type="button" class="ps-btn is-sm" id="psStickyEditBtn" style="background:#dcfce7;border-color:#22c55e;color:#14532d;font-weight:700">✅ ส่งแล้ว · ✏️ แก้ไข</button>`
+        : `<button type="button" class="ps-btn is-sm" id="psStickySubmitBtn" style="background:${st.isComplete ? "#16a34a" : "#f59e0b"};border-color:${st.isComplete ? "#15803d" : "#d97706"};color:#ffffff;font-weight:700">${st.isComplete ? "✅ Submit คะแนนกลุ่มนี้" : `⏳ กรอกแล้ว ${st.filledCount}/${st.allCount} (Submit)`}</button>`;
       metricsEl.innerHTML = `
         <span class="ps-metric-chip">${esc(getGroupSlotLabel(g))} ${esc(g.short)}</span>
         <span class="ps-metric-chip">ส่วน 1: <strong>${st.partCount[1] ? fmtNum(st.partSum[1]) : "—"}/${mObj.partMax[1]}</strong></span>
@@ -1235,7 +1340,12 @@
         <span class="ps-metric-chip">ส่วน 3: <strong>${st.partCount[3] ? fmtNum(st.partSum[3]) : "—"}/${mObj.partMax[3]}</strong></span>
         <span class="ps-total-big">${st.total !== null ? fmtNum(st.total) : "—"}<small style="font-size:13px;color:#94a3b8">/100</small></span>
         <span class="ps-level-pill ${lvClass}">${esc(lvLabel)}</span>
+        ${subBadge}
       `;
+      const stickySub = document.getElementById("psStickySubmitBtn");
+      if (stickySub) stickySub.addEventListener("click", () => submitCurrentGroup(fac, g));
+      const stickyEdit = document.getElementById("psStickyEditBtn");
+      if (stickyEdit) stickyEdit.addEventListener("click", () => unlockCurrentGroupForEdit(fac, g));
     }
 
     // Find next non-own group in presentation order
@@ -1280,11 +1390,13 @@
           <div class="ps-links-grid">
             ${FACULTY.map((f) => {
               const exp = 9 - f.ownGroups.length;
-              let done = 0;
+              let subCount = 0;
+              let draftCount = 0;
               for (const g of GROUPS) {
                 if (f.ownGroups.includes(g.id)) continue;
                 const st = computeEntryStats(state.mode, getEntry(state.mode, f.slug, g.id));
-                if (st.total !== null) done++;
+                if (st.submitted) subCount++;
+                else if (st.isDraft) draftCount++;
               }
               return `
                 <div class="ps-fac-link-card" style="cursor:pointer" data-pick-judge="${f.slug}">
@@ -1294,7 +1406,7 @@
                       <div class="ps-judge-name" style="font-size:15px">${esc(f.full)}</div>
                       <div class="ps-judge-sub">
                         <span class="${f.ownGroups.length ? "ps-own-badge" : "ps-all-badge"}">${esc(f.ownLabel)}</span>
-                        <span>ลงคะแนนแล้ว ${done}/${exp} กลุ่ม</span>
+                        <span>ส่งแล้ว ${subCount}/${exp} กลุ่ม${draftCount ? ` (รอ Submit ${draftCount})` : ""}</span>
                       </div>
                     </div>
                   </div>
@@ -1323,10 +1435,13 @@
     const entry = isOwn ? null : ensureEntry(state.mode, fac.slug, g.id);
     const stats = isOwn ? null : computeEntryStats(state.mode, entry);
     const expectedN = 9 - fac.ownGroups.length;
-    let myDoneCount = 0;
+    let mySubmittedCount = 0;
+    let myDraftCount = 0;
     for (const grp of GROUPS) {
       if (fac.ownGroups.includes(grp.id)) continue;
-      if (computeEntryStats(state.mode, getEntry(state.mode, fac.slug, grp.id)).total !== null) myDoneCount++;
+      const gst = computeEntryStats(state.mode, getEntry(state.mode, fac.slug, grp.id));
+      if (gst.submitted) mySubmittedCount++;
+      else if (gst.isDraft) myDraftCount++;
     }
     const defaultTopic = getDefaultTopic(g, state.mode);
     const slotLong = getGroupSlotLong(g, state.mode);
@@ -1342,7 +1457,7 @@
               ${fac.ownGroups.length
                 ? `<span class="ps-own-badge">⚠️ ประเมินข้ามกลุ่ม: งดประเมิน${esc(fac.ownLabel)}</span>`
                 : `<span class="ps-all-badge">✓ ประเมินได้ครบทั้ง 9 กลุ่มพื้นที่</span>`}
-              <span>ความคืบหน้า: <strong id="psMyProgressText">${myDoneCount} / ${expectedN} กลุ่ม</strong></span>
+              <span>ส่งคะแนนแล้ว: <strong id="psMyProgressText">${mySubmittedCount} / ${expectedN} กลุ่ม${myDraftCount ? ` (+${myDraftCount} รอ Submit)` : ""}</strong></span>
             </div>
           </div>
         </div>
@@ -1374,6 +1489,26 @@
       const slot = state.mode === "hs" ? g.hsTime : g.epiTime;
       const meta = entry.meta || {};
       const fb = entry.feedback || {};
+      const isSubmitted = Boolean(entry.submitted);
+      const subTimeStr = formatThaiTime(entry.submittedAt || entry.updatedAt);
+
+      if (isSubmitted) {
+        bodyHtml += `
+          <div class="ps-submit-banner is-submitted">
+            <div class="ps-submit-banner-info">
+              <div class="ps-submit-banner-title">✅ ยืนยันส่งคะแนน${esc(slotLong)} (${esc(g.short)}) เรียบร้อยแล้ว</div>
+              <div class="ps-submit-banner-sub">
+                ส่งเมื่อ ${esc(subTimeStr || "เมื่อสักครู่")} · คะแนนรวม <strong>${fmtNum(stats.total)} / 100</strong>${stats.level ? ` (ระดับ ${stats.level.lv} ${stats.level.en})` : ""} · ฟอร์มถูกล็อกป้องกันการแตะพลาด หากต้องการแก้ไขกดปุ่มด้านขวาได้ตลอดเวลา
+              </div>
+            </div>
+            <div class="ps-submit-actions">
+              <button type="button" class="ps-btn is-edit-cta" data-edit-group>✏️ แก้ไขคะแนน (Edit)</button>
+            </div>
+          </div>
+        `;
+      }
+
+      bodyHtml += `<div class="ps-form-body ${isSubmitted ? "is-locked-submitted" : ""}" id="psFormBody">`;
 
       // Checklist HTML
       let checklistHtml = "";
@@ -1528,7 +1663,7 @@
               <textarea class="ps-textarea" id="psFbGood" placeholder="จุดแข็งที่โดดเด่นของกลุ่มนี้...">${esc(fb.good || "")}</textarea>
             </div>
             <div class="ps-field">
-              <label style="color:#92400E">⚠️ สิ่งที่อาจยังทำได้ไม่ดีเท่าที่ควร (What didn't go so well?)</label>
+              <label style="color:#92400E">⚠️ สิ่งที่อาจยังทำได้ไม่ดีมากนัก (What didn't go so well?)</label>
               <textarea class="ps-textarea" id="psFbGap" placeholder="จุดที่ยังมีข้อจำกัดหรือควรระวัง...">${esc(fb.gap || "")}</textarea>
             </div>
             <div class="ps-field">
@@ -1537,6 +1672,42 @@
             </div>
           </div>
         </div>
+      </div>
+
+      ${isSubmitted ? `
+        <div class="ps-submit-banner is-submitted" id="psBottomSubmitCard">
+          <div class="ps-submit-banner-info">
+            <div class="ps-submit-banner-title">✅ ยืนยันส่งคะแนน${esc(slotLong)} (${esc(g.short)}) เรียบร้อยแล้ว</div>
+            <div class="ps-submit-banner-sub">
+              ส่งเมื่อ ${esc(subTimeStr || "เมื่อสักครู่")} · คะแนนรวม <strong>${fmtNum(stats.total)} / 100</strong> · หากต้องการปรับคะแนนหรือข้อเสนอแนะ สามารถกดปุ่มแก้ไขได้ตลอดเวลา
+            </div>
+          </div>
+          <div class="ps-submit-actions">
+            <button type="button" class="ps-btn is-edit-cta" data-edit-group>✏️ แก้ไขคะแนน (Edit)</button>
+            <button type="button" class="ps-btn is-primary" data-next-group-shortcut>ไปกลุ่มถัดไป →</button>
+          </div>
+        </div>
+      ` : `
+        <div class="ps-submit-banner is-draft" id="psBottomSubmitCard">
+          <div class="ps-submit-banner-info">
+            <div class="ps-submit-banner-title" id="psBottomSubmitTitle">
+              ${stats.isComplete
+                ? `🟢 กรอกคะแนนครบทั้ง ${stats.allCount} หัวข้อแล้ว (${fmtNum(stats.total)} / 100) — พร้อมกดยืนยันส่งคะแนน`
+                : `⏳ สถานะ: กำลังกรอกสด (Live Sync) · กรอกแล้ว ${stats.filledCount} / ${stats.allCount} หัวข้อ`}
+            </div>
+            <div class="ps-submit-banner-sub" id="psBottomSubmitSub">
+              ${stats.isComplete
+                ? `${entry.wasSubmitted ? "กำลังแก้ไขคะแนนที่เคยส่งไว้ · " : ""}ระบบซิงค์สดระหว่างพิมพ์แล้ว กดปุ่มยืนยันส่งคะแนนด้านขวาเพื่อปิดงานกลุ่มนี้ (สามารถกลับมากด ✏️ แก้ไขภายหลังได้)`
+                : `ยังขาดคะแนนหัวข้อ: ${esc(stats.missingCodes.join(", "))} · ระบบซิงค์สดอัตโนมัติระหว่างพิมพ์ และกรุณากด Submit เมื่อกรอกครบ`}
+            </div>
+          </div>
+          <div class="ps-submit-actions">
+            <button type="button" class="ps-btn is-submit-cta" data-submit-group>
+              ${entry.wasSubmitted ? "✅ บันทึกและส่งคะแนนอีกครั้ง (Re-Submit)" : "✅ ยืนยันส่งคะแนนกลุ่มนี้ (Submit)"}
+            </button>
+          </div>
+        </div>
+      `}
       `;
     }
 
@@ -1587,9 +1758,24 @@
     const entry = ensureEntry(state.mode, fac.slug, g.id);
     const mObj = getModeObj();
 
+    // Submit & Edit buttons
+    document.querySelectorAll("[data-submit-group]").forEach((btn) => {
+      btn.addEventListener("click", () => submitCurrentGroup(fac, g));
+    });
+    document.querySelectorAll("[data-edit-group]").forEach((btn) => {
+      btn.addEventListener("click", () => unlockCurrentGroupForEdit(fac, g));
+    });
+    document.querySelectorAll("[data-next-group-shortcut]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextBtn = document.getElementById("psNextGroupBtn");
+        if (nextBtn) nextBtn.click();
+      });
+    });
+
     // Score chips (integers & .5)
     document.querySelectorAll("[data-pick-score]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (entry.submitted) return;
         const code = btn.dataset.pickScore;
         const val = parseFloat(btn.dataset.val);
         entry.scores[code] = val;
@@ -1601,6 +1787,7 @@
     // ±0.5 stepper buttons
     document.querySelectorAll("[data-step-score]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (entry.submitted) return;
         const code = btn.dataset.stepScore;
         const delta = parseFloat(btn.dataset.delta);
         const crit = mObj.criteria.find((c) => c.code === code);
@@ -1618,6 +1805,7 @@
     // Direct numeric inputs
     document.querySelectorAll("[data-score-input]").forEach((inp) => {
       inp.addEventListener("input", () => {
+        if (entry.submitted) return;
         const code = inp.dataset.scoreInput;
         const crit = mObj.criteria.find((c) => c.code === code);
         const raw = inp.value.trim();
@@ -1642,6 +1830,7 @@
     const topicEl = document.getElementById("psMetaTopic");
     if (topicEl) {
       topicEl.addEventListener("input", () => {
+        if (entry.submitted) return;
         entry.meta.topic = topicEl.value;
         commitLocalEdit(state.mode, fac.slug, g.id);
       });
@@ -1649,6 +1838,7 @@
     const timeEl = document.getElementById("psMetaTime");
     if (timeEl) {
       timeEl.addEventListener("input", () => {
+        if (entry.submitted) return;
         entry.meta.actualTime = timeEl.value;
         commitLocalEdit(state.mode, fac.slug, g.id);
       });
@@ -1657,6 +1847,7 @@
     // AI Declaration chips
     document.querySelectorAll("[data-ai-opt]").forEach((chip) => {
       chip.addEventListener("click", () => {
+        if (entry.submitted) return;
         const val = chip.dataset.aiOpt;
         entry.meta.aiDeclaration = entry.meta.aiDeclaration === val ? "" : val;
         commitLocalEdit(state.mode, fac.slug, g.id);
@@ -1667,6 +1858,7 @@
     // Checklists (Core/Cross or Outline 8)
     document.querySelectorAll("[data-chk-group]").forEach((chip) => {
       chip.addEventListener("click", () => {
+        if (entry.submitted) return;
         const grp = chip.dataset.chkGroup;
         const val = chip.dataset.chkVal;
         if (!Array.isArray(entry.meta[grp])) entry.meta[grp] = [];
@@ -1683,6 +1875,7 @@
       const ta = document.getElementById(id);
       if (ta) {
         ta.addEventListener("input", () => {
+          if (entry.submitted) return;
           entry.feedback[key] = ta.value;
           commitLocalEdit(state.mode, fac.slug, g.id);
         });
@@ -1697,7 +1890,9 @@
         entry.scores = {};
         entry.meta = { topic: "", core: [], cross: [], outline: [], actualTime: "", aiDeclaration: "" };
         entry.feedback = { good: "", gap: "", next: "" };
-        commitLocalEdit(state.mode, fac.slug, g.id);
+        entry.submitted = false;
+        entry.submittedAt = null;
+        commitLocalEdit(state.mode, fac.slug, g.id, true);
         renderScoreView();
         showToast(`ล้างข้อมูลกลุ่มที่ ${g.id} เรียบร้อยแล้ว`);
       });
@@ -1746,12 +1941,28 @@
     const progEl = document.getElementById("psMyProgressText");
     if (progEl) {
       const exp = 9 - fac.ownGroups.length;
-      let done = 0;
+      let subCnt = 0;
+      let draftCnt = 0;
       for (const grp of GROUPS) {
         if (fac.ownGroups.includes(grp.id)) continue;
-        if (computeEntryStats(state.mode, getEntry(state.mode, fac.slug, grp.id)).total !== null) done++;
+        const gst = computeEntryStats(state.mode, getEntry(state.mode, fac.slug, grp.id));
+        if (gst.submitted) subCnt++;
+        else if (gst.isDraft) draftCnt++;
       }
-      progEl.textContent = `${done} / ${exp} กลุ่ม`;
+      progEl.textContent = `${subCnt} / ${exp} กลุ่ม${draftCnt ? ` (+${draftCnt} รอ Submit)` : ""}`;
+    }
+
+    const subTitleEl = document.getElementById("psBottomSubmitTitle");
+    if (subTitleEl) {
+      subTitleEl.textContent = st.isComplete
+        ? `🟢 กรอกคะแนนครบทั้ง ${st.allCount} หัวข้อแล้ว (${fmtNum(st.total)} / 100) — พร้อมกดยืนยันส่งคะแนน`
+        : `⏳ สถานะ: กำลังกรอกสด (Live Sync) · กรอกแล้ว ${st.filledCount} / ${st.allCount} หัวข้อ`;
+    }
+    const subSubEl = document.getElementById("psBottomSubmitSub");
+    if (subSubEl) {
+      subSubEl.textContent = st.isComplete
+        ? `${entry.wasSubmitted ? "กำลังแก้ไขคะแนนที่เคยส่งไว้ · " : ""}ระบบซิงค์สดระหว่างพิมพ์แล้ว กดปุ่มยืนยันส่งคะแนนด้านขวาเพื่อปิดงานกลุ่มนี้ (สามารถกลับมากด ✏️ แก้ไขภายหลังได้)`
+        : `ยังขาดคะแนนหัวข้อ: ${st.missingCodes.join(", ")} · ระบบซิงค์สดอัตโนมัติระหว่างพิมพ์ และกรุณากด Submit เมื่อกรอกครบ`;
     }
 
     for (const c of mObj.criteria) {
@@ -1837,6 +2048,9 @@
     const judgeDispName = (f) => (isAnon ? (ANON_JUDGE_LABELS[f.slug] || "กรรมการ") : f.short);
     const fbJudgeDisp = (item) => (isAnon ? (ANON_JUDGE_LABELS[item.slug] || "กรรมการ") : item.judge);
 
+    const completedJudges = judgeCols.filter((f) => agg.judgeStats[f.slug].submitted >= agg.judgeStats[f.slug].expected);
+    const incompleteJudges = judgeCols.filter((f) => agg.judgeStats[f.slug].submitted < agg.judgeStats[f.slug].expected);
+
     const critCols = mObj.criteria;
     const p1Crits = critCols.filter((c) => c.part === 1);
     const p2Crits = critCols.filter((c) => c.part === 2);
@@ -1845,24 +2059,24 @@
     container.innerHTML = `
       <div class="ps-kpi-grid">
         <div class="ps-kpi">
-          <div class="ps-kpi-label">กลุ่มที่มีคะแนนแล้ว</div>
-          <div class="ps-kpi-val">${agg.gradedGroupsCount} / 9</div>
-          <div class="ps-kpi-sub">อัปเดตสดแบบ Real-Time (Non-Demo)</div>
+          <div class="ps-kpi-label">ใบคะแนนที่ยืนยัน Submit แล้ว</div>
+          <div class="ps-kpi-val" style="color:#15803d">${agg.totalSubmitted} <small style="font-size:15px;color:var(--ink-soft)">/ ${agg.totalExpectedSubmissions}</small></div>
+          <div class="ps-kpi-sub">กำลังกรอกสด (รอ Submit): <strong>${agg.totalDrafts} ใบ</strong> · ซิงค์ Live</div>
         </div>
         <div class="ps-kpi">
-          <div class="ps-kpi-label">ใบคะแนนที่ส่งเข้ามาแล้ว</div>
-          <div class="ps-kpi-val">${agg.totalSubmissions}</div>
-          <div class="ps-kpi-sub">นับเฉพาะกรรมการต่างกลุ่มพื้นที่</div>
+          <div class="ps-kpi-label">กรรมการที่ Submit ครบทุกกลุ่ม</div>
+          <div class="ps-kpi-val">${completedJudges.length} <small style="font-size:15px;color:var(--ink-soft)">/ ${FACULTY.length} ท่าน</small></div>
+          <div class="ps-kpi-sub">ยังส่งไม่ครบ <strong>${incompleteJudges.length} ท่าน</strong> · ออนไลน์ ${onlineJudges.length} ท่าน</div>
+        </div>
+        <div class="ps-kpi">
+          <div class="ps-kpi-label">กลุ่มที่มีคะแนนเข้ามาแล้ว</div>
+          <div class="ps-kpi-val">${agg.gradedGroupsCount} / 9</div>
+          <div class="ps-kpi-sub">อัปเดตสดขณะพิมพ์ (Non-Demo)</div>
         </div>
         <div class="ps-kpi">
           <div class="ps-kpi-label">คะแนนเฉลี่ยทั้ง 9 กลุ่ม</div>
           <div class="ps-kpi-val">${agg.classMean !== null ? fmtNum(agg.classMean, 2) : "—"}</div>
-          <div class="ps-kpi-sub">เต็ม 100 คะแนน (${esc(mObj.formName)})</div>
-        </div>
-        <div class="ps-kpi">
-          <div class="ps-kpi-label">กรรมการออนไลน์ขณะนี้</div>
-          <div class="ps-kpi-val">${onlineJudges.length} ท่าน</div>
-          <div class="ps-kpi-sub">${isAnon ? "🔒 โหมดปกปิดชื่อกรรมการ (Anonymized)" : (onlineJudges.length ? onlineJudges.map((x) => x.short).slice(0, 4).join(", ") + (onlineJudges.length > 4 ? "…" : "") : "เปิดหน้าลงคะแนนเพื่อเริ่มซิงค์")}</div>
+          <div class="ps-kpi-sub">${isAnon ? "🔒 โหมดปกปิดชื่อกรรมการ (Anonymized)" : `เต็ม 100 คะแนน (${esc(mObj.formName)})`}</div>
         </div>
       </div>
 
@@ -1873,7 +2087,7 @@
             <button type="button" class="ps-btn is-sm ${isAnon ? "is-primary" : ""}" id="psToggleAnonDashBtn" title="สลับโหมดปกปิดชื่ออาจารย์/คณะกรรมการ">
               ${isAnon ? "🔒 ปกปิดชื่อกรรมการอยู่ (Anonymized)" : "🔓 แสดงชื่อกรรมการอยู่ (กดเพื่อปกปิด)"}
             </button>
-            <button type="button" class="ps-btn is-sm" id="psOpenRevealFromDashBtn" style="background:#fef08a;color:#713f12;border-color:#eab308;font-weight:700">🏆 เปิดเวทีประกาศผล (อันดับ 7–9 → 4–6 → 1–3) ↗</button>
+            <button type="button" class="ps-btn is-sm" id="psOpenRevealFromDashBtn" style="background:#fef08a;color:#713f12;border-color:#eab308;font-weight:700">🏆 เปิดเวทีประกาศผลจริง (Live) ↗</button>
             <button type="button" class="ps-btn is-primary is-sm" id="psExportCsvBtn">📥 ดาวน์โหลด Excel (.csv)</button>
             <button type="button" class="ps-btn is-soft is-sm" id="psCopyTsvBtn">📋 คัดลอกวาง Google Sheets</button>
             <button type="button" class="ps-btn is-sm" id="psExportJsonBtn">💾 สำรอง JSON</button>
@@ -1889,7 +2103,7 @@
               <tr>
                 <th>${state.mode === "hs" ? "ลำดับ" : "กลุ่ม"}</th>
                 <th class="is-left">พื้นที่ภาคสนาม${state.mode === "hs" ? " & หัวข้อนำเสนอ" : ""}</th>
-                <th>N</th>
+                <th>N<br><small>(✓ส่งแล้ว)</small></th>
                 ${p1Crits.map((c) => `<th>${esc(c.short)}<br><small>(/${c.max})</small></th>`).join("")}
                 <th style="background:#ecfdf5">รวมส่วน 1<br><small>(/${mObj.partMax[1]})</small></th>
                 ${p2Crits.map((c) => `<th style="background:#ecfeff">${esc(c.short)}<br><small>(/${c.max})</small></th>`).join("")}
@@ -1918,7 +2132,10 @@
                       ${!isAnon ? `<br><small style="color:var(--ink-soft)">${esc(r.group.advisors)}</small>` : ""}
                       ${defTopic ? `<br><small style="color:var(--accent);display:inline-block;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(defTopic)}</small>` : ""}
                     </td>
-                    <td><strong>${r.n}</strong></td>
+                    <td>
+                      <strong>${r.n}</strong>
+                      <br><small style="color:${r.submittedCount === r.n && r.n > 0 ? "#15803d" : "#b45309"}">✓${r.submittedCount}</small>
+                    </td>
                     ${p1Crits.map((c) => `<td>${fmtNum(r.critAvg[c.code], 2)}</td>`).join("")}
                     <td style="font-weight:700;background:#f0fdf4">${fmtNum(r.partAvg[1], 2)}</td>
                     ${p2Crits.map((c) => `<td style="font-weight:700;background:#ecfeff">${fmtNum(r.critAvg[c.code], 2)}</td>`).join("")}
@@ -1955,13 +2172,35 @@
 
       <div class="ps-card">
         <div class="ps-card-head">
-          <h2 class="ps-card-title">⚖️ ส่วน ข. ตารางคะแนนรวมแยกรายกรรมการ ${isAnon ? "(Anonymized · เต็ม 100)" : "(Cross-Evaluator Matrix · เต็ม 100)"}</h2>
+          <h2 class="ps-card-title">⚖️ ส่วน ข. ตารางคะแนนรวมแยกรายกรรมการ & สถานะการ Submit ${isAnon ? "(Anonymized · เต็ม 100)" : "(Cross-Evaluator Matrix · เต็ม 100)"}</h2>
           <span style="font-size:12.5px;color:var(--ink-muted)">
-            ${isAnon
-              ? "🔒 ปกปิดชื่อคณะกรรมการเป็นรหัส กรรมการ 1–14 แบบคละลำดับ · 🟢 จุดสีเขียว = ออนไลน์อยู่"
-              : "🟢 จุดสีเขียว = อาจารย์เปิดหน้าลงคะแนนอยู่ · แถบสีเทา = งดประเมินกลุ่มของตนเอง"}
+            <strong style="color:#15803d">✓ เขียว</strong> = Submit แล้ว · <strong style="color:#b45309">✎ เหลือง</strong> = กำลังพิมพ์สด (Live · ยังไม่ Submit) · 🟢 = ออนไลน์อยู่
           </span>
         </div>
+
+        <div class="ps-sub-tracker" id="psSubTracker">
+          <div class="ps-sub-tracker-row">
+            <span class="ps-sub-tracker-label">✅ Submit ครบแล้ว (${completedJudges.length}/${FACULTY.length}):</span>
+            ${completedJudges.length
+              ? completedJudges.map((f) => `<span class="ps-sub-chip is-complete">${isJudgeOnline(f.slug) ? '<span class="ps-online-dot"></span>' : ""}✓ ${esc(judgeDispName(f))}</span>`).join("")
+              : `<span style="font-size:12.5px;color:var(--ink-soft)">ยังไม่มีท่านที่ Submit ครบทุกกลุ่ม</span>`}
+          </div>
+          <div class="ps-sub-tracker-row">
+            <span class="ps-sub-tracker-label">⏳ ยัง Submit ไม่ครบ (${incompleteJudges.length}/${FACULTY.length}):</span>
+            ${incompleteJudges.length
+              ? incompleteJudges.map((f) => {
+                  const st = agg.judgeStats[f.slug];
+                  const isLive = isJudgeOnline(f.slug);
+                  const cls = st.drafting > 0 ? "is-typing" : "is-incomplete";
+                  const progressTxt = isAnon
+                    ? `ส่ง ${st.submitted} กลุ่ม${st.drafting ? ` · ✎ กำลังกรอก ${st.drafting}` : ""}`
+                    : `ส่ง ${st.submitted}/${st.expected}${st.drafting ? ` · ✎ กำลังกรอก ${st.drafting}` : ""}`;
+                  return `<span class="ps-sub-chip ${cls}">${isLive ? '<span class="ps-online-dot"></span>' : ""}${esc(judgeDispName(f))} (${esc(progressTxt)})</span>`;
+                }).join("")
+              : `<span class="ps-sub-chip is-complete">🎉 คณะกรรมการทุกท่าน Submit ครบทุกกลุ่มแล้ว!</span>`}
+          </div>
+        </div>
+
         <div class="ps-table-wrap">
           <table class="ps-table">
             <thead>
@@ -1984,9 +2223,17 @@
                   ${judgeCols.map((f) => {
                     const cell = r.byJudge[f.slug];
                     if (cell.own) return isAnon ? `<td style="color:#cbd5e1">—</td>` : `<td class="is-own-cell">งดประเมิน</td>`;
-                    if (cell.total === null) return `<td style="color:#cbd5e1">—</td>`;
-                    const style = cell.complete ? "font-weight:700;color:#0f172a" : "color:#b45309;font-weight:600";
-                    return `<td style="${style}" title="${cell.complete ? "กรอกครบทุกข้อ" : "กรอกบางส่วน (" + cell.filled + " ข้อ)"}">${fmtNum(cell.total)}</td>`;
+                    if (cell.submitted) {
+                      const tStr = formatThaiTime(cell.submittedAt);
+                      return `<td class="is-cell-submitted" title="ยืนยัน Submit แล้ว${tStr ? " เมื่อ " + tStr : ""}">${fmtNum(cell.total)} ✓</td>`;
+                    }
+                    if (cell.total !== null) {
+                      return `<td class="is-cell-draft" title="กำลังกรอกสด (Live · ${cell.filled} ข้อ) ยังไม่ได้กด Submit">${fmtNum(cell.total)} ✎</td>`;
+                    }
+                    if (cell.hasFeedback) {
+                      return `<td class="is-cell-draft" title="กำลังพิมพ์ข้อเสนอแนะสด (ยังไม่ได้กรอกคะแนน / ยังไม่ Submit)">✎ พิมพ์สด</td>`;
+                    }
+                    return `<td style="color:#cbd5e1">—</td>`;
                   }).join("")}
                   <td class="is-total-col">${r.mean !== null ? fmtNum(r.mean, 2) : "—"}</td>
                 </tr>
@@ -1994,9 +2241,16 @@
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="2" class="is-left">ความคืบหน้า (กลุ่ม)</td>
-                ${judgeCols.map((f) => `<td>${isAnon ? `${agg.judgeStats[f.slug].graded} กลุ่ม` : `${agg.judgeStats[f.slug].graded}/${agg.judgeStats[f.slug].expected}`}</td>`).join("")}
-                <td>${agg.totalSubmissions} ใบ</td>
+                <td colspan="2" class="is-left">สถานะ Submit (กลุ่ม)</td>
+                ${judgeCols.map((f) => {
+                  const st = agg.judgeStats[f.slug];
+                  const doneAll = st.submitted >= st.expected;
+                  const lbl = isAnon
+                    ? `✓${st.submitted}${st.drafting ? ` <small style="color:#b45309">(+${st.drafting}✎)</small>` : ""}`
+                    : `✓${st.submitted}/${st.expected}${st.drafting ? ` <small style="color:#b45309">(+${st.drafting}✎)</small>` : ""}`;
+                  return `<td style="color:${doneAll ? "#15803d" : "#92400e"};font-weight:700">${lbl}</td>`;
+                }).join("")}
+                <td>✓${agg.totalSubmitted} ใบ${agg.totalDrafts ? ` (+${agg.totalDrafts}✎)` : ""}</td>
               </tr>
               <tr>
                 <td colspan="2" class="is-left">ค่าเฉลี่ยที่แต่ละท่านให้</td>
@@ -2010,7 +2264,7 @@
 
       <div class="ps-card">
         <div class="ps-card-head">
-          <h2 class="ps-card-title">💬 ส่วน ค. รวมข้อเสนอแนะเชิงสร้างสรรค์รายกลุ่ม ${isAnon ? "(Anonymized)" : "(Compiled Overall Feedback)"}</h2>
+          <h2 class="ps-card-title">💬 ส่วน ค. รวมข้อเสนอแนะเชิงสร้างสรรค์รายกลุ่ม ${isAnon ? "(Anonymized · Live Sync)" : "(Compiled Overall Feedback · Live Sync)"}</h2>
           <select class="ps-select" id="psFbFilterSelect">
             <option value="0" ${state.feedbackFilterGroup === 0 ? "selected" : ""}>แสดงครบทั้ง 9 กลุ่ม</option>
             ${getOrderedGroups(state.mode).map((g) => `<option value="${g.id}" ${state.feedbackFilterGroup === g.id ? "selected" : ""}>เฉพาะ${esc(getGroupSlotLong(g))}: ${esc(g.short)}</option>`).join("")}
@@ -2021,6 +2275,7 @@
           .map((r) => {
             const hasAny = r.feedbackList.good.length || r.feedbackList.gap.length || r.feedbackList.next.length;
             const defTopic = getDefaultTopic(r.group, state.mode);
+            const draftBadge = (x) => (!x.submitted ? `<span class="ps-live-draft-pill">✎ กำลังพิมพ์สด · รอ Submit</span>` : "");
             return `
               <div class="ps-fb-comp-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -2035,15 +2290,15 @@
                   <div class="ps-fb-comp-grid">
                     <div class="ps-fb-col is-good">
                       <h4>✅ สิ่งที่ทำได้ดี (What went well?)</h4>
-                      ${r.feedbackList.good.length ? r.feedbackList.good.map((x) => `<div class="ps-fb-item">• <strong>${esc(fbJudgeDisp(x))}:</strong> ${esc(x.text)}</div>`).join("") : '<div style="color:var(--ink-soft)">—</div>'}
+                      ${r.feedbackList.good.length ? r.feedbackList.good.map((x) => `<div class="ps-fb-item">• <strong>${esc(fbJudgeDisp(x))}:</strong> ${esc(x.text)}${draftBadge(x)}</div>`).join("") : '<div style="color:var(--ink-soft)">—</div>'}
                     </div>
                     <div class="ps-fb-col is-gap">
                       <h4>⚠️ สิ่งที่อาจยังทำได้ไม่ดีมากนัก (What didn't go so well?)</h4>
-                      ${r.feedbackList.gap.length ? r.feedbackList.gap.map((x) => `<div class="ps-fb-item">• <strong>${esc(fbJudgeDisp(x))}:</strong> ${esc(x.text)}</div>`).join("") : '<div style="color:var(--ink-soft)">—</div>'}
+                      ${r.feedbackList.gap.length ? r.feedbackList.gap.map((x) => `<div class="ps-fb-item">• <strong>${esc(fbJudgeDisp(x))}:</strong> ${esc(x.text)}${draftBadge(x)}</div>`).join("") : '<div style="color:var(--ink-soft)">—</div>'}
                     </div>
                     <div class="ps-fb-col is-next">
                       <h4>🚀 สิ่งที่สามารถพัฒนาต่อยอดได้ (What could be improved?)</h4>
-                      ${r.feedbackList.next.length ? r.feedbackList.next.map((x) => `<div class="ps-fb-item">• <strong>${esc(fbJudgeDisp(x))}:</strong> ${esc(x.text)}</div>`).join("") : '<div style="color:var(--ink-soft)">—</div>'}
+                      ${r.feedbackList.next.length ? r.feedbackList.next.map((x) => `<div class="ps-fb-item">• <strong>${esc(fbJudgeDisp(x))}:</strong> ${esc(x.text)}${draftBadge(x)}</div>`).join("") : '<div style="color:var(--ink-soft)">—</div>'}
                     </div>
                   </div>
                 ` : `<p style="margin:6px 0 0;font-size:13px;color:var(--ink-soft)">ยังไม่มีข้อเสนอแนะจากกรรมการ</p>`}
@@ -2528,32 +2783,332 @@
     confettiAnimId = requestAnimationFrame(tick);
   }
 
-  // Persistent Background Soundtracks (Autoplay + Infinite Loop, Zero Restart across consecutive slides of the same track)
-  // - 7–9 & 4–6: 74th Miss Universe Top 30 Announcement Song (sVyORQaczSo)
+  // Persistent Background Soundtracks (Autoplay + Infinite Loop, Play/Pause + Volume Slider, Zero Restart across consecutive slides of the same track)
+  // - Intro & Category Awards (ส.1, Q&A, ส.3): Native HTML5 MP3 (assets/audio/bgm_intro_award.mp3)
+  // - Overall Ranks 7–9 & 4–6: Native HTML5 MP3 (assets/audio/bgm_mid_7to4.mp3)
   // - Rank 3 -> 1–2 scores (up to before final name reveal): 74th Miss Universe Crowning Moment Extended (8c_YxUcVjms)
   const STAGE_BGM_TRACKS = {
-    mid: { id: "sVyORQaczSo", label: "Top 30 (7–9 & 4–6)" },
-    crown: { id: "8c_YxUcVjms", label: "Crowning Moment (อันดับ 3 & แต้ม 1–2)" }
+    intro: {
+      type: "local",
+      src: "assets/audio/bgm_intro_award.mp3",
+      label: "เพลงเปิดพิธี & รางวัลรายด้าน"
+    },
+    mid: {
+      type: "local",
+      src: "assets/audio/bgm_mid_7to4.mp3",
+      label: "เพลงประกาศอันดับ 7–9 & 4–6"
+    },
+    crown: {
+      type: "local",
+      src: "assets/audio/bgm_crown_top3.mp3",
+      label: "เพลงชิงอันดับ 1–3 (อันดับ 3 & แต้ม 1–2)"
+    }
   };
   function getStageBgmTrackKey(slideKind) {
+    if (["intro", "cat_score", "cat_reveal"].includes(slideKind)) return "intro";
     if (["bottom7to9_show", "bottom7to9_fb", "mid4to6_show", "mid4to6_fb"].includes(slideKind)) return "mid";
     if (["rank3_score", "rank3_reveal", "dual21_scores"].includes(slideKind)) return "crown";
     return "";
   }
   let activeBgmKey = "";
-  function syncStageBgm(slideKind) {
-    const host = document.getElementById("psStageAudioHost");
-    if (!host) return;
-    const trackKey = (!state.bgmMuted && state.view === "reveal") ? getStageBgmTrackKey(slideKind) : "";
-    if (trackKey === activeBgmKey) return;
-    activeBgmKey = trackKey;
-    if (!trackKey || !STAGE_BGM_TRACKS[trackKey]) {
-      host.innerHTML = "";
+  let desiredBgmKind = "";
+  let bgmNeedsGesture = false;
+
+  function getVolumeIcon(vol) {
+    const pct = Math.round((vol || 0) * 100);
+    if (pct <= 0) return "🔇";
+    if (pct <= 35) return "🔈";
+    if (pct <= 70) return "🔉";
+    return "🔊";
+  }
+
+  function sendYtCommand(func, args) {
+    const frame = document.getElementById("psStageBgmFrame");
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: args || [] }), "*");
+    } catch (_e) { /* ignore cross-origin postMessage errors */ }
+  }
+
+  function applyBgmVolume() {
+    const vol = Math.max(0, Math.min(1, state.bgmVolume));
+    const pct = Math.round(vol * 100);
+    const localAudio = document.getElementById("psLocalBgmAudio");
+    if (localAudio) {
+      localAudio.volume = vol;
+      localAudio.muted = (pct === 0);
+    }
+    if (pct === 0) {
+      sendYtCommand("mute", []);
+      sendYtCommand("setVolume", [0]);
+    } else {
+      sendYtCommand("unMute", []);
+      sendYtCommand("setVolume", [pct]);
+    }
+  }
+
+  function setBgmVolumePct(pct) {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    state.bgmVolume = clamped / 100;
+    if (clamped > 0) state.bgmLastNonZeroVol = state.bgmVolume;
+    try { localStorage.setItem("racm303_stage_bgm_vol", String(state.bgmVolume)); } catch (_e) {}
+    applyBgmVolume();
+    updateBgmControlsUi();
+  }
+
+  function getBgmUiSnapshot(slideKind) {
+    const tk = getStageBgmTrackKey(slideKind);
+    const track = tk ? STAGE_BGM_TRACKS[tk] : null;
+    const isPlaying = Boolean(track && !state.bgmMuted && !bgmNeedsGesture);
+    const needsClick = Boolean(track && !state.bgmMuted && bgmNeedsGesture);
+    const playBtnLabel = !track
+      ? "🎵 ไม่มีเพลงช่วงนี้"
+      : (isPlaying ? "⏸ หยุดเพลง" : "▶ เล่นเพลง");
+    const trackText = !track
+      ? "พักเสียง (ช่วงเฉลย/สรุป)"
+      : (needsClick
+        ? `แตะเพื่อเริ่ม: ${track.label}`
+        : `${track.label} (Loop)`);
+    return { tk, track, isPlaying, needsClick, playBtnLabel, trackText };
+  }
+
+  function renderBgmBarHtml(slideKind, isFooter) {
+    const info = getBgmUiSnapshot(slideKind);
+    const pct = Math.round(state.bgmVolume * 100);
+    const barCls = `ps-bgm-bar${info.isPlaying ? " is-playing" : ""}${info.needsClick ? " is-needs-click" : ""}`;
+    return `
+      <div class="${barCls}" data-bgm-bar="${isFooter ? "footer" : "top"}" title="ควบคุมเพลงประกาศผล (เล่น/หยุด และปรับระดับเสียง · วนซ้ำ Loop อัตโนมัติ)">
+        <button type="button" class="ps-bgm-play-btn" ${isFooter ? "" : 'id="psToggleBgmBtn"'} data-bgm-playpause ${!info.track ? "disabled" : ""}>
+          ${info.playBtnLabel}
+        </button>
+        <span class="ps-bgm-track-lbl" data-bgm-track-lbl>${esc(info.trackText)}</span>
+        <div class="ps-bgm-vol-wrap">
+          <button type="button" class="ps-bgm-vol-btn" data-bgm-vol-icon title="ปิด/เปิดเสียงลำโพง">${getVolumeIcon(state.bgmVolume)}</button>
+          <input type="range" class="ps-bgm-vol-slider" data-bgm-vol-slider min="0" max="100" step="5" value="${pct}" aria-label="ปรับระดับเสียงเพลงประกาศผล">
+          <span class="ps-bgm-vol-pct" data-bgm-vol-pct>${pct}%</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function updateBgmControlsUi() {
+    const info = getBgmUiSnapshot(desiredBgmKind);
+    const pct = Math.round(state.bgmVolume * 100);
+    const volIcon = getVolumeIcon(state.bgmVolume);
+    document.querySelectorAll("[data-bgm-bar]").forEach((bar) => {
+      bar.classList.toggle("is-playing", info.isPlaying);
+      bar.classList.toggle("is-needs-click", info.needsClick);
+      const btn = bar.querySelector("[data-bgm-playpause]");
+      if (btn) {
+        btn.textContent = info.playBtnLabel;
+        btn.disabled = !info.track;
+      }
+      const lbl = bar.querySelector("[data-bgm-track-lbl]");
+      if (lbl) lbl.textContent = info.trackText;
+      const ico = bar.querySelector("[data-bgm-vol-icon]");
+      if (ico) ico.textContent = volIcon;
+      const slider = bar.querySelector("[data-bgm-vol-slider]");
+      if (slider && Number(slider.value) !== pct) slider.value = String(pct);
+      const pctEl = bar.querySelector("[data-bgm-vol-pct]");
+      if (pctEl) pctEl.textContent = `${pct}%`;
+    });
+  }
+
+  function playLocalBgmAudio(localAudio) {
+    if (!localAudio) return;
+    localAudio.loop = true;
+    localAudio.volume = Math.max(0, Math.min(1, state.bgmVolume));
+    localAudio.muted = (Math.round(state.bgmVolume * 100) === 0);
+    const playPromise = localAudio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          bgmNeedsGesture = false;
+          updateBgmControlsUi();
+        })
+        .catch(() => {
+          bgmNeedsGesture = true;
+          updateBgmControlsUi();
+        });
+    } else {
+      bgmNeedsGesture = false;
+      updateBgmControlsUi();
+    }
+  }
+
+  function stopLocalBgmAudio(localAudio, resetTime) {
+    if (!localAudio) return;
+    try {
+      localAudio.pause();
+      if (resetTime !== false) localAudio.currentTime = 0;
+    } catch (_e) { /* ignore */ }
+  }
+
+  function unlockBgmOnUserGesture(ev) {
+    if (ev && ev.target && ev.target.closest && ev.target.closest("[data-bgm-bar]")) return;
+    if (state.bgmMuted || state.view !== "reveal") return;
+    const tk = getStageBgmTrackKey(desiredBgmKind);
+    if (!tk || !STAGE_BGM_TRACKS[tk]) return;
+    if (STAGE_BGM_TRACKS[tk].type === "local") {
+      const localAudio = document.getElementById("psLocalBgmAudio");
+      if (localAudio && (bgmNeedsGesture || localAudio.paused)) {
+        playLocalBgmAudio(localAudio);
+      }
+    }
+  }
+
+  function toggleBgmPlayPause() {
+    const tk = getStageBgmTrackKey(desiredBgmKind);
+    if (!tk || !STAGE_BGM_TRACKS[tk]) return;
+    const track = STAGE_BGM_TRACKS[tk];
+    // If waiting for first gesture, start playing immediately instead of pausing
+    if (!state.bgmMuted && bgmNeedsGesture) {
+      if (state.bgmVolume <= 0) setBgmVolumePct(Math.round((state.bgmLastNonZeroVol || 0.78) * 100));
+      syncStageBgm(desiredBgmKind);
+      showToast(`▶ กำลังเล่น: ${track.label}`);
       return;
     }
-    const ytId = STAGE_BGM_TRACKS[trackKey].id;
-    const src = `https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
-    host.innerHTML = `<iframe id="psStageBgmFrame" data-bgm-track="${trackKey}" width="200" height="113" src="${src}" title="Award Announcement Soundtrack (${STAGE_BGM_TRACKS[trackKey].label})" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe>`;
+    state.bgmMuted = !state.bgmMuted;
+    if (!state.bgmMuted && state.bgmVolume <= 0) {
+      setBgmVolumePct(Math.round((state.bgmLastNonZeroVol || 0.78) * 100));
+    }
+    syncStageBgm(desiredBgmKind);
+    showToast(state.bgmMuted ? "⏸ หยุดเพลงชั่วคราวแล้ว" : `▶ เล่นเพลงต่อ: ${track.label}`);
+  }
+
+  function bindBgmBarEvents(container) {
+    container.querySelectorAll("[data-bgm-playpause]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        toggleBgmPlayPause();
+      });
+    });
+    container.querySelectorAll("[data-bgm-vol-slider]").forEach((slider) => {
+      slider.addEventListener("input", (ev) => {
+        setBgmVolumePct(ev.target.value);
+      });
+    });
+    container.querySelectorAll("[data-bgm-vol-icon]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (state.bgmVolume > 0) {
+          state.bgmLastNonZeroVol = state.bgmVolume;
+          setBgmVolumePct(0);
+          showToast("🔇 ปิดระดับเสียงชั่วคราว (0%)");
+        } else {
+          const restore = Math.round((state.bgmLastNonZeroVol || 0.78) * 100);
+          setBgmVolumePct(restore);
+          showToast(`🔊 เปิดเสียงระดับ ${restore}%`);
+        }
+      });
+    });
+  }
+
+  function syncStageBgm(slideKind) {
+    desiredBgmKind = slideKind || "";
+    const host = document.getElementById("psStageAudioHost");
+    const localAudio = document.getElementById("psLocalBgmAudio");
+    const trackKey = (state.view === "reveal") ? getStageBgmTrackKey(slideKind) : "";
+    const track = trackKey ? STAGE_BGM_TRACKS[trackKey] : null;
+
+    // Silent slide or left reveal view: stop & clean up completely
+    if (!track) {
+      activeBgmKey = "";
+      bgmNeedsGesture = false;
+      stopLocalBgmAudio(localAudio, true);
+      if (host) {
+        host.innerHTML = "";
+        host.hidden = true;
+      }
+      updateBgmControlsUi();
+      return;
+    }
+
+    // Local HTML5 MP3 track (Intro/Cat 1–3 OR Ranks 7–9 & 4–6)
+    if (track.type === "local") {
+      if (host) {
+        host.innerHTML = "";
+        host.hidden = true;
+      }
+      if (localAudio) {
+        const needSwitch = activeBgmKey !== trackKey || localAudio.dataset.bgmSrc !== track.src;
+        activeBgmKey = trackKey;
+        if (needSwitch) {
+          localAudio.dataset.bgmSrc = track.src;
+          localAudio.src = track.src;
+          localAudio.currentTime = 0;
+          localAudio.load();
+        }
+        if (state.bgmMuted) {
+          // Pause in place so clicking Play resumes smoothly without resetting!
+          bgmNeedsGesture = false;
+          stopLocalBgmAudio(localAudio, false);
+        } else if (needSwitch || localAudio.paused || bgmNeedsGesture) {
+          playLocalBgmAudio(localAudio);
+        } else {
+          applyBgmVolume();
+        }
+      }
+      updateBgmControlsUi();
+      return;
+    }
+
+    // YouTube mini-dock track (e.g., Crowning Moment on Rank 3 -> Rank 1–2 Scores)
+    stopLocalBgmAudio(localAudio, true);
+    bgmNeedsGesture = false;
+    const existingFrame = host && host.querySelector(`#psStageBgmFrame[data-bgm-track="${trackKey}"]`);
+    if (trackKey === activeBgmKey && existingFrame) {
+      host.hidden = false;
+      if (state.bgmMuted) {
+        sendYtCommand("pauseVideo", []);
+      } else {
+        applyBgmVolume();
+        sendYtCommand("playVideo", []);
+      }
+      updateBgmControlsUi();
+      return;
+    }
+
+    activeBgmKey = trackKey;
+    if (!host) return;
+    if (state.bgmMuted) {
+      host.innerHTML = "";
+      host.hidden = true;
+      updateBgmControlsUi();
+      return;
+    }
+
+    const ytId = track.id;
+    const originParam = (window.location && window.location.origin && window.location.origin !== "null")
+      ? `&origin=${encodeURIComponent(window.location.origin)}`
+      : "";
+    const src = `https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&controls=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1${originParam}`;
+    host.hidden = false;
+    host.innerHTML = `
+      <div class="ps-bgm-dock-lbl">
+        <span>🎵 ${esc(track.label)} (Loop)</span>
+        <button type="button" id="psBgmDockMuteBtn" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;padding:0 2px;line-height:1" title="หยุดเพลงชั่วคราว">⏸</button>
+      </div>
+      <iframe id="psStageBgmFrame" data-bgm-track="${trackKey}" width="196" height="110" src="${src}" title="Award Announcement Soundtrack (${esc(track.label)})" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe>
+    `;
+    const dockMute = document.getElementById("psBgmDockMuteBtn");
+    if (dockMute) {
+      dockMute.addEventListener("click", () => {
+        toggleBgmPlayPause();
+      });
+    }
+    const frame = document.getElementById("psStageBgmFrame");
+    if (frame) {
+      const sendYtPlay = () => {
+        applyBgmVolume();
+        if (!state.bgmMuted) sendYtCommand("playVideo", []);
+      };
+      frame.addEventListener("load", () => {
+        sendYtPlay();
+        setTimeout(sendYtPlay, 450);
+      });
+    }
+    updateBgmControlsUi();
   }
 
   // Auto-fit stage content cleanly inside the #panel-6bb-matched upper ~76vh fullscreen viewport (zero clip, zero scroll)
@@ -3117,13 +3672,7 @@
           <button type="button" class="ps-btn is-sm" id="psToggleJudgeNameBtn">
             ${state.revealShowJudgeNames ? "👁️ แสดงชื่อกรรมการอยู่ (กดเพื่อซ่อน)" : "🙈 ซ่อนชื่อกรรมการบนจอ"}
           </button>
-          <button type="button" class="ps-btn is-sm ${!state.bgmMuted && getStageBgmTrackKey(curSlide.kind) ? "is-primary" : ""}" id="psToggleBgmBtn" title="เพลงประกอบประกาศผลอัตโนมัติ (วนซ้ำ Loop): 7–9 & 4–6 และ อันดับ 3 → แต้ม 1–2">
-            ${state.bgmMuted
-              ? "🔇 ปิดเสียงเพลงประกาศผลอยู่"
-              : (getStageBgmTrackKey(curSlide.kind)
-                ? `🔊 กำลังเล่น: ${STAGE_BGM_TRACKS[getStageBgmTrackKey(curSlide.kind)].label} (Loop)`
-                : "🎵 เพลงประกาศผล: พร้อมเล่นอัตโนมัติ")}
-          </button>
+          ${renderBgmBarHtml(curSlide.kind, false)}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span style="font-size:12.5px;color:#94a3b8">คีย์ลัด: <strong style="color:#f8fafc">Space / →</strong> สไลด์ถัดไป · <strong style="color:#f8fafc">←</strong> ย้อนกลับ</span>
@@ -3170,6 +3719,7 @@
             <button type="button" class="ps-stage-btn" id="psRevResetBtn" ${step === 0 ? "disabled" : ""}>↺ เริ่มใหม่</button>
             <button type="button" class="ps-stage-btn" id="psRevPrevBtn" ${step === 0 ? "disabled" : ""}>← สไลด์ก่อนหน้า</button>
           </div>
+          ${renderBgmBarHtml(curSlide.kind, true)}
           <button type="button" class="ps-stage-btn is-cta" id="psRevNextBtn" ${!data.ready || step >= maxStep ? "disabled" : ""}>
             ${esc(nextCta)}
           </button>
@@ -3177,8 +3727,8 @@
       </div>
     `;
 
-    // Sync Miss Universe soundtracks (Autoplay + Loop: Top 30 for 7–9 & 4–6; Crowning Moment for Rank 3 -> 1–2 scores)
-    syncStageBgm(data.ready ? curSlide.kind : "");
+    // Sync Stage Soundtracks (Autoplay + Loop + Play/Pause + Volume: Intro/Cat 1–3 MP3 -> 7–9 & 4–6 MP3 -> Rank 3 & 1–2 Scores YouTube)
+    syncStageBgm(curSlide.kind);
 
     // Bind controls
     const enableDemoCta = document.getElementById("psEnableDemoCta");
@@ -3239,15 +3789,7 @@
       });
     }
 
-    const toggleBgmBtn = document.getElementById("psToggleBgmBtn");
-    if (toggleBgmBtn) {
-      toggleBgmBtn.addEventListener("click", () => {
-        state.bgmMuted = !state.bgmMuted;
-        syncStageBgm(data.ready ? curSlide.kind : "");
-        renderRevealView(false);
-        showToast(state.bgmMuted ? "🔇 ปิดเสียงเพลงประกาศผลแล้ว" : "🔊 เปิดเสียงเพลงประกาศผลแล้ว");
-      });
-    }
+    bindBgmBarEvents(container);
 
     const fsBtn = document.getElementById("psFullscreenBtn");
     if (fsBtn) {
@@ -3954,6 +4496,18 @@
         const ta = document.getElementById("psImportTextarea");
         if (ta && ta.value.trim()) mergeImportedPayload(ta.value.trim());
       });
+    }
+
+    // Auto-unlock local HTML5 BGM on the very first click/keypress if browser autoplay policy deferred Slide 1
+    if (IS_RESULT_PAGE) {
+      document.addEventListener("pointerdown", unlockBgmOnUserGesture, { capture: true });
+      document.addEventListener("keydown", unlockBgmOnUserGesture, { capture: true });
+      try {
+        const warmMid = new Audio(STAGE_BGM_TRACKS.mid.src);
+        warmMid.preload = "auto";
+        const warmCrown = new Audio(STAGE_BGM_TRACKS.crown.src);
+        warmCrown.preload = "auto";
+      } catch (_e) { /* ignore */ }
     }
 
     renderAll();
