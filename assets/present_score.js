@@ -4312,17 +4312,17 @@
         </div>
       `;
     } else if (curSlide.kind === "epi_top3_scores" || curSlide.kind === "epi_rank3_reveal" || curSlide.kind === "epi_dual21_reveal") {
-      // Epidemiology Top 3-2-1 Ceremony:
-      // Step 1 (epi_top3_scores): Show scores of Rank 3, 2, 1 together (/100) with ? ? ? names
-      // Step 2 (epi_rank3_reveal): Reveal Rank 3 first (while 2 & 1 stay ? ? ?)
-      // Step 3 (epi_dual21_reveal): Reveal Rank 1 & Rank 2 simultaneously!
+      // Epidemiology Stepped Olympic Podium (2 left | 1 center tallest | 3 right shortest):
+      // Step 1 (epi_top3_scores): Show scores of Ranks 3, 2, 1 first (/100) on stepped 2-1-3 podium with ? ? ? names
+      // Step 2 (epi_rank3_reveal): Reveal Rank 3 first on right bronze podium (2 & 1 stay ? ? ?)
+      // Step 3 (epi_dual21_reveal): Reveal Rank 1 & Rank 2 simultaneously on center gold & left silver podiums!
       const r1 = data.top3[0];
       const r2 = data.top3[1];
       const r3 = data.top3[2];
       const rev3 = curSlide.kind === "epi_rank3_reveal" || curSlide.kind === "epi_dual21_reveal";
       const rev12 = curSlide.kind === "epi_dual21_reveal";
 
-      const renderTopCard = (rankNum, row, isRevealed, isSpotlight, isDimmed) => {
+      const renderPodiumCol = (rankNum, row, isRevealed, isSpotlight, isDimmed) => {
         const meta = rankNum === 1
           ? { cls: "is-gold", badgeCls: "tier-1", badge: "🥇 ชนะเลิศ · อันดับที่ 1", scoreId: "psHeroScoreVal1", nameColor: "color:#fef08a" }
           : rankNum === 2
@@ -4330,36 +4330,39 @@
             : { cls: "is-bronze", badgeCls: "tier-3", badge: "🥉 อันดับที่ 3", scoreId: "psHeroScoreVal3", nameColor: "color:#fed7aa" };
         const topic = row ? getDefaultTopic(row.group, state.mode) : "";
         return `
-          <div class="ps-dual-card ${meta.cls} ${isSpotlight ? "is-active-spotlight" : ""} ${isDimmed ? "is-dimmed-done" : ""}">
-            <div class="ps-spot-badge ${meta.badgeCls}" style="font-size:15px;padding:6px 18px">${meta.badge}</div>
-            ${isRevealed && row ? `
-              <h3 class="ps-dual-name" style="${meta.nameColor}">${esc(row.group.short)}</h3>
-              <div class="ps-spot-area" style="font-size:14.5px">${esc(row.group.area)}</div>
-              ${topic ? `<div class="ps-podium-topic" style="max-width:340px">📌 ${esc(topic)}</div>` : ""}
-              <div class="ps-spot-score-inline" style="margin-top:8px;padding:8px 20px">
-                <span class="val" style="font-size:30px">${row.mean !== null ? fmtNum(row.mean, 2) : "—"}</span>
-                <span class="sub">/ 100 คะแนน</span>
-              </div>
-            ` : `
-              <div class="ps-score-hero-label" style="margin-top:8px">คะแนนเฉลี่ยรวม อันดับที่ ${rankNum} (เต็ม 100)</div>
-              <div class="ps-dual-score-big" id="${meta.scoreId}" data-target-score="${row && row.mean !== null ? row.mean : ""}">
-                ${row && row.mean !== null ? fmtNum(row.mean, 2) : "—"}
-              </div>
-              <div class="ps-score-hero-sub">/ 100 คะแนน</div>
-              <div class="ps-mystery-name-box" style="margin-top:10px;padding:12px 18px;width:100%">
-                <div class="ps-mystery-name-q" style="font-size:24px">? ? ?</div>
-              </div>
-            `}
+          <div class="ps-epi-podium-col is-col-${rankNum}">
+            <div class="ps-dual-card ${meta.cls} ${isSpotlight ? "is-active-spotlight" : ""} ${isDimmed ? "is-dimmed-done" : ""}">
+              <div class="ps-spot-badge ${meta.badgeCls}" style="font-size:14.5px;padding:5px 16px">${meta.badge}</div>
+              ${isRevealed && row ? `
+                <h3 class="ps-dual-name" style="${meta.nameColor}">${esc(row.group.short)}</h3>
+                <div class="ps-spot-area" style="font-size:13.5px">${esc(row.group.area)}</div>
+                ${topic ? `<div class="ps-podium-topic" style="max-width:320px">📌 ${esc(topic)}</div>` : ""}
+                <div class="ps-spot-score-inline" style="margin-top:6px;padding:6px 18px">
+                  <span class="val" style="font-size:28px">${row.mean !== null ? fmtNum(row.mean, 2) : "—"}</span>
+                  <span class="sub">/ 100 คะแนน</span>
+                </div>
+              ` : `
+                <div class="ps-score-hero-label" style="margin-top:6px">คะแนนเฉลี่ยรวม อันดับที่ ${rankNum} (เต็ม 100)</div>
+                <div class="ps-dual-score-big" id="${meta.scoreId}" data-target-score="${row && row.mean !== null ? row.mean : ""}">
+                  ${row && row.mean !== null ? fmtNum(row.mean, 2) : "—"}
+                </div>
+                <div class="ps-score-hero-sub">/ 100 คะแนน</div>
+                <div class="ps-mystery-name-box" style="margin-top:8px;padding:10px 14px;width:100%">
+                  <div class="ps-mystery-name-q" style="font-size:22px">? ? ?</div>
+                </div>
+              `}
+            </div>
+            <div class="ps-epi-pedestal is-ped-${rankNum}" aria-hidden="true">${rankNum}</div>
           </div>
         `;
       };
 
-      // Order 3 -> 2 -> 1 left-to-right (so Rank 3 lights up first on left, then Rank 2 & 1 light up together!)
+      // Olympic Podium order left-to-right: 2 (mid height) | 1 (tallest center!) | 3 (shortest right)
       stageBodyHtml = `
-        <div class="ps-epi-top3-grid">
-          ${renderTopCard(3, r3, rev3, curSlide.kind === "epi_rank3_reveal", rev12)}
-          ${renderTopCard(2, r2, rev12, rev12, false)}
-          ${renderTopCard(1, r1, rev12, rev12, false)}
+        <div class="ps-epi-podium-grid">
+          ${renderPodiumCol(2, r2, rev12, rev12, false)}
+          ${renderPodiumCol(1, r1, rev12, rev12, false)}
+          ${renderPodiumCol(3, r3, rev3, curSlide.kind === "epi_rank3_reveal", rev12)}
         </div>
       `;
     }
