@@ -39365,6 +39365,16 @@
     if (ROLE === "faculty") {
       pushIfMatch({
         cat: "docs",
+        icon: "📋",
+        title: "แบบประเมินพฤติกรรม นศพ. รายบุคคล ออนไลน์ & PDF (ฟอร์ม 1A · GRS)",
+        sub: "สำหรับอาจารย์ที่ปรึกษาประเมิน นศพ. แต่ละคนในกลุ่มพื้นที่ของตนเอง (9 กลุ่ม · 169 คน) บันทึกออนไลน์ & Export PDF A4",
+        badge: "ฟอร์ม 1A ออนไลน์",
+        defaultShow: true,
+        searchHay: "ฟอร์ม 1a form 1a grs global rating scale ประเมินพฤติกรรม นักศึกษาแพทย์ รายบุคคล เจตคติ อาจารย์ที่ปรึกษา กลุ่มพื้นที่ pdf ออนไลน์",
+        run: () => { window.location.href = "form-1a.html"; }
+      });
+      pushIfMatch({
+        cat: "docs",
         icon: "🖨️",
         title: "เอกสารสำหรับอาจารย์ (Print-out PDF · ครบ 6 หมวด & 9 แฟ้ม อ.ที่ปรึกษา)",
         sub: "ใบรูปถ่าย 9 พื้นที่ · 6 Discussion (มีเบอร์โทร นศพ.) · ฟอร์ม 1A (GRS) · ฟอร์ม 2A · ฟอร์ม 3A · ฟอร์ม 4A",
@@ -48839,6 +48849,7 @@
         docxHref: "exports/docx/RACM303_2569_Form_1A.docx",
         docxDl: "3_ฟอร์ม_1A_Global_Rating_Scale_RACM303_2569.docx",
         extraLinks: [
+          { label: "📝 กรอกออนไลน์ & Export PDF รายกลุ่ม (ฟอร์ม 1A ใหม่) ↗", href: "form-1a.html", highlight: true },
           { label: "เปิดดู PDF ↗", href: "exports/pdf/RACM303_2569_Form_1A.pdf" },
           {
             label: "⬇ ฉบับพิมพ์ชื่อ-รูปครบ 169 คน (PDF · 170 หน้า)",

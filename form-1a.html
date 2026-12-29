@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>🔴 [FACULTY] RACM 303 (2569) · แบบประเมินพฤติกรรม นศพ. รายบุคคล ออนไลน์ &amp; PDF (ฟอร์ม 1A · GRS)</title>
+  <meta name="description" content="ระบบประเมินผลพฤติกรรมนักศึกษาแพทย์ชั้นปีที่ 3 (ฟอร์ม 1A Global Rating Scale · GRS) สำหรับอาจารย์ที่ปรึกษาประจำกลุ่มพื้นที่ทั้ง 9 แห่ง รายวิชา RACM 303 ปีการศึกษา 2569 — กรอก บันทึกออนไลน์ ซิงค์ข้ามเครื่อง และส่งออกเป็น PDF/Excel ได้ทันที">
+  <meta name="theme-color" content="#881337">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23881337'/%3E%3Crect x='3' y='3' width='58' height='58' rx='12' fill='none' stroke='%23fda4af' stroke-width='3'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-size='26' font-weight='900' fill='%23ffffff'%3E1A%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/form_1a.css?v=20261229f1a2">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+</head>
+<body class="f1a-body" data-page="form1a">
+  <!-- Faculty Confidentiality Ribbon -->
+  <div class="f1a-faculty-ribbon f1a-no-print" role="region" aria-label="แถบสถานะพอร์ทัลคณาจารย์">
+    <div class="f1a-ribbon-left">
+      <span class="f1a-ribbon-badge">🔴 FACULTY ONLY · RACM 303 (2569)</span>
+      <span>ฟอร์ม 1A Global Rating Scale (GRS) · ประเมินพฤติกรรม นศพ. รายบุคคลประจำกลุ่มพื้นที่ภาคสนาม (9 กลุ่ม · 169 คน)</span>
+    </div>
+    <div class="f1a-ribbon-right">
+      <span class="f1a-sync-pill" id="f1aSyncPill"><span class="f1a-sync-dot"></span> กำลังเชื่อมต่อบันทึกออนไลน์…</span>
+      <a class="f1a-ribbon-link" href="present-score.html">🎯 ฟอร์ม 3A/4A นำเสนอ ↗</a>
+      <a class="f1a-ribbon-link" href="index.html#fieldwork">← กลับกลุ่มพื้นที่ภาคสนาม</a>
+    </div>
+  </div>
+
+  <!-- Header & Navigation -->
+  <header class="f1a-header f1a-no-print">
+    <div class="f1a-header-inner">
+      <div class="f1a-header-top">
+        <div class="f1a-title-wrap">
+          <div class="f1a-kicker">3. ฟอร์ม 1A Global Rating Scale (GRS) · สำหรับอาจารย์ที่ปรึกษาประจำกลุ่มพื้นที่</div>
+          <h1 id="f1aHeaderTitle">แบบประเมินผลพฤติกรรมนักศึกษาแพทย์ชั้นปีที่ 3 (ฟอร์ม 1A)</h1>
+          <p class="f1a-title-meta" id="f1aHeaderMeta">รายวิชาเวชศาสตร์ชุมชน RACM 303 ปีการศึกษา 2569 (25 พฤศจิกายน – 30 ธันวาคม 2569) · บันทึกออนไลน์อัตโนมัติ (เข้ารหัส) &amp; Export PDF A4</p>
+        </div>
+
+        <div class="f1a-header-actions">
+          <button type="button" class="f1a-hdr-btn is-gold" id="f1aHeaderPdfBtn" title="เปิดหน้าต่างตั้งค่าและส่งออกเป็นไฟล์ PDF (รายบุคคล / ทั้งกลุ่ม / ตารางสรุป)">
+            🖨️ Export PDF / พิมพ์ฟอร์ม 1A
+          </button>
+          <a class="f1a-hdr-btn" href="exports/pdf/RACM303_2569_Form_1A.pdf" target="_blank" rel="noopener" title="เปิดดูไฟล์ PDF ฟอร์ม 1A ต้นฉบับเปล่า">
+            📄 ต้นฉบับ PDF เปล่า ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="f1a-nav-bar">
+        <nav class="f1a-view-tabs" aria-label="เมนูหลักแบบฟอร์ม 1A">
+          <button type="button" class="f1a-view-tab is-active" data-view="evaluate">📝 ประเมิน นศพ. ในกลุ่ม</button>
+          <button type="button" class="f1a-view-tab" data-view="summary">📊 สรุปทั้งกลุ่ม &amp; Export PDF</button>
+          <button type="button" class="f1a-view-tab" data-view="overview">🌐 ภาพรวมครบ 9 พื้นที่</button>
+          <button type="button" class="f1a-view-tab" data-view="rubric">📖 เกณฑ์ 1A &amp; ลิงก์อาจารย์</button>
+        </nav>
+
+        <button type="button" class="f1a-session-chip" id="f1aSessionChip" title="คลิกเพื่อสลับระหว่างห้องประเมินจริง (Live) กับโหมดซ้อมทดสอบ (Test)">
+          🔴 ห้องประเมินจริง (Live)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="f1a-main f1a-no-print">
+    <section id="viewEvaluate" aria-label="หน้าประเมินพฤติกรรมนักศึกษาแพทย์รายบุคคล"></section>
+    <section id="viewSummary" aria-label="ตารางสรุปผลรายกลุ่มและส่งออก PDF" hidden></section>
+    <section id="viewOverview" aria-label="ภาพรวมความคืบหน้าครบทั้ง 9 พื้นที่ภาคสนาม" hidden></section>
+    <section id="viewRubric" aria-label="เกณฑ์การประเมินพฤติกรรมฟอร์ม 1A และลิงก์ส่วนตัวของอาจารย์" hidden></section>
+  </main>
+
+  <!-- Sticky Bottom Summary Bar (Evaluate View Only) -->
+  <div class="f1a-sticky-bar f1a-no-print" id="f1aStickyBar" hidden>
+    <div class="f1a-sticky-inner">
+      <div class="f1a-sticky-metrics" id="f1aStickyMetrics"></div>
+      <div class="f1a-sticky-right">
+        <span id="f1aStickySync" class="f1a-sticky-sync">🟢 บันทึกอัตโนมัติ</span>
+        <button type="button" class="f1a-btn is-sm f1a-btn-ghost-dark" id="f1aPrevStudentBtn" title="นักศึกษาคนก่อนหน้า">← ก่อนหน้า</button>
+        <button type="button" class="f1a-btn is-primary is-sm" id="f1aNextStudentBtn" title="นักศึกษาคนถัดไป">คนถัดไป →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export PDF / Print Options Modal -->
+  <div class="f1a-modal-backdrop f1a-no-print" id="f1aPdfModal" hidden>
+    <div class="f1a-modal is-wide">
+      <div class="f1a-modal-head">
+        <h3>🖨️ ส่งออกเป็น PDF / สั่งพิมพ์แบบฟอร์ม 1A (ขนาด A4 มาตรฐาน)</h3>
+        <button type="button" class="f1a-icon-close" id="f1aPdfCloseX" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <p class="f1a-modal-lead">
+        ระบบจัดหน้าแบบฟอร์ม 1A เวชศาสตร์ชุมชน RACM 303 (2569) ขนาด A4 แนวตั้ง (1 คน / 1 หน้า A4 พอดี) สามารถเลือก <strong>"Save as PDF / บันทึกเป็น PDF"</strong> ในหน้าต่างพิมพ์ได้ทันทีทั้งบนคอมพิวเตอร์และ iPad/มือถือ
+      </p>
+
+      <div class="f1a-pdf-scope-grid" id="f1aPdfScopeGrid">
+        <label class="f1a-radio-card">
+          <input type="radio" name="f1aPdfScope" value="single" checked>
+          <div>
+            <strong>👤 เฉพาะนักศึกษาที่กำลังเปิดอยู่ (1 หน้า A4)</strong>
+            <small id="f1aPdfSingleSub">ฟอร์ม 1A รายบุคคลพร้อมผลการประเมินและช่องลงนาม</small>
+          </div>
+        </label>
+        <label class="f1a-radio-card">
+          <input type="radio" name="f1aPdfScope" value="group-all">
+          <div>
+            <strong>📑 ทั้งกลุ่มพื้นที่ — ครบทุกคน (1 คน / 1 หน้า A4)</strong>
+            <small id="f1aPdfGroupAllSub">ส่งออกแฟ้มฟอร์ม 1A ครบทุกคนในกลุ่มเรียงตามลำดับรหัส</small>
+          </div>
+        </label>
+        <label class="f1a-radio-card">
+          <input type="radio" name="f1aPdfScope" value="group-filled">
+          <div>
+            <strong>✅ เฉพาะนักศึกษาที่ประเมินแล้วในกลุ่ม</strong>
+            <small id="f1aPdfGroupFilledSub">เฉพาะคนที่มีคะแนนหรือกดบันทึกแล้ว</small>
+          </div>
+        </label>
+        <label class="f1a-radio-card">
+          <input type="radio" name="f1aPdfScope" value="group-summary">
+          <div>
+            <strong>📊 ตารางสรุปภาพรวมทั้งกลุ่ม (A4 พร้อมอ้างอิงกรอกฟอร์ม 2A)</strong>
+            <small>รวมรายชื่อ 18–20 คน เวลาเรียน ค่าเฉลี่ย GRS ผล O/S/M/U และข้อคิดเห็น</small>
+          </div>
+        </label>
+      </div>
+
+      <div class="f1a-pdf-options-box">
+        <div class="f1a-pdf-opts-row">
+          <label class="f1a-chk-inline"><input type="checkbox" id="f1aPdfOptPhoto" checked> แสดงรูปถ่ายนักศึกษาในหัวแบบฟอร์ม</label>
+          <label class="f1a-chk-inline"><input type="checkbox" id="f1aPdfOptSummaryCover" checked> แนบหน้าตารางสรุปกลุ่ม (เฉพาะโหมดทั้งกลุ่ม)</label>
+          <label class="f1a-chk-inline"><input type="checkbox" id="f1aPdfOptRubric"> แนบหน้าเกณฑ์การประเมิน (ฟอร์ม 1A เกณฑ์ · 1 หน้า)</label>
+        </div>
+        <div class="f1a-pdf-meta-grid">
+          <div class="f1a-field">
+            <label for="f1aPdfSignerInput">ชื่อผู้ลงนาม (อ.ที่ปรึกษาประจำกลุ่ม)</label>
+            <input type="text" id="f1aPdfSignerInput" class="f1a-input" placeholder="เช่น อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์">
+          </div>
+          <div class="f1a-field">
+            <label for="f1aPdfDateInput">วันที่ประเมินบนเอกสาร (พ.ศ.)</label>
+            <input type="text" id="f1aPdfDateInput" class="f1a-input" placeholder="เช่น 29 / ธันวาคม / 2569">
+          </div>
+        </div>
+      </div>
+
+      <div class="f1a-modal-tip">
+        💡 <strong>เคล็ดลับ Export PDF ให้สวยคมชัด:</strong> ในหน้าต่าง Print ให้เลือกปลายทางเป็น <strong>"Save as PDF"</strong> · ขนาดกระดาษ <strong>A4</strong> · ติ๊กเปิด <strong>Background graphics</strong> และปิด <strong>Headers and footers</strong>
+      </div>
+
+      <div class="f1a-modal-footer">
+        <button type="button" class="f1a-btn" id="f1aPdfCloseBtn">ยกเลิก</button>
+        <button type="button" class="f1a-btn is-primary" id="f1aPdfExecuteBtn">🖨️ สร้างเอกสาร &amp; Export PDF / พิมพ์ทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Fallback: Copy Backup/Transfer Code Modal -->
+  <div class="f1a-modal-backdrop f1a-no-print" id="f1aCodeModal" hidden>
+    <div class="f1a-modal">
+      <div class="f1a-modal-head">
+        <h3>📋 รหัสข้อมูลประเมินฟอร์ม 1A (สำรอง / ส่งข้ามเครื่อง / ส่งประธาน)</h3>
+        <button type="button" class="f1a-icon-close" id="f1aCodeCloseX" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <p class="f1a-modal-lead">
+        กดปุ่ม <strong>"คัดลอกทั้งหมด"</strong> ด้านล่าง เพื่อส่งเก็บใน LINE / แชทส่วนตัว หรือส่งให้ประธานรายวิชา/ผู้ประสานงานนำเข้ารวมผลได้ทันที (ใช้ได้ 100% แม้ Wi-Fi บล็อกการซิงค์)
+      </p>
+      <div class="f1a-field" style="margin-bottom:12px">
+        <textarea id="f1aCodeOutput" class="f1a-textarea" rows="5" readonly style="font-family:'JetBrains Mono',monospace;font-size:11.5px"></textarea>
+      </div>
+      <div class="f1a-modal-footer">
+        <button type="button" class="f1a-btn" id="f1aCodeCloseBtn">ปิด</button>
+        <button type="button" class="f1a-btn is-primary" id="f1aCodeSelectCopyBtn">📋 คัดลอกทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import / Merge Backup Code or JSON Modal -->
+  <div class="f1a-modal-backdrop f1a-no-print" id="f1aImportModal" hidden>
+    <div class="f1a-modal">
+      <div class="f1a-modal-head">
+        <h3>📥 นำเข้า / รวมข้อมูลฟอร์ม 1A (รหัสสำรอง หรือ ไฟล์ JSON)</h3>
+        <button type="button" class="f1a-icon-close" id="f1aImportCloseX" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <p class="f1a-modal-lead">
+        วางข้อความ <strong>RACM303_FORM1A_CODE::...</strong> จากเครื่องอื่นหรือจากแชทอาจารย์ (วางพร้อมกันหลายกลุ่มได้!) หรือเลือกไฟล์ <code>.json</code> ที่สำรองไว้ ระบบจะรวมเฉพาะรายการที่ใหม่กว่าให้โดยอัตโนมัติ
+      </p>
+      <div class="f1a-field" style="margin-bottom:12px">
+        <label for="f1aImportTextarea">วางรหัสฟอร์ม 1A (RACM303_FORM1A_CODE::...) หรือ JSON ที่นี่:</label>
+        <textarea id="f1aImportTextarea" class="f1a-textarea" rows="5" placeholder="วางข้อความ RACM303_FORM1A_CODE::... หรือ JSON ได้เลย"></textarea>
+      </div>
+      <div class="f1a-field" style="margin-bottom:12px">
+        <label for="f1aImportFile">หรือเลือกไฟล์ .json ที่ส่งออกไว้:</label>
+        <input type="file" id="f1aImportFile" accept=".json,application/json" class="f1a-input">
+      </div>
+      <div class="f1a-modal-footer">
+        <button type="button" class="f1a-btn" id="f1aImportCloseBtn">ปิด</button>
+        <button type="button" class="f1a-btn is-primary" id="f1aImportPasteBtn">✅ รวมข้อมูลเข้าสู่ระบบ + ซิงค์ออนไลน์</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rubric Quick Inspector Modal (for Matrix Mode) -->
+  <div class="f1a-modal-backdrop f1a-no-print" id="f1aRubricModal" hidden>
+    <div class="f1a-modal is-wide">
+      <div class="f1a-modal-head">
+        <h3 id="f1aRubricModalTitle">📖 เกณฑ์การประเมินหัวข้อนี้</h3>
+        <button type="button" class="f1a-icon-close" id="f1aRubricCloseX" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <div id="f1aRubricModalBody"></div>
+      <div class="f1a-modal-footer">
+        <button type="button" class="f1a-btn is-primary" id="f1aRubricCloseBtn">เข้าใจแล้ว / ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Portrait Zoom Lightbox -->
+  <div class="f1a-modal-backdrop f1a-no-print" id="f1aPhotoModal" hidden>
+    <div class="f1a-photo-lightbox">
+      <img id="f1aPhotoZoomImg" src="" alt="">
+      <div class="f1a-photo-zoom-cap" id="f1aPhotoZoomCap"></div>
+      <button type="button" class="f1a-btn is-sm" id="f1aPhotoZoomClose" style="margin-top:10px">ปิดรูปขยาย</button>
+    </div>
+  </div>
+
+  <!-- Official A4 Print / PDF Document Mount (Visible ONLY during Print / Save as PDF) -->
+  <div id="f1aPrintHost" class="f1a-print-host" aria-hidden="true"></div>
+
+  <!-- Toast Notification -->
+  <div class="f1a-toast f1a-no-print" id="f1aToast" role="status" aria-live="polite"></div>
+
+  <script src="assets/data_roster.js?v=20261229f1a1"></script>
+  <script src="assets/data_schedule.js?v=20261229f1a1"></script>
+  <script src="assets/vendor/mqtt.min.js?v=20261122tv7"></script>
+  <script src="assets/form_1a.js?v=20261229f1a2"></script>
+</body>
+</html>
