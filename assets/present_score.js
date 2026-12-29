@@ -1527,81 +1527,18 @@
 
       bodyHtml += `<div class="ps-form-body ${isSubmitted ? "is-locked-submitted" : ""}" id="psFormBody" ${isSubmitted ? "inert" : ""}>`;
 
-      // Checklist HTML
-      let checklistHtml = "";
-      if (state.mode === "hs") {
-        const coreSel = Array.isArray(meta.core) ? meta.core : [];
-        const crossSel = Array.isArray(meta.cross) ? meta.cross : [];
-        const bothOk = coreSel.length >= 1 && crossSel.length >= 1;
-        checklistHtml = `
-          <div class="ps-field">
-            <label>ความครบถ้วน 2 หมวด (≥1 Core + ≥1 Cross-cutting) ${bothOk ? '<span style="color:#166534">✓ ครบ 2 หมวด</span>' : '<span style="color:#b45309">• ยังไม่ครบ</span>'}</label>
-            <div class="ps-check-chips" style="margin-bottom:6px">
-              ${mObj.coreChecklist.map((item) => `
-                <span class="ps-check-chip ${coreSel.includes(item) ? "is-checked" : ""}" data-chk-group="core" data-chk-val="${esc(item)}">
-                  ${coreSel.includes(item) ? "☑" : "☐"} Core: ${esc(item)}
-                </span>
-              `).join("")}
-            </div>
-            <div class="ps-check-chips">
-              ${mObj.crossChecklist.map((item) => `
-                <span class="ps-check-chip ${crossSel.includes(item) ? "is-checked" : ""}" data-chk-group="cross" data-chk-val="${esc(item)}">
-                  ${crossSel.includes(item) ? "☑" : "☐"} Cross: ${esc(item)}
-                </span>
-              `).join("")}
-            </div>
-          </div>
-        `;
-      } else {
-        const outSel = Array.isArray(meta.outline) ? meta.outline : [];
-        checklistHtml = `
-          <div class="ps-field">
-            <label>Outline ครบ 8 องค์ประกอบ (${outSel.length}/8 ข้อ)</label>
-            <div class="ps-check-chips">
-              ${mObj.outlineChecklist.map((item) => `
-                <span class="ps-check-chip ${outSel.includes(item) ? "is-checked" : ""}" data-chk-group="outline" data-chk-val="${esc(item)}">
-                  ${outSel.includes(item) ? "☑" : "☐"} ${esc(item)}
-                </span>
-              `).join("")}
-            </div>
-          </div>
-        `;
-      }
-
       bodyHtml += `
         <div class="ps-card">
           <div class="ps-card-head">
             <h2 class="ps-card-title">🏥 ${esc(slotLong)}: ${esc(g.short)} <span style="font-size:13px;font-weight:500;color:var(--ink-muted)">(${esc(g.area)} · ${g.students} คน · เวลา ${esc(slot)} น. · อ.ประจำกลุ่ม: ${esc(g.advisors)})</span></h2>
             <button type="button" class="ps-btn is-danger is-sm" id="psClearGroupBtn">ล้างคะแนนกลุ่มนี้</button>
           </div>
-          ${defaultTopic ? `<div class="ps-topic-banner">📌 <strong>หัวข้อนำเสนอ:</strong> ${esc(defaultTopic)}</div>` : ""}
-          <div class="ps-meta-grid">
-            <div class="ps-field">
-              <label>${esc(mObj.topicLabel)} (บันทึกประกอบ · ไม่คิดคะแนน)</label>
-              <input type="text" class="ps-input" id="psMetaTopic" value="${esc(meta.topic || defaultTopic)}" placeholder="${esc(mObj.topicPlaceholder)}">
-            </div>
-            <div class="ps-field">
-              <label>เวลานำเสนอจริง (เกณฑ์ ≤ ${mObj.presentLimitMin} นาที) & ตัวจับเวลาหน้างาน</label>
-              <div class="ps-timer-box" style="gap:6px">
-                <input type="text" class="ps-input" id="psMetaTime" style="width:76px;text-align:center;font-family:var(--font-mono);padding:6px" value="${esc(meta.actualTime || "")}" placeholder="${mObj.presentLimitMin - 1}:30">
-                <span class="ps-timer-display" id="psTimerDisplay">${formatTimer(state.timerElapsedSec)}</span>
-                <button type="button" class="ps-btn is-sm" id="psTimerToggleBtn">${state.timerRunning ? "⏸ หยุด" : "▶ จับเวลา"}</button>
-                <button type="button" class="ps-btn is-sm" id="psTimerStampBtn" title="คัดลอกเวลาที่จับได้ใส่ช่องเวลานำเสนอจริง">📥 ใส่</button>
-                <button type="button" class="ps-btn is-sm" id="psTimerResetBtn" title="รีเซ็ตตัวจับเวลา">↺</button>
-              </div>
-            </div>
-            <div class="ps-field">
-              <label>AI Declaration (ไม่คิดคะแนน · ใช้ชวนคุยในวง Q&A)</label>
-              <div class="ps-check-chips">
-                ${mObj.aiOptions.map((opt) => `
-                  <span class="ps-check-chip ${meta.aiDeclaration === opt ? "is-checked" : ""}" data-ai-opt="${esc(opt)}">
-                    ${meta.aiDeclaration === opt ? "◉" : "○"} ${esc(opt)}
-                  </span>
-                `).join("")}
-              </div>
-            </div>
-          </div>
-          <div style="margin-top:12px">${checklistHtml}</div>
+          ${defaultTopic
+            ? `<div class="ps-topic-banner" style="margin-bottom:0">📌 <strong>หัวข้อนำเสนอ:</strong> ${esc(defaultTopic)}</div>`
+            : `<div class="ps-field" style="margin-top:4px">
+                <label>${esc(mObj.topicLabel)} (บันทึกประกอบ · ไม่คิดคะแนน)</label>
+                <input type="text" class="ps-input" id="psMetaTopic" value="${esc(meta.topic || "")}" placeholder="${esc(mObj.topicPlaceholder)}">
+              </div>`}
         </div>
       `;
 
@@ -3415,7 +3352,7 @@
             <div class="ps-spot-badge tier-cat-${curSlide.partNo}" style="font-size:14.5px;padding:6px 18px">
               ${aw.icon} รางวัลที่ ${curSlide.partNo} · ${esc(aw.th)} ${esc(aw.en)}
             </div>
-            ${winners.map((row) => {
+            ${winners.length ? winners.map((row) => {
               const defTopic = getDefaultTopic(row.group, state.mode);
               return `
                 <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;${winners.length > 1 ? "padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.12)" : ""}">
@@ -3425,7 +3362,12 @@
                   ${defTopic ? `<div class="ps-spot-topic" style="border-left:none;border:1px solid rgba(250,204,21,0.35);max-width:860px">📌 ${esc(defTopic)}</div>` : ""}
                 </div>
               `;
-            }).join("")}
+            }).join("") : `
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:8px 0">
+                <h3 class="ps-winner-hero-name" style="opacity:0.6;font-size:clamp(28px,4.5vw,50px)">⏳ รอคะแนน Save/Submit</h3>
+                <div class="ps-spot-area" style="font-size:15px">เมื่ออาจารย์กด Save/Submit คะแนนแล้ว ชื่อกลุ่มเจ้าของรางวัลจะอัปเดตขึ้นอัตโนมัติ</div>
+              </div>
+            `}
             <div class="ps-spot-score-inline" style="margin-top:8px;padding:12px 28px">
               <span class="sub">คะแนนเฉลี่ยส่วนที่ ${curSlide.partNo}:</span>
               <span class="val" style="font-size:clamp(30px,4vw,42px)">${aw.score !== null ? fmtNum(aw.score, 2) : "—"}</span>
