@@ -1533,12 +1533,7 @@
             <h2 class="ps-card-title">🏥 ${esc(slotLong)}: ${esc(g.short)} <span style="font-size:13px;font-weight:500;color:var(--ink-muted)">(${esc(g.area)} · ${g.students} คน · เวลา ${esc(slot)} น. · อ.ประจำกลุ่ม: ${esc(g.advisors)})</span></h2>
             <button type="button" class="ps-btn is-danger is-sm" id="psClearGroupBtn">ล้างคะแนนกลุ่มนี้</button>
           </div>
-          ${defaultTopic
-            ? `<div class="ps-topic-banner" style="margin-bottom:0">📌 <strong>หัวข้อนำเสนอ:</strong> ${esc(defaultTopic)}</div>`
-            : `<div class="ps-field" style="margin-top:4px">
-                <label>${esc(mObj.topicLabel)} (บันทึกประกอบ · ไม่คิดคะแนน)</label>
-                <input type="text" class="ps-input" id="psMetaTopic" value="${esc(meta.topic || "")}" placeholder="${esc(mObj.topicPlaceholder)}">
-              </div>`}
+          ${defaultTopic ? `<div class="ps-topic-banner" style="margin-bottom:0">📌 <strong>หัวข้อนำเสนอ:</strong> ${esc(defaultTopic)}</div>` : ""}
         </div>
       `;
 
@@ -2477,10 +2472,10 @@
             max: mObj.partMax[1]
           },
           2: {
-            icon: "💬", short: "Highest Q&A (4Cs)",
-            th: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A",
-            en: "(Quality of Response · 4Cs)",
-            full: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A (Quality of Response · 4Cs)",
+            icon: "💬", short: "Highest Q&A 18 นาที (3Cs)",
+            th: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A 18 นาที",
+            en: "(Quality of Response · 3Cs)",
+            full: "Highest การตอบคำถามและแลกเปลี่ยนเรียนรู้ช่วง Q&A 18 นาที (Quality of Response · 3Cs)",
             max: mObj.partMax[2]
           },
           3: {
@@ -4007,6 +4002,9 @@
                 if (state.mode === "hs" && g.hsOrder === 6) {
                   return rowHtml + `<tr class="ps-lunch-row"><td colspan="5">🍽️ พักรับประทานอาหารกลางวัน · 12.00–13.30 น.</td></tr>`;
                 }
+                if (state.mode === "epi" && g.id === 5) {
+                  return rowHtml + `<tr class="ps-lunch-row"><td colspan="4">☕ พักเบรก · 10.35–10.50 น.</td></tr>`;
+                }
                 return rowHtml;
               }).join("")}
             </tbody>
@@ -4024,8 +4022,8 @@
     const mObj = getModeObj();
     const orderedGroups = getOrderedGroups(state.mode);
     const sessParam = state.sessionType === "test" ? "&session=test" : "";
-    const dashHsUrl = `${PROD_BASE_URL}?mode=hs&view=dashboard${sessParam}`;
-    const dashEpiUrl = `${PROD_BASE_URL}?mode=epi&view=dashboard${sessParam}`;
+    const dashHsUrl = `${PROD_DASHBOARD_URL}?mode=hs${sessParam}`;
+    const dashEpiUrl = `${PROD_DASHBOARD_URL}?mode=epi${sessParam}`;
     const resultUrl = `${PROD_RESULT_URL}?mode=${state.mode}${sessParam}`;
 
     container.innerHTML = `
@@ -4233,8 +4231,10 @@
         lines.push(`• ${f.short}: ${PROD_BASE_URL}?mode=${state.mode}&judge=${f.slug}${sessParam}`);
       }
       lines.push(``);
-      lines.push(`📊 หน้าสรุปคะแนนรวม Real-Time:`);
-      lines.push(`${PROD_BASE_URL}?mode=${state.mode}&view=dashboard${sessParam}`);
+      lines.push(`📊 ตารางสรุปคะแนนสด (Anonymized · Real-Time):`);
+      lines.push(`${PROD_DASHBOARD_URL}?mode=${state.mode}${sessParam}`);
+      lines.push(`🏆 เวทีประกาศผลคะแนน (Live):`);
+      lines.push(`${PROD_RESULT_URL}?mode=${state.mode}${sessParam}`);
       copyText(lines.join("\n"), `คัดลอกรวมลิงก์ทุกท่าน (${mObj.formName}) สำหรับส่ง LINE แล้ว!`);
     });
   }
