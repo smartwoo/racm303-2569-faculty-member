@@ -3164,6 +3164,15 @@
   function buildRevealSlides(data) {
     const slides = [{ kind: "intro", phase: "intro" }];
 
+    // Epidemiology (Form 4A): Streamlined Top 3-2-1 ceremony!
+    // 1. Show scores of Ranks 3, 2, 1 together (/100) -> 2. Reveal Rank 3 first -> 3. Reveal Ranks 1 & 2 simultaneously!
+    if (state.mode === "epi") {
+      slides.push({ kind: "epi_top3_scores", phase: "epi_scores" });
+      slides.push({ kind: "epi_rank3_reveal", phase: "epi_r3" });
+      slides.push({ kind: "epi_dual21_reveal", phase: "epi_r12" });
+      return slides;
+    }
+
     // Parts 1, 2, 3: Category Highest Awards (2-click: Score first -> Winner Reveal)
     for (const partNo of [1, 2, 3]) {
       const pw = data.partWinners[partNo];
@@ -3370,8 +3379,8 @@
   function getStageBgmTrackKey(slideKind) {
     if (["intro", "cat_score", "cat_reveal"].includes(slideKind)) return "intro";
     if (["bottom7to9_show", "bottom7to9_fb", "mid4to6_show", "mid4to6_fb"].includes(slideKind)) return "mid";
-    if (["rank3_score", "rank3_reveal", "dual21_scores"].includes(slideKind)) return "crown";
-    if (["dual21_reveal", "finale"].includes(slideKind)) return "winner";
+    if (["rank3_score", "rank3_reveal", "dual21_scores", "epi_top3_scores", "epi_rank3_reveal"].includes(slideKind)) return "crown";
+    if (["dual21_reveal", "epi_dual21_reveal", "finale"].includes(slideKind)) return "winner";
     return "";
   }
   let activeBgmKey = "";
@@ -3776,6 +3785,9 @@
     // Clean Phase Progress Pills at the top
     const phaseDefs = [
       { id: "intro", label: "เริ่ม" },
+      { id: "epi_scores", label: "📊 คะแนน 3–2–1" },
+      { id: "epi_r3", label: "🥉 เฉลยอันดับ 3" },
+      { id: "epi_r12", label: "🥈🥇 เฉลยอันดับ 1–2" },
       { id: "cat1", label: `📚 ส.1 (/${mObj.partMax[1]})` },
       { id: "cat2", label: `💬 Q&A (/${mObj.partMax[2]})` },
       { id: "cat3", label: `🎬 ส.3 (/${mObj.partMax[3]})` },
@@ -3798,10 +3810,23 @@
     let nextCta = "🏆 ประกาศผลครบทุกรางวัลแล้ว!";
 
     if (curSlide.kind === "intro") {
-      headTitleHtml = `🏆 พิธีประกาศผลและสะท้อนคิดการนำเสนอภาคสนาม — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`;
+      headTitleHtml = state.mode === "epi"
+        ? `🏆 พิธีประกาศผลการนำเสนอภาคสนาม — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`
+        : `🏆 พิธีประกาศผลและสะท้อนคิดการนำเสนอภาคสนาม — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`;
       headSub = !data.ready
         ? `🔴 Live Sync จากหน้าลงคะแนนอาจารย์ (ได้รับคะแนนที่ Save/Submit แล้ว ${data.liveGradedCount} / 9 กลุ่ม · ${data.totalSubmissions} ใบคะแนน) — กด → / ← หรือคลิกซ้าย/ขวาเพื่อซ้อมเลื่อนสไลด์และทดสอบเพลงได้ทันที`
-        : `① Highest ส.1 (/${mObj.partMax[1]}) → ② Highest Q&A (/${mObj.partMax[2]}) → ③ Highest ส.3 (/${mObj.partMax[3]}) → ④ อันดับ 7–9 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑤ อันดับ 4–6 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑥ อันดับ 1–3!`;
+        : (state.mode === "epi"
+          ? `① โชว์คะแนนอันดับ 3, 2, 1 พร้อมกัน (/100) → ② เฉลยชื่อกลุ่มอันดับที่ 3 → ③ เฉลยชื่อกลุ่มอันดับที่ 1 และ 2 พร้อมกัน!`
+          : `① Highest ส.1 (/${mObj.partMax[1]}) → ② Highest Q&A (/${mObj.partMax[2]}) → ③ Highest ส.3 (/${mObj.partMax[3]}) → ④ อันดับ 7–9 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑤ อันดับ 4–6 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑥ อันดับ 1–3!`);
+    } else if (curSlide.kind === "epi_top3_scores") {
+      headTitleHtml = `🏆 คะแนนสูงสุด 3 อันดับแรก (อันดับ 3 · 2 · 1) — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`;
+      headSub = `เปิดเผยคะแนนเฉลี่ยรวม /100 ของทั้ง 3 อันดับแรกพร้อมกันก่อน · กดถัดไปเพื่อเฉลยชื่อกลุ่มอันดับที่ 3!`;
+    } else if (curSlide.kind === "epi_rank3_reveal") {
+      headTitleHtml = esc(`🥉 ขอแสดงความยินดีกับ อันดับที่ 3!`);
+      headSub = `เหลือเพียง 2 กลุ่มสุดท้ายสำหรับรอบชิงชนะเลิศ อันดับที่ 1 และ อันดับที่ 2 — กดถัดไปเพื่อเฉลยพร้อมกันทั้งคู่!`;
+    } else if (curSlide.kind === "epi_dual21_reveal") {
+      headTitleHtml = esc(`🏆 ขอแสดงความยินดีกับผู้ชนะเลิศ อันดับที่ 1 และรองชนะเลิศ อันดับที่ 2!`);
+      headSub = `เฉลยชื่อกลุ่มอันดับที่ 1 และอันดับที่ 2 พร้อมกัน! ครบทั้ง 3 อันดับสูงสุดของ${modeTitleSplit.th} (${mObj.formName})`;
     } else if (curSlide.kind === "cat_score") {
       headTitleHtml = `${curSlide.award.icon} รางวัลที่ ${curSlide.partNo}: ${esc(curSlide.award.th)}<br><span class="ps-title-en">${esc(curSlide.award.en)}</span>`;
       headSub = `เปิดเผยคะแนนเฉลี่ยสูงสุดในส่วนที่ ${curSlide.partNo} (เต็ม ${curSlide.award.max} คะแนน) ก่อน · กดอีกครั้งเพื่อเฉลยชื่อกลุ่มเจ้าของรางวัล!`;
@@ -3841,7 +3866,13 @@
 
     // Dynamic Next CTA button text (always active so presenter can click Next/Back anytime)
     if (nextSlide) {
-      if (nextSlide.kind === "cat_score") {
+      if (nextSlide.kind === "epi_top3_scores") {
+        nextCta = `📊 โชว์คะแนนอันดับ 3 · 2 · 1 พร้อมกัน (/100) →`;
+      } else if (nextSlide.kind === "epi_rank3_reveal") {
+        nextCta = `🥉 กดเพื่อเฉลยชื่อกลุ่ม อันดับที่ 3 →`;
+      } else if (nextSlide.kind === "epi_dual21_reveal") {
+        nextCta = `🏆 กดคลิกเดียว เฉลยชื่อกลุ่มอันดับ 1 และอันดับ 2 พร้อมกัน!! →`;
+      } else if (nextSlide.kind === "cat_score") {
         nextCta = `${nextSlide.award.icon} รางวัลที่ ${nextSlide.partNo}: โชว์คะแนน ${nextSlide.award.short} (/${nextSlide.award.max}) →`;
       } else if (nextSlide.kind === "cat_reveal") {
         nextCta = `🎉 กดเพื่อเฉลยชื่อกลุ่ม ${nextSlide.award.short} →`;
@@ -4249,6 +4280,57 @@
           </div>
         ` : ""}
       `;
+    } else if (curSlide.kind === "epi_top3_scores" || curSlide.kind === "epi_rank3_reveal" || curSlide.kind === "epi_dual21_reveal") {
+      // Epidemiology Top 3-2-1 Ceremony:
+      // Step 1 (epi_top3_scores): Show scores of Rank 3, 2, 1 together (/100) with ? ? ? names
+      // Step 2 (epi_rank3_reveal): Reveal Rank 3 first (while 2 & 1 stay ? ? ?)
+      // Step 3 (epi_dual21_reveal): Reveal Rank 1 & Rank 2 simultaneously!
+      const r1 = data.top3[0];
+      const r2 = data.top3[1];
+      const r3 = data.top3[2];
+      const rev3 = curSlide.kind === "epi_rank3_reveal" || curSlide.kind === "epi_dual21_reveal";
+      const rev12 = curSlide.kind === "epi_dual21_reveal";
+
+      const renderTopCard = (rankNum, row, isRevealed, isSpotlight, isDimmed) => {
+        const meta = rankNum === 1
+          ? { cls: "is-gold", badgeCls: "tier-1", badge: "🥇 ชนะเลิศ · อันดับที่ 1", scoreId: "psHeroScoreVal1", nameColor: "color:#fef08a" }
+          : rankNum === 2
+            ? { cls: "is-silver", badgeCls: "tier-2", badge: "🥈 รองชนะเลิศ · อันดับที่ 2", scoreId: "psHeroScoreVal2", nameColor: "" }
+            : { cls: "is-bronze", badgeCls: "tier-3", badge: "🥉 อันดับที่ 3", scoreId: "psHeroScoreVal3", nameColor: "color:#fed7aa" };
+        const topic = row ? getDefaultTopic(row.group, state.mode) : "";
+        return `
+          <div class="ps-dual-card ${meta.cls} ${isSpotlight ? "is-active-spotlight" : ""} ${isDimmed ? "is-dimmed-done" : ""}">
+            <div class="ps-spot-badge ${meta.badgeCls}" style="font-size:15px;padding:6px 18px">${meta.badge}</div>
+            ${isRevealed && row ? `
+              <h3 class="ps-dual-name" style="${meta.nameColor}">${esc(row.group.short)}</h3>
+              <div class="ps-spot-area" style="font-size:14.5px">${esc(row.group.area)}</div>
+              ${topic ? `<div class="ps-podium-topic" style="max-width:340px">📌 ${esc(topic)}</div>` : ""}
+              <div class="ps-spot-score-inline" style="margin-top:8px;padding:8px 20px">
+                <span class="val" style="font-size:30px">${row.mean !== null ? fmtNum(row.mean, 2) : "—"}</span>
+                <span class="sub">/ 100 คะแนน</span>
+              </div>
+            ` : `
+              <div class="ps-score-hero-label" style="margin-top:8px">คะแนนเฉลี่ยรวม อันดับที่ ${rankNum} (เต็ม 100)</div>
+              <div class="ps-dual-score-big" id="${meta.scoreId}" data-target-score="${row && row.mean !== null ? row.mean : ""}">
+                ${row && row.mean !== null ? fmtNum(row.mean, 2) : "—"}
+              </div>
+              <div class="ps-score-hero-sub">/ 100 คะแนน</div>
+              <div class="ps-mystery-name-box" style="margin-top:10px;padding:12px 18px;width:100%">
+                <div class="ps-mystery-name-q" style="font-size:24px">? ? ?</div>
+              </div>
+            `}
+          </div>
+        `;
+      };
+
+      // Order 3 -> 2 -> 1 left-to-right (so Rank 3 lights up first on left, then Rank 2 & 1 light up together!)
+      stageBodyHtml = `
+        <div class="ps-epi-top3-grid">
+          ${renderTopCard(3, r3, rev3, curSlide.kind === "epi_rank3_reveal", rev12)}
+          ${renderTopCard(2, r2, rev12, rev12, false)}
+          ${renderTopCard(1, r1, rev12, rev12, false)}
+        </div>
+      `;
     }
 
     const isStageFsNow = Boolean(
@@ -4270,12 +4352,14 @@
             ${state.revealDemo ? "🧪 กำลังใช้ข้อมูลจำลอง (กดเพื่อกลับคะแนนจริง)" : "🧪 ทดลองโหมด Prototype (ข้อมูลจำลอง 9 กลุ่ม)"}
           </button>
           ${state.revealDemo ? `<button type="button" class="ps-btn is-sm" id="psRerollDemoBtn">🎲 สุ่มข้อมูลตัวอย่างใหม่</button>` : ""}
-          <button type="button" class="ps-btn is-sm ${state.revealShow4to9Score ? "is-primary" : ""}" data-toggle-4to9-score>
-            ${state.revealShow4to9Score ? "👁️ แสดงคะแนนกลุ่ม 4–9 อยู่ (กดเพื่อซ่อน)" : "🙈 ซ่อนคะแนนกลุ่ม 4–9 อยู่ (กด Unhide)"}
-          </button>
-          <button type="button" class="ps-btn is-sm" id="psToggleJudgeNameBtn">
-            ${state.revealShowJudgeNames ? "👁️ แสดงชื่อกรรมการอยู่ (กดเพื่อซ่อน)" : "🙈 ซ่อนชื่อกรรมการบนจอ"}
-          </button>
+          ${state.mode !== "epi" ? `
+            <button type="button" class="ps-btn is-sm ${state.revealShow4to9Score ? "is-primary" : ""}" data-toggle-4to9-score>
+              ${state.revealShow4to9Score ? "👁️ แสดงคะแนนกลุ่ม 4–9 อยู่ (กดเพื่อซ่อน)" : "🙈 ซ่อนคะแนนกลุ่ม 4–9 อยู่ (กด Unhide)"}
+            </button>
+            <button type="button" class="ps-btn is-sm" id="psToggleJudgeNameBtn">
+              ${state.revealShowJudgeNames ? "👁️ แสดงชื่อกรรมการอยู่ (กดเพื่อซ่อน)" : "🙈 ซ่อนชื่อกรรมการบนจอ"}
+            </button>
+          ` : ""}
           ${renderBgmBarHtml(curSlide.kind, false)}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -4524,7 +4608,21 @@
 
     // Trigger animations on forward transitions
     if (triggerFx) {
-      if (curSlide.kind === "cat_score" && curSlide.award && curSlide.award.score !== null) {
+      if (curSlide.kind === "epi_top3_scores") {
+        if (data.top3[2] && data.top3[2].mean !== null) {
+          animateScoreCount(document.getElementById("psHeroScoreVal3"), data.top3[2].mean);
+        }
+        if (data.top3[1] && data.top3[1].mean !== null) {
+          animateScoreCount(document.getElementById("psHeroScoreVal2"), data.top3[1].mean);
+        }
+        if (data.top3[0] && data.top3[0].mean !== null) {
+          animateScoreCount(document.getElementById("psHeroScoreVal1"), data.top3[0].mean);
+        }
+      } else if (curSlide.kind === "epi_rank3_reveal") {
+        launchConfetti("bronze");
+      } else if (curSlide.kind === "epi_dual21_reveal") {
+        launchConfetti("gold");
+      } else if (curSlide.kind === "cat_score" && curSlide.award && curSlide.award.score !== null) {
         animateScoreCount(document.getElementById("psHeroScoreVal"), curSlide.award.score);
       } else if (curSlide.kind === "cat_reveal") {
         launchConfetti(`cat${curSlide.partNo}`);
