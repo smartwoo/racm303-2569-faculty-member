@@ -661,7 +661,9 @@
       const totalBucket = [];
       const byJudge = {};
       const feedbackList = { good: [], gap: [], next: [] };
+      const submittedFeedbackList = { good: [], gap: [], next: [] };
       let submittedCount = 0;
+      let draftCount = 0;
 
       for (const f of FACULTY) {
         if (f.ownGroups.includes(g.id)) {
@@ -681,35 +683,45 @@
           hasFeedback: st.hasFeedback
         };
 
-        if (st.total !== null) {
-          totalBucket.push(st.total);
-          judgeStats[f.slug].totals.push(st.total);
-          judgeStats[f.slug].graded += 1;
-        }
+        // STRICT RULE: Official averages, rankings, and Result stage count ONLY saved/submitted entries!
+        // Unsubmitted live-typing drafts remain visible in Section B matrix & tracker, but are NOT averaged or ranked.
         if (st.submitted) {
           judgeStats[f.slug].submitted += 1;
           submittedCount += 1;
+          if (st.total !== null) {
+            totalBucket.push(st.total);
+            judgeStats[f.slug].totals.push(st.total);
+            judgeStats[f.slug].graded += 1;
+          }
+          if (entry && entry.scores) {
+            for (const c of mObj.criteria) {
+              const v = entry.scores[c.code];
+              if (typeof v === "number" && !Number.isNaN(v)) critBuckets[c.code].push(v);
+            }
+            for (const p of [1, 2, 3]) {
+              if (st.partCount[p] > 0) pBuckets[p].push(st.partSum[p]);
+            }
+          }
         } else if (st.isDraft) {
           judgeStats[f.slug].drafting += 1;
+          draftCount += 1;
         }
-        if (entry && entry.scores) {
-          for (const c of mObj.criteria) {
-            const v = entry.scores[c.code];
-            if (typeof v === "number" && !Number.isNaN(v)) critBuckets[c.code].push(v);
-          }
-          for (const p of [1, 2, 3]) {
-            if (st.partCount[p] > 0) pBuckets[p].push(st.partSum[p]);
-          }
-        }
+
         if (entry && entry.feedback) {
           if (entry.feedback.good && entry.feedback.good.trim()) {
-            feedbackList.good.push({ slug: f.slug, judge: f.short, text: entry.feedback.good.trim(), submitted: st.submitted });
+            const item = { slug: f.slug, judge: f.short, text: entry.feedback.good.trim(), submitted: st.submitted };
+            feedbackList.good.push(item);
+            if (st.submitted) submittedFeedbackList.good.push(item);
           }
           if (entry.feedback.gap && entry.feedback.gap.trim()) {
-            feedbackList.gap.push({ slug: f.slug, judge: f.short, text: entry.feedback.gap.trim(), submitted: st.submitted });
+            const item = { slug: f.slug, judge: f.short, text: entry.feedback.gap.trim(), submitted: st.submitted };
+            feedbackList.gap.push(item);
+            if (st.submitted) submittedFeedbackList.gap.push(item);
           }
           if (entry.feedback.next && entry.feedback.next.trim()) {
-            feedbackList.next.push({ slug: f.slug, judge: f.short, text: entry.feedback.next.trim(), submitted: st.submitted });
+            const item = { slug: f.slug, judge: f.short, text: entry.feedback.next.trim(), submitted: st.submitted };
+            feedbackList.next.push(item);
+            if (st.submitted) submittedFeedbackList.next.push(item);
           }
         }
       }
@@ -721,6 +733,7 @@
         group: g,
         n: totalBucket.length,
         submittedCount,
+        draftCount,
         critAvg,
         partAvg: { 1: calcMean(pBuckets[1]), 2: calcMean(pBuckets[2]), 3: calcMean(pBuckets[3]) },
         mean,
@@ -730,11 +743,12 @@
         level: getOverallLevel(mean),
         rank: null,
         byJudge,
-        feedbackList
+        feedbackList,
+        submittedFeedbackList
       });
     }
 
-    // Compute ranks (1 = highest mean)
+    // Compute ranks (1 = highest mean, strictly from saved/submitted scores only)
     const rankedMeans = groupRows
       .filter((r) => r.mean !== null)
       .map((r) => r.mean)
@@ -746,8 +760,8 @@
     }
 
     const allGroupMeans = groupRows.filter((r) => r.mean !== null).map((r) => r.mean);
-    const totalSubmissions = groupRows.reduce((a, r) => a + r.n, 0);
     const totalSubmitted = FACULTY.reduce((a, f) => a + judgeStats[f.slug].submitted, 0);
+    const totalSubmissions = totalSubmitted;
     const totalDrafts = FACULTY.reduce((a, f) => a + judgeStats[f.slug].drafting, 0);
     const totalExpectedSubmissions = FACULTY.reduce((a, f) => a + judgeStats[f.slug].expected, 0);
     const judgesCompletedCount = FACULTY.filter((f) => judgeStats[f.slug].submitted >= judgeStats[f.slug].expected).length;
@@ -1240,14 +1254,17 @@
       const slotLabel = getGroupSlotLabel(g, state.mode);
       const topicAttr = getDefaultTopic(g, state.mode);
       let badgeHtml = `<span class="ps-gp-score">ยังไม่กรอก</span>`;
+      let pillStateCls = "";
       if (isOwn) {
         badgeHtml = `<span class="ps-gp-score is-own">งดประเมิน</span>`;
       } else if (fac) {
         const st = computeEntryStats(state.mode, getEntry(state.mode, fac.slug, g.id));
         if (st.submitted) {
-          badgeHtml = `<span class="ps-gp-score is-submitted">${fmtNum(st.total)} ✓ ส่งแล้ว</span>`;
+          pillStateCls = "is-submitted";
+          badgeHtml = `<span class="ps-gp-score is-submitted">${fmtNum(st.total)} ✓ Save แล้ว</span>`;
         } else if (st.isComplete) {
-          badgeHtml = `<span class="ps-gp-score is-draft-ready">${fmtNum(st.total)} · รอ Submit</span>`;
+          pillStateCls = "is-draft-ready";
+          badgeHtml = `<span class="ps-gp-score is-draft-ready">${fmtNum(st.total)} · รอ Save/Submit</span>`;
         } else if (st.total !== null) {
           badgeHtml = `<span class="ps-gp-score is-partial">${fmtNum(st.total)} (${st.filledCount}/${st.allCount})</span>`;
         } else if (st.hasFeedback) {
@@ -1255,7 +1272,7 @@
         }
       }
       return `
-        <button type="button" class="ps-group-pill ${isActive ? "is-active" : ""} ${isOwn ? "is-own" : ""}" data-group-id="${g.id}" ${topicAttr ? `title="${esc(topicAttr)}"` : ""}>
+        <button type="button" class="ps-group-pill ${isActive ? "is-active" : ""} ${isOwn ? "is-own" : ""} ${pillStateCls}" data-group-id="${g.id}" ${topicAttr ? `title="${esc(topicAttr)}"` : ""}>
           <div class="ps-gp-top">
             <span class="ps-gp-num">${esc(slotLabel)}</span>
             ${badgeHtml}
@@ -1288,7 +1305,7 @@
         firstCard.classList.add("is-missing-flash");
         setTimeout(() => firstCard.classList.remove("is-missing-flash"), 2200);
       }
-      showToast(`⚠️ ยังกรอกคะแนนไม่ครบ (${st.filledCount}/${st.allCount} หัวข้อ — ขาด ${st.missingCodes.join(", ")}) กรุณากรอกให้ครบก่อนกด Submit`);
+      showToast(`⚠️ ยังกรอกคะแนนไม่ครบ (${st.filledCount}/${st.allCount} หัวข้อ — ขาด ${st.missingCodes.join(", ")}) กรุณากรอกให้ครบก่อนกด Save / Submit`);
       return;
     }
     entry.submitted = true;
@@ -1296,7 +1313,7 @@
     entry.submittedAt = new Date().toISOString();
     commitLocalEdit(state.mode, fac.slug, g.id, true);
     renderScoreView();
-    showToast(`✅ ยืนยันส่งคะแนน ${getGroupSlotLabel(g)} (${g.short}) เรียบร้อยแล้ว! (กด ✏️ แก้ไขคะแนน ได้ทุกเมื่อ)`);
+    showToast(`✅ Save & Submit คะแนน ${getGroupSlotLabel(g)} (${g.short}) เรียบร้อยแล้ว! คะแนนถูกนำไปรวมผลทันที (หากต้องการแก้ กด ✏️ Edit ได้ทุกเมื่อ)`);
   }
 
   function unlockCurrentGroupForEdit(fac, g) {
@@ -1304,7 +1321,7 @@
     entry.submitted = false;
     commitLocalEdit(state.mode, fac.slug, g.id, true);
     renderScoreView();
-    showToast(`✏️ เปิดโหมดแก้ไขคะแนน ${getGroupSlotLabel(g)} (${g.short}) แล้ว — ปรับแก้เสร็จกด Submit อีกครั้งครับ`);
+    showToast(`✏️ เปิดโหมดแก้ไขคะแนน ${getGroupSlotLabel(g)} (${g.short}) แล้ว — ปรับแก้เสร็จกรุณากด Save & Submit ใหม่เพื่อรวมคะแนนครับ`);
   }
 
   function renderStickyBar() {
@@ -1331,8 +1348,8 @@
       const lvClass = st.level ? `lv-${st.level.lv}` : "lv-0";
       const lvLabel = st.level ? `ระดับ ${st.level.lv} (${st.level.en})` : "ยังไม่กรอกคะแนน";
       const subBadge = st.submitted
-        ? `<button type="button" class="ps-btn is-sm" id="psStickyEditBtn" style="background:#dcfce7;border-color:#22c55e;color:#14532d;font-weight:700">✅ ส่งแล้ว · ✏️ แก้ไข</button>`
-        : `<button type="button" class="ps-btn is-sm" id="psStickySubmitBtn" style="background:${st.isComplete ? "#16a34a" : "#f59e0b"};border-color:${st.isComplete ? "#15803d" : "#d97706"};color:#ffffff;font-weight:700">${st.isComplete ? "✅ Submit คะแนนกลุ่มนี้" : `⏳ กรอกแล้ว ${st.filledCount}/${st.allCount} (Submit)`}</button>`;
+        ? `<button type="button" class="ps-btn is-sm" id="psStickyEditBtn" style="background:#dcfce7;border-color:#22c55e;color:#14532d;font-weight:700">✅ Save แล้ว · ✏️ แก้ไข (Edit)</button>`
+        : `<button type="button" class="ps-btn is-sm" id="psStickySubmitBtn" style="background:${st.isComplete ? "#16a34a" : "#f59e0b"};border-color:${st.isComplete ? "#15803d" : "#d97706"};color:#ffffff;font-weight:700">${st.isComplete ? (st.wasSubmitted ? "✅ Save & Submit ใหม่" : "✅ Save & Submit กลุ่มนี้") : `⏳ กรอกแล้ว ${st.filledCount}/${st.allCount} (Save/Submit)`}</button>`;
       metricsEl.innerHTML = `
         <span class="ps-metric-chip">${esc(getGroupSlotLabel(g))} ${esc(g.short)}</span>
         <span class="ps-metric-chip">ส่วน 1: <strong>${st.partCount[1] ? fmtNum(st.partSum[1]) : "—"}/${mObj.partMax[1]}</strong></span>
@@ -1496,9 +1513,9 @@
         bodyHtml += `
           <div class="ps-submit-banner is-submitted">
             <div class="ps-submit-banner-info">
-              <div class="ps-submit-banner-title">✅ ยืนยันส่งคะแนน${esc(slotLong)} (${esc(g.short)}) เรียบร้อยแล้ว</div>
+              <div class="ps-submit-banner-title">✅ บันทึกและส่งคะแนน${esc(slotLong)} (${esc(g.short)}) เรียบร้อยแล้ว (Saved & Submitted)</div>
               <div class="ps-submit-banner-sub">
-                ส่งเมื่อ ${esc(subTimeStr || "เมื่อสักครู่")} · คะแนนรวม <strong>${fmtNum(stats.total)} / 100</strong>${stats.level ? ` (ระดับ ${stats.level.lv} ${stats.level.en})` : ""} · ฟอร์มถูกล็อกป้องกันการแตะพลาด หากต้องการแก้ไขกดปุ่มด้านขวาได้ตลอดเวลา
+                บันทึกเมื่อ ${esc(subTimeStr || "เมื่อสักครู่")} · คะแนนรวม <strong>${fmtNum(stats.total)} / 100</strong>${stats.level ? ` (ระดับ ${stats.level.lv} ${stats.level.en})` : ""} · <strong>นับรวมในคะแนนผลลัพธ์แล้ว</strong> · ฟอร์มถูกล็อก หากต้องการปรับแก้กรุณากดปุ่ม Edit ด้านขวาแล้ว Save ใหม่
               </div>
             </div>
             <div class="ps-submit-actions">
@@ -1508,7 +1525,7 @@
         `;
       }
 
-      bodyHtml += `<div class="ps-form-body ${isSubmitted ? "is-locked-submitted" : ""}" id="psFormBody">`;
+      bodyHtml += `<div class="ps-form-body ${isSubmitted ? "is-locked-submitted" : ""}" id="psFormBody" ${isSubmitted ? "inert" : ""}>`;
 
       // Checklist HTML
       let checklistHtml = "";
@@ -1677,9 +1694,9 @@
       ${isSubmitted ? `
         <div class="ps-submit-banner is-submitted" id="psBottomSubmitCard">
           <div class="ps-submit-banner-info">
-            <div class="ps-submit-banner-title">✅ ยืนยันส่งคะแนน${esc(slotLong)} (${esc(g.short)}) เรียบร้อยแล้ว</div>
+            <div class="ps-submit-banner-title">✅ บันทึกและส่งคะแนน${esc(slotLong)} (${esc(g.short)}) เรียบร้อยแล้ว (Saved & Submitted)</div>
             <div class="ps-submit-banner-sub">
-              ส่งเมื่อ ${esc(subTimeStr || "เมื่อสักครู่")} · คะแนนรวม <strong>${fmtNum(stats.total)} / 100</strong> · หากต้องการปรับคะแนนหรือข้อเสนอแนะ สามารถกดปุ่มแก้ไขได้ตลอดเวลา
+              บันทึกเมื่อ ${esc(subTimeStr || "เมื่อสักครู่")} · คะแนนรวม <strong>${fmtNum(stats.total)} / 100</strong> · นับรวมในคะแนนผลลัพธ์แล้ว หากต้องการแก้ไขต้องกดปุ่ม Edit แล้วกด Save ใหม่ครับ
             </div>
           </div>
           <div class="ps-submit-actions">
@@ -1692,18 +1709,18 @@
           <div class="ps-submit-banner-info">
             <div class="ps-submit-banner-title" id="psBottomSubmitTitle">
               ${stats.isComplete
-                ? `🟢 กรอกคะแนนครบทั้ง ${stats.allCount} หัวข้อแล้ว (${fmtNum(stats.total)} / 100) — พร้อมกดยืนยันส่งคะแนน`
-                : `⏳ สถานะ: กำลังกรอกสด (Live Sync) · กรอกแล้ว ${stats.filledCount} / ${stats.allCount} หัวข้อ`}
+                ? `🟢 กรอกคะแนนครบทั้ง ${stats.allCount} หัวข้อแล้ว (${fmtNum(stats.total)} / 100) — กรุณากด Save & Submit เพื่อรวมคะแนน`
+                : `⏳ สถานะ: กำลังกรอกสด (ยังไม่นับรวมคะแนนผลลัพธ์) · กรอกแล้ว ${stats.filledCount} / ${stats.allCount} หัวข้อ`}
             </div>
             <div class="ps-submit-banner-sub" id="psBottomSubmitSub">
               ${stats.isComplete
-                ? `${entry.wasSubmitted ? "กำลังแก้ไขคะแนนที่เคยส่งไว้ · " : ""}ระบบซิงค์สดระหว่างพิมพ์แล้ว กดปุ่มยืนยันส่งคะแนนด้านขวาเพื่อปิดงานกลุ่มนี้ (สามารถกลับมากด ✏️ แก้ไขภายหลังได้)`
-                : `ยังขาดคะแนนหัวข้อ: ${esc(stats.missingCodes.join(", "))} · ระบบซิงค์สดอัตโนมัติระหว่างพิมพ์ และกรุณากด Submit เมื่อกรอกครบ`}
+                ? `${entry.wasSubmitted ? "กำลังแก้ไขคะแนนที่เคย Save ไว้ · " : ""}คะแนนจะถูกนำไปรวมในตารางสรุปและเวทีประกาศผลเมื่อท่านกด Save & Submit ด้านขวา (และสามารถกลับมากด ✏️ Edit แล้ว Save ใหม่ได้)`
+                : `ยังขาดคะแนนหัวข้อ: ${esc(stats.missingCodes.join(", "))} · แดชบอร์ดจะเห็นสถานะกำลังพิมพ์สด แต่จะยังไม่นับมารวมคะแนนจนกว่าจะกด Save & Submit`}
             </div>
           </div>
           <div class="ps-submit-actions">
             <button type="button" class="ps-btn is-submit-cta" data-submit-group>
-              ${entry.wasSubmitted ? "✅ บันทึกและส่งคะแนนอีกครั้ง (Re-Submit)" : "✅ ยืนยันส่งคะแนนกลุ่มนี้ (Submit)"}
+              ${entry.wasSubmitted ? "✅ บันทึกและส่งคะแนนใหม่ (Save & Re-Submit)" : "✅ บันทึกและส่งคะแนนกลุ่มนี้ (Save & Submit)"}
             </button>
           </div>
         </div>
@@ -1955,14 +1972,14 @@
     const subTitleEl = document.getElementById("psBottomSubmitTitle");
     if (subTitleEl) {
       subTitleEl.textContent = st.isComplete
-        ? `🟢 กรอกคะแนนครบทั้ง ${st.allCount} หัวข้อแล้ว (${fmtNum(st.total)} / 100) — พร้อมกดยืนยันส่งคะแนน`
-        : `⏳ สถานะ: กำลังกรอกสด (Live Sync) · กรอกแล้ว ${st.filledCount} / ${st.allCount} หัวข้อ`;
+        ? `🟢 กรอกคะแนนครบทั้ง ${st.allCount} หัวข้อแล้ว (${fmtNum(st.total)} / 100) — กรุณากด Save & Submit เพื่อรวมคะแนน`
+        : `⏳ สถานะ: กำลังกรอกสด (ยังไม่นับรวมคะแนนผลลัพธ์) · กรอกแล้ว ${st.filledCount} / ${st.allCount} หัวข้อ`;
     }
     const subSubEl = document.getElementById("psBottomSubmitSub");
     if (subSubEl) {
       subSubEl.textContent = st.isComplete
-        ? `${entry.wasSubmitted ? "กำลังแก้ไขคะแนนที่เคยส่งไว้ · " : ""}ระบบซิงค์สดระหว่างพิมพ์แล้ว กดปุ่มยืนยันส่งคะแนนด้านขวาเพื่อปิดงานกลุ่มนี้ (สามารถกลับมากด ✏️ แก้ไขภายหลังได้)`
-        : `ยังขาดคะแนนหัวข้อ: ${st.missingCodes.join(", ")} · ระบบซิงค์สดอัตโนมัติระหว่างพิมพ์ และกรุณากด Submit เมื่อกรอกครบ`;
+        ? `${entry.wasSubmitted ? "กำลังแก้ไขคะแนนที่เคย Save ไว้ · " : ""}คะแนนจะถูกนำไปรวมในตารางสรุปและเวทีประกาศผลเมื่อท่านกด Save & Submit ด้านขวา (และสามารถกลับมากด ✏️ Edit แล้ว Save ใหม่ได้)`
+        : `ยังขาดคะแนนหัวข้อ: ${st.missingCodes.join(", ")} · แดชบอร์ดจะเห็นสถานะกำลังพิมพ์สด แต่จะยังไม่นับมารวมคะแนนจนกว่าจะกด Save & Submit`;
     }
 
     for (const c of mObj.criteria) {
@@ -2069,9 +2086,9 @@
           <div class="ps-kpi-sub">ยังส่งไม่ครบ <strong>${incompleteJudges.length} ท่าน</strong> · ออนไลน์ ${onlineJudges.length} ท่าน</div>
         </div>
         <div class="ps-kpi">
-          <div class="ps-kpi-label">กลุ่มที่มีคะแนนเข้ามาแล้ว</div>
+          <div class="ps-kpi-label">กลุ่มที่มีคะแนน Save/Submit แล้ว</div>
           <div class="ps-kpi-val">${agg.gradedGroupsCount} / 9</div>
-          <div class="ps-kpi-sub">อัปเดตสดขณะพิมพ์ (Non-Demo)</div>
+          <div class="ps-kpi-sub">นับรวมเฉพาะใบที่กด Save/Submit เท่านั้น</div>
         </div>
         <div class="ps-kpi">
           <div class="ps-kpi-label">คะแนนเฉลี่ยทั้ง 9 กลุ่ม</div>
@@ -2096,6 +2113,9 @@
             <button type="button" class="ps-btn is-sm" onclick="window.print()">🖨️ พิมพ์ / PDF</button>
           </div>
         </div>
+        <p style="margin:0 0 10px;font-size:12.5px;color:var(--ink-muted)">
+          ✅ <strong>เกณฑ์การรวมคะแนน:</strong> ตารางสรุปเฉลี่ย อันดับ และหน้าเวทีประกาศผล (Result) นับรวมเฉพาะใบคะแนนที่กด <strong>Save &amp; Submit</strong> ยืนยันแล้วเท่านั้น (สถานะ <span style="color:#b45309;font-weight:700">✎ กำลังพิมพ์สด</span> จะเห็นเรียลไทม์ในส่วน ข. แต่ยังไม่ถูกนำมารวมคะแนน)
+        </p>
 
         <div class="ps-table-wrap">
           <table class="ps-table">
@@ -2103,7 +2123,7 @@
               <tr>
                 <th>${state.mode === "hs" ? "ลำดับ" : "กลุ่ม"}</th>
                 <th class="is-left">พื้นที่ภาคสนาม${state.mode === "hs" ? " & หัวข้อนำเสนอ" : ""}</th>
-                <th>N<br><small>(✓ส่งแล้ว)</small></th>
+                <th>N<br><small>(✓ Save แล้ว)</small></th>
                 ${p1Crits.map((c) => `<th>${esc(c.short)}<br><small>(/${c.max})</small></th>`).join("")}
                 <th style="background:#ecfdf5">รวมส่วน 1<br><small>(/${mObj.partMax[1]})</small></th>
                 ${p2Crits.map((c) => `<th style="background:#ecfeff">${esc(c.short)}<br><small>(/${c.max})</small></th>`).join("")}
@@ -2133,8 +2153,8 @@
                       ${defTopic ? `<br><small style="color:var(--accent);display:inline-block;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(defTopic)}</small>` : ""}
                     </td>
                     <td>
-                      <strong>${r.n}</strong>
-                      <br><small style="color:${r.submittedCount === r.n && r.n > 0 ? "#15803d" : "#b45309"}">✓${r.submittedCount}</small>
+                      <strong style="color:${r.n > 0 ? "#15803d" : "var(--ink-soft)"}">${r.n}</strong>
+                      ${r.draftCount > 0 ? `<br><small style="color:#b45309">✎${r.draftCount} รอ Save</small>` : ""}
                     </td>
                     ${p1Crits.map((c) => `<td>${fmtNum(r.critAvg[c.code], 2)}</td>`).join("")}
                     <td style="font-weight:700;background:#f0fdf4">${fmtNum(r.partAvg[1], 2)}</td>
@@ -2487,8 +2507,12 @@
       if (!state.demoRows[modeId]) state.demoRows[modeId] = generateDemoRows(modeId);
       rows = [...state.demoRows[modeId]];
     } else {
-      // Only include groups that have at least 1 score when live
-      rows = liveGraded.length >= 4 ? [...liveGraded] : [...agg.groupRows];
+      // STRICT RULE: Live Award Ceremony counts ONLY saved/submitted scores and saved/submitted feedback!
+      const liveSource = liveGraded.length >= 4 ? liveGraded : agg.groupRows;
+      rows = liveSource.map((r) => ({
+        ...r,
+        feedbackList: r.submittedFeedbackList || { good: [], gap: [], next: [] }
+      }));
     }
 
     // Sort by mean descending (tie-breaker: Part 1 -> Part 2 -> presentation order)
