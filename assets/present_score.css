@@ -3244,6 +3244,67 @@ body.is-result-page .ps-reveal-controls .ps-btn.is-soft {
   }
 }
 
+/* Sleek Left / Right Stage Click Arrows (Back / Next Slide) */
+.ps-stage-side-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 48px;
+  height: 76px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.42);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 32px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: opacity 0.18s ease, background 0.18s ease, transform 0.18s ease, color 0.18s ease;
+  opacity: 0.45;
+}
+
+.ps-stage-side-nav:hover:not(:disabled) {
+  opacity: 1;
+  background: rgba(250, 204, 21, 0.22);
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fde047;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.ps-stage-side-nav:disabled {
+  opacity: 0.12;
+  cursor: default;
+}
+
+.ps-stage-side-nav.is-prev { left: 10px; }
+.ps-stage-side-nav.is-next { right: 10px; }
+
+.ps-bgm-unlock-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 10px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(234, 179, 8, 0.2));
+  border: 1.5px solid rgba(250, 204, 21, 0.75);
+  color: #fef08a;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: psPulseGlow 1.8s ease-in-out infinite;
+}
+
+.ps-bgm-unlock-pill[hidden] {
+  display: none !important;
+}
+
 /* Print */
 @media print {
   .ps-faculty-ribbon, .ps-mode-switch, .ps-nav-bar, .ps-sticky-bar,

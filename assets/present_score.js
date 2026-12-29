@@ -2948,6 +2948,10 @@
       const pctEl = bar.querySelector("[data-bgm-vol-pct]");
       if (pctEl) pctEl.textContent = `${pct}%`;
     });
+    const unlockPill = document.getElementById("psBgmUnlockPill");
+    if (unlockPill) {
+      unlockPill.hidden = !info.needsClick;
+    }
   }
 
   function playLocalBgmAudio(localAudio) {
@@ -3067,15 +3071,19 @@
         host.hidden = true;
       }
       if (localAudio) {
-        const needSwitch = activeBgmKey !== trackKey || localAudio.dataset.bgmSrc !== track.src;
+        const startSec = Number(track.startAt) || 0;
+        const preloadedSame = !localAudio.dataset.bgmSrc && localAudio.getAttribute("src") === track.src && startSec === 0;
+        const needSwitch = !preloadedSame && (activeBgmKey !== trackKey || localAudio.dataset.bgmSrc !== track.src);
         activeBgmKey = trackKey;
-        if (needSwitch) {
+        if (preloadedSame) {
+          localAudio.dataset.bgmSrc = track.src;
+          localAudio.loop = true;
+        } else if (needSwitch) {
           if (pendingBgmSeekHandler) {
             localAudio.removeEventListener("loadedmetadata", pendingBgmSeekHandler);
             localAudio.removeEventListener("canplay", pendingBgmSeekHandler);
             pendingBgmSeekHandler = null;
           }
-          const startSec = Number(track.startAt) || 0;
           localAudio.dataset.bgmSrc = track.src;
           localAudio.src = track.src;
           localAudio.loop = true;
@@ -3106,7 +3114,7 @@
           // Pause in place so clicking Play resumes smoothly without resetting!
           bgmNeedsGesture = false;
           stopLocalBgmAudio(localAudio, false);
-        } else if (needSwitch || localAudio.paused || bgmNeedsGesture) {
+        } else if (needSwitch || preloadedSame || localAudio.paused || bgmNeedsGesture) {
           playLocalBgmAudio(localAudio);
         } else {
           applyBgmVolume();
@@ -3260,13 +3268,11 @@
     let headSub = "";
     let nextCta = "🏆 ประกาศผลครบทุกรางวัลแล้ว!";
 
-    if (!data.ready) {
-      headTitleHtml = `🏆 เวทีประกาศผลและสะท้อนคิดการนำเสนอ — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`;
-      headSub = `ซิงค์คะแนนและข้อเสนอแนะ Real-Time จากหน้าลงคะแนนของอาจารย์ (ได้รับคะแนนแล้ว ${data.liveGradedCount} / 9 กลุ่ม · ${data.totalSubmissions} ใบคะแนน)`;
-      nextCta = "รอคะแนนจากกรรมการ (อย่างน้อย 4 กลุ่ม)";
-    } else if (curSlide.kind === "intro") {
+    if (curSlide.kind === "intro") {
       headTitleHtml = `🏆 พิธีประกาศผลและสะท้อนคิดการนำเสนอภาคสนาม — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`;
-      headSub = `① Highest ส.1 (/${mObj.partMax[1]}) → ② Highest Q&A (/${mObj.partMax[2]}) → ③ Highest ส.3 (/${mObj.partMax[3]}) → ④ อันดับ 7–9 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑤ อันดับ 4–6 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑥ อันดับ 1–3!`;
+      headSub = !data.ready
+        ? `🔴 Live Sync จากหน้าลงคะแนนอาจารย์ (ได้รับคะแนนที่ Save/Submit แล้ว ${data.liveGradedCount} / 9 กลุ่ม · ${data.totalSubmissions} ใบคะแนน) — กด → / ← หรือคลิกซ้าย/ขวาเพื่อซ้อมเลื่อนสไลด์และทดสอบเพลงได้ทันที`
+        : `① Highest ส.1 (/${mObj.partMax[1]}) → ② Highest Q&A (/${mObj.partMax[2]}) → ③ Highest ส.3 (/${mObj.partMax[3]}) → ④ อันดับ 7–9 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑤ อันดับ 4–6 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑥ อันดับ 1–3!`;
     } else if (curSlide.kind === "cat_score") {
       headTitleHtml = `${curSlide.award.icon} รางวัลที่ ${curSlide.partNo}: ${esc(curSlide.award.th)}<br><span class="ps-title-en">${esc(curSlide.award.en)}</span>`;
       headSub = `เปิดเผยคะแนนเฉลี่ยสูงสุดในส่วนที่ ${curSlide.partNo} (เต็ม ${curSlide.award.max} คะแนน) ก่อน · กดอีกครั้งเพื่อเฉลยชื่อกลุ่มเจ้าของรางวัล!`;
@@ -3304,8 +3310,8 @@
       headSub = `ครบทั้ง 3 รางวัลรายด้าน (ส่วนที่ 1–3) และ Overall ทั้ง 9 กลุ่มพื้นที่ · คลิกการ์ดใดก็ได้เพื่อย้อนดูสไลด์ข้อเสนอแนะ`;
     }
 
-    // Dynamic Next CTA button text
-    if (data.ready && nextSlide) {
+    // Dynamic Next CTA button text (always active so presenter can click Next/Back anytime)
+    if (nextSlide) {
       if (nextSlide.kind === "cat_score") {
         nextCta = `${nextSlide.award.icon} รางวัลที่ ${nextSlide.partNo}: โชว์คะแนน ${nextSlide.award.short} (/${nextSlide.award.max}) →`;
       } else if (nextSlide.kind === "cat_reveal") {
@@ -3357,22 +3363,17 @@
 
     // Build slide body
     let stageBodyHtml = "";
-    if (!data.ready) {
-      stageBodyHtml = `
-        <div style="text-align:center;padding:34px 16px;background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.22);border-radius:16px">
-          <div style="font-size:46px;margin-bottom:8px">📡</div>
-          <h3 style="margin:0 0 8px;font-family:var(--font-display);font-size:21px;color:#fff">
-            กำลังรอซิงค์คะแนนจริงจากหน้าลงคะแนนของอาจารย์ (มีคะแนนแล้ว ${data.liveGradedCount} / 9 กลุ่ม)
-          </h3>
-          <p style="margin:0 auto 18px;max-width:600px;color:#cbd5e1;font-size:14.5px">
-            หน้านี้เชื่อมต่อ Real-Time กับ <strong>present-score.html</strong> อัตโนมัติทันทีที่อาจารย์กดให้คะแนนและพิมพ์ข้อเสนอแนะ (ต้องมีอย่างน้อย 4 กลุ่มจึงเริ่มประกาศผลจริงได้)
-            หรือกดปุ่มด้านล่างเพื่อ <strong>ทดลองซ้อมเปิดสไลด์ด้วยคะแนนและข้อเสนอแนะจำลอง 9 กลุ่ม</strong> ได้ทันทีครับ
-          </p>
-          <button type="button" class="ps-stage-btn is-cta" id="psEnableDemoCta">🧪 ทดลองซ้อมกดสไลด์ด้วยข้อมูลจำลอง 9 กลุ่ม (Prototype)</button>
+    if (curSlide.kind === "intro") {
+      const liveWaitBanner = !data.ready ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;margin-bottom:14px;background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.4);border-radius:12px">
+          <span style="font-size:13.5px;color:#fef08a;font-weight:600">
+            📡 กำลังรอซิงค์คะแนน Save/Submit จริงจากอาจารย์ (${data.liveGradedCount}/9 กลุ่ม · ${data.totalSubmissions} ใบคะแนน) — กดคลิกซ้าย/ขวา หรือ → / ← เพื่อเลื่อนดูสไลด์ได้ทันที
+          </span>
+          <button type="button" class="ps-btn is-sm is-primary" id="psEnableDemoCta">🧪 ทดลองโหมด Prototype (ข้อมูลจำลอง 9 กลุ่ม)</button>
         </div>
-      `;
-    } else if (curSlide.kind === "intro") {
+      ` : "";
       stageBodyHtml = `
+        ${liveWaitBanner}
         <div class="ps-mystery-grid">
           ${getOrderedGroups(state.mode).map((g, idx) => `
             <div class="ps-mystery-card" style="animation-delay:${idx * 0.04}s">
@@ -3738,7 +3739,7 @@
           ${renderBgmBarHtml(curSlide.kind, false)}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-size:12.5px;color:#94a3b8">คีย์ลัด: <strong style="color:#f8fafc">Space / →</strong> สไลด์ถัดไป · <strong style="color:#f8fafc">←</strong> ย้อนกลับ</span>
+          <span style="font-size:12.5px;color:#94a3b8">ควบคุมสไลด์: <strong style="color:#f8fafc">คลิกขวา/→/Space</strong> ถัดไป · <strong style="color:#f8fafc">คลิกซ้าย/←</strong> ย้อนกลับ</span>
           <button type="button" class="ps-btn is-soft is-sm" id="psFullscreenBtn">
             ${isStageFsNow ? "✕ ออกจากเต็มจอ (Esc)" : "⛶ เต็มจอ (ขึ้นโปรเจกเตอร์)"}
           </button>
@@ -3747,6 +3748,8 @@
 
       <div class="ps-reveal-stage" id="psRevealStage">
         <canvas class="ps-confetti-canvas" id="psConfettiCanvas"></canvas>
+        <button type="button" class="ps-stage-side-nav is-prev ps-no-print" id="psStagePrevSideBtn" ${step === 0 ? "disabled" : ""} title="สไลด์ก่อนหน้า (← / คลิกฝั่งซ้าย)" aria-label="สไลด์ก่อนหน้า">‹</button>
+        <button type="button" class="ps-stage-side-nav is-next ps-no-print" id="psStageNextSideBtn" ${step >= maxStep ? "disabled" : ""} title="สไลด์ถัดไป (→ / Space / คลิกฝั่งขวา)" aria-label="สไลด์ถัดไป">›</button>
         <div class="ps-reveal-viewport" id="psRevealViewport">
           <div class="ps-reveal-inner" id="psRevealInner">
             <div class="ps-slide-bar ps-no-print">
@@ -3757,7 +3760,7 @@
                   const isCur = p.id === curSlide.phase;
                   const isDone = pIdx < curPhaseIdx;
                   return `
-                    <button type="button" class="ps-slide-dot ${isCur ? "is-current" : (isDone ? "is-done" : "")}" data-jump-step="${targetIdx}" ${!data.ready && targetIdx > 0 ? "disabled" : ""}>
+                    <button type="button" class="ps-slide-dot ${isCur ? "is-current" : (isDone ? "is-done" : "")}" data-jump-step="${targetIdx}">
                       ${esc(p.label)}
                     </button>
                   `;
@@ -3771,6 +3774,9 @@
               </div>
               <h2 class="ps-reveal-title">${headTitleHtml}</h2>
               <p class="ps-reveal-sub">${esc(headSub)}</p>
+              <button type="button" class="ps-bgm-unlock-pill ps-no-print" id="psBgmUnlockPill" ${bgmNeedsGesture && !state.bgmMuted ? "" : "hidden"}>
+                🔊 คลิกที่หน้าจอ หรือกด → / Space เพื่อเริ่มเสียงเพลงอัตโนมัติ
+              </button>
             </div>
 
             ${stageBodyHtml}
@@ -3783,14 +3789,14 @@
             <button type="button" class="ps-stage-btn" id="psRevPrevBtn" ${step === 0 ? "disabled" : ""}>← สไลด์ก่อนหน้า</button>
           </div>
           ${renderBgmBarHtml(curSlide.kind, true)}
-          <button type="button" class="ps-stage-btn is-cta" id="psRevNextBtn" ${!data.ready || step >= maxStep ? "disabled" : ""}>
+          <button type="button" class="ps-stage-btn is-cta" id="psRevNextBtn" ${step >= maxStep ? "disabled" : ""}>
             ${esc(nextCta)}
           </button>
         </div>
       </div>
     `;
 
-    // Sync Stage Soundtracks (Autoplay + Loop + Play/Pause + Volume: Intro/Cat 1–3 MP3 -> 7–9 & 4–6 MP3 -> Rank 3 & 1–2 Scores YouTube)
+    // Sync Stage Soundtracks (Autoplay + Loop + Play/Pause + Volume: 4 native MP3 tracks)
     syncStageBgm(curSlide.kind);
 
     // Bind controls
@@ -3854,6 +3860,15 @@
 
     bindBgmBarEvents(container);
 
+    const unlockPillBtn = document.getElementById("psBgmUnlockPill");
+    if (unlockPillBtn) {
+      unlockPillBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        state.bgmMuted = false;
+        syncStageBgm(curSlide.kind);
+      });
+    }
+
     const fsBtn = document.getElementById("psFullscreenBtn");
     if (fsBtn) {
       fsBtn.addEventListener("click", () => {
@@ -3884,10 +3899,24 @@
       });
     }
 
+    const goNextSlide = () => {
+      if (state.revealStep < maxStep) {
+        state.revealStep++;
+        renderRevealView(true);
+      }
+    };
+    const goPrevSlide = () => {
+      if (state.revealStep > 0) {
+        state.revealStep--;
+        renderRevealView(false);
+      }
+    };
+
     container.querySelectorAll("[data-jump-step]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
         const target = parseInt(btn.dataset.jumpStep, 10);
-        if (Number.isNaN(target) || target < 0 || (!data.ready && target > 0)) return;
+        if (Number.isNaN(target) || target < 0) return;
         const fx = target > state.revealStep;
         state.revealStep = Math.max(0, Math.min(maxStep, target));
         renderRevealView(fx);
@@ -3897,14 +3926,33 @@
     const resetBtn = document.getElementById("psRevResetBtn");
     if (resetBtn) resetBtn.addEventListener("click", () => { state.revealStep = 0; renderRevealView(false); });
     const prevBtn = document.getElementById("psRevPrevBtn");
-    if (prevBtn) prevBtn.addEventListener("click", () => { if (state.revealStep > 0) { state.revealStep--; renderRevealView(false); } });
+    if (prevBtn) prevBtn.addEventListener("click", goPrevSlide);
     const nextBtn = document.getElementById("psRevNextBtn");
-    if (nextBtn) {
-      nextBtn.addEventListener("click", () => {
-        if (data.ready && state.revealStep < maxStep) {
-          state.revealStep++;
-          renderRevealView(true);
+    if (nextBtn) nextBtn.addEventListener("click", goNextSlide);
+    const sidePrevBtn = document.getElementById("psStagePrevSideBtn");
+    if (sidePrevBtn) sidePrevBtn.addEventListener("click", (ev) => { ev.stopPropagation(); goPrevSlide(); });
+    const sideNextBtn = document.getElementById("psStageNextSideBtn");
+    if (sideNextBtn) sideNextBtn.addEventListener("click", (ev) => { ev.stopPropagation(); goNextSlide(); });
+
+    // Click right side of stage background -> Next slide; Click left side (<=30%) or Right-click -> Back slide
+    const stageEl = document.getElementById("psRevealStage");
+    if (stageEl) {
+      stageEl.addEventListener("click", (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest("button, a, input, textarea, select, [data-jump-step], [data-bgm-bar], [data-dual-fb], [data-toggle-4to9-score], .ps-stage-footer")) {
+          return;
         }
+        const rect = stageEl.getBoundingClientRect();
+        const relX = rect.width > 0 ? (ev.clientX - rect.left) / rect.width : 0.5;
+        if (relX <= 0.3) {
+          goPrevSlide();
+        } else {
+          goNextSlide();
+        }
+      });
+      stageEl.addEventListener("contextmenu", (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest("input, textarea, select")) return;
+        ev.preventDefault();
+        goPrevSlide();
       });
     }
 
@@ -4452,15 +4500,15 @@
       if (state.view !== "reveal") return;
       const ae = document.activeElement;
       if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
-      if (ev.key === "ArrowRight" || ev.key === " ") {
+      if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") {
         const data = getRevealDataset(state.mode);
         const slides = buildRevealSlides(data);
-        if (data.ready && state.revealStep < slides.length - 1) {
+        if (state.revealStep < slides.length - 1) {
           ev.preventDefault();
           state.revealStep++;
           renderRevealView(true);
         }
-      } else if (ev.key === "ArrowLeft") {
+      } else if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
         if (state.revealStep > 0) {
           ev.preventDefault();
           state.revealStep--;
@@ -4561,9 +4609,11 @@
       });
     }
 
-    // Auto-unlock local HTML5 BGM on the very first click/keypress if browser autoplay policy deferred Slide 1
+    // Auto-unlock local HTML5 BGM on the very first click/touch/keypress if browser autoplay policy deferred Slide 1
     if (IS_RESULT_PAGE) {
       document.addEventListener("pointerdown", unlockBgmOnUserGesture, { capture: true });
+      document.addEventListener("click", unlockBgmOnUserGesture, { capture: true });
+      document.addEventListener("touchend", unlockBgmOnUserGesture, { capture: true });
       document.addEventListener("keydown", unlockBgmOnUserGesture, { capture: true });
       try {
         const warmMid = new Audio(STAGE_BGM_TRACKS.mid.src);
