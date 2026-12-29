@@ -20,10 +20,10 @@
   };
 
   const BROKERS = [
-    "wss://broker.emqx.io:8084/mqtt",
     "wss://broker.hivemq.com:8884/mqtt",
-    "wss://mqtt.eclipseprojects.io:443/mqtt"
+    "wss://broker.emqx.io:8084/mqtt"
   ];
+  const NTFY_BASE = "https://ntfy.sh";
 
   const SESSION_KEYS = {
     live: "rm303ay69live",
@@ -839,8 +839,11 @@
           client.subscribe(`${prefix}/score/#`, { qos: 1 });
           client.subscribe(`${prefix}/presence/#`, { qos: 0 });
           client.subscribe(`${prefix}/sync_req`, { qos: 0 });
-          // Flush queued offline edits & ask online peers to rebroadcast if needed
+          // Flush queued offline edits, rebroadcast saved local scores, & ask online peers to rebroadcast
           flushDirtyQueue(client);
+          if (!IS_DASHBOARD_PAGE && !IS_RESULT_PAGE) {
+            setTimeout(() => rebroadcastLocalEntriesToMqtt(false, false), 600);
+          }
           publishPresence();
           try {
             client.publish(`${prefix}/sync_req`, JSON.stringify({ clientId, ts: Date.now() }), { qos: 0, retain: false });
@@ -898,11 +901,157 @@
     });
   }
 
+  // ========================================================================
+  // Port-443 HTTPS Real-Time Sync Relay (ntfy.sh SSE + REST)
+  // Unblockable through hospital / university WiFi firewalls that block 8084/8884!
+  // ========================================================================
+  let httpsEventSource = null;
+  let httpsPollTimer = null;
+  const httpsPublishTimers = {};
+  const seenHttpsMsgIds = new Set();
+
+  function ntfyTopic() {
+    return `racm303_2569_ps_v1_${SESSION_KEYS[state.sessionType]}`;
+  }
+
+  function disconnectHttpsRelay() {
+    if (httpsEventSource) {
+      try { httpsEventSource.close(); } catch (_) {}
+      httpsEventSource = null;
+    }
+    if (httpsPollTimer) {
+      clearInterval(httpsPollTimer);
+      httpsPollTimer = null;
+    }
+    state.connectedBrokers.delete("https443");
+  }
+
+  function handleHttpsPayloadText(rawMessage, msgId) {
+    if (msgId) {
+      if (seenHttpsMsgIds.has(msgId)) return;
+      seenHttpsMsgIds.add(msgId);
+      if (seenHttpsMsgIds.size > 2000) {
+        const first = seenHttpsMsgIds.values().next().value;
+        seenHttpsMsgIds.delete(first);
+      }
+    }
+    if (!rawMessage || typeof rawMessage !== "string" || !rawMessage.startsWith("RACM303:")) return;
+    try {
+      const msg = JSON.parse(rawMessage.slice("RACM303:".length));
+      if (!msg || msg.clientId === clientId) return;
+      if (msg.type === "score" && (msg.mode === "hs" || msg.mode === "epi") && msg.judge && msg.groupId >= 1 && msg.groupId <= 9 && msg.entry) {
+        const applied = applyIncomingEntry(msg.mode, msg.judge, parseInt(msg.groupId, 10), msg.entry, false);
+        // Bridge Port-443 HTTPS entries onto MQTT from Dashboard so every screen stays 100% synced!
+        if (applied && (IS_DASHBOARD_PAGE || state.view === "dashboard")) {
+          const fresh = getEntry(msg.mode, msg.judge, parseInt(msg.groupId, 10));
+          if (fresh) publishEntryToMqttOnly(msg.mode, msg.judge, parseInt(msg.groupId, 10), fresh);
+        }
+      } else if (msg.type === "presence" && msg.judge && msg.payload) {
+        applyIncomingPresence(msg.judge, msg.payload);
+      }
+    } catch (_) {}
+  }
+
+  function pollHttpsRelay(sinceStr) {
+    const topic = ntfyTopic();
+    const url = `${NTFY_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceStr || "12h")}`;
+    return fetch(url, { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) return "";
+        state.connectedBrokers.add("https443");
+        updateSyncIndicator();
+        return res.text();
+      })
+      .then((txt) => {
+        if (!txt || !txt.trim()) return;
+        const lines = txt.trim().split("\n");
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const env = JSON.parse(line);
+            if (env && env.event === "message" && env.message) {
+              handleHttpsPayloadText(env.message, env.id);
+            }
+          } catch (_) {}
+        }
+      })
+      .catch(() => {});
+  }
+
+  function connectHttpsRelay() {
+    disconnectHttpsRelay();
+    const topic = ntfyTopic();
+    // 1. Immediate 12-hour catch-up over standard HTTPS Port 443
+    pollHttpsRelay("12h");
+    // 2. Live SSE stream over standard HTTPS Port 443
+    if (typeof EventSource === "function") {
+      try {
+        const es = new EventSource(`${NTFY_BASE}/${topic}/sse?since=1m`);
+        es.onopen = () => {
+          state.connectedBrokers.add("https443");
+          updateSyncIndicator();
+        };
+        es.onmessage = (ev) => {
+          try {
+            const env = JSON.parse(ev.data);
+            if (env && env.event === "message" && env.message) {
+              handleHttpsPayloadText(env.message, env.id);
+            }
+          } catch (_) {}
+        };
+        es.onerror = () => {
+          // EventSource auto-reconnects; keep https443 active if REST polls succeed
+        };
+        httpsEventSource = es;
+      } catch (_) {}
+    }
+    // 3. Periodic fallback catch-up poll on Dashboard/Result (and every 45s on score tabs)
+    const intervalMs = (IS_DASHBOARD_PAGE || IS_RESULT_PAGE) ? 18000 : 45000;
+    httpsPollTimer = setInterval(() => {
+      pollHttpsRelay("5m");
+      if (IS_DASHBOARD_PAGE || IS_RESULT_PAGE) {
+        const prefix = topicPrefix();
+        for (const c of state.mqttClients) {
+          if (c && c.connected) {
+            try { c.publish(`${prefix}/sync_req`, JSON.stringify({ clientId, ts: Date.now() }), { qos: 0, retain: false }); } catch (_) {}
+          }
+        }
+      }
+    }, intervalMs);
+  }
+
+  function publishEntryToHttps(modeId, judgeSlug, groupId, entry) {
+    const topic = ntfyTopic();
+    const body = "RACM303:" + JSON.stringify({
+      type: "score",
+      clientId,
+      mode: modeId,
+      judge: judgeSlug,
+      groupId,
+      entry
+    });
+    return fetch(`${NTFY_BASE}/${topic}`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+      body
+    })
+      .then((res) => {
+        if (res.ok) {
+          state.connectedBrokers.add("https443");
+          state.lastSyncTime = new Date();
+          updateSyncIndicator();
+        }
+      })
+      .catch(() => {});
+  }
+
   let rebroadcastCooldown = 0;
-  function rebroadcastLocalEntriesToMqtt() {
+  function rebroadcastLocalEntriesToMqtt(force, alsoHttps) {
     const now = Date.now();
-    if (now - rebroadcastCooldown < 4000) return;
+    if (!force && now - rebroadcastCooldown < 4000) return;
     rebroadcastCooldown = now;
+    const toSend = [];
     // Only re-publish entries edited by this browser's selected judge (or all if on dashboard)
     for (const modeId of ["hs", "epi"]) {
       const m = state.entries[modeId] || {};
@@ -912,14 +1061,23 @@
         for (const gKey of Object.keys(j)) {
           const entry = j[gKey];
           if (entry && entry.updatedAt > 0) {
-            publishEntryToMqtt(modeId, judgeSlug, parseInt(gKey, 10), entry);
+            toSend.push({ modeId, judgeSlug, groupId: parseInt(gKey, 10), entry });
           }
         }
       }
     }
+    toSend.forEach((item, idx) => {
+      publishEntryToMqttOnly(item.modeId, item.judgeSlug, item.groupId, item.entry);
+      if (alsoHttps) {
+        setTimeout(() => {
+          publishEntryToHttps(item.modeId, item.judgeSlug, item.groupId, item.entry);
+        }, idx * 240);
+      }
+    });
+    return toSend.length;
   }
 
-  function publishEntryToMqtt(modeId, judgeSlug, groupId, entry) {
+  function publishEntryToMqttOnly(modeId, judgeSlug, groupId, entry) {
     const topic = `${topicPrefix()}/score/${modeId}/${judgeSlug}/${groupId}`;
     const payload = JSON.stringify({ ...entry, clientId });
     let sentAny = false;
@@ -943,6 +1101,11 @@
         bc.postMessage({ type: "score", clientId, mode: modeId, judge: judgeSlug, groupId, entry });
       } catch (_) {}
     }
+  }
+
+  function publishEntryToMqtt(modeId, judgeSlug, groupId, entry) {
+    publishEntryToMqttOnly(modeId, judgeSlug, groupId, entry);
+    publishEntryToHttps(modeId, judgeSlug, groupId, entry);
   }
 
   function flushDirtyQueue(client) {
@@ -999,13 +1162,15 @@
 
   function applyIncomingEntry(modeId, judgeSlug, groupId, incoming, isLocal) {
     const fac = getFaculty(judgeSlug);
-    if (!fac || fac.ownGroups.includes(groupId)) return; // Strict cross-group guard
-    if (!incoming || typeof incoming !== "object") return;
+    if (!fac || fac.ownGroups.includes(groupId)) return false; // Strict cross-group guard
+    if (!incoming || typeof incoming !== "object") return false;
     const incTs = Number(incoming.updatedAt) || 0;
     const cur = getEntry(modeId, judgeSlug, groupId);
     const curTs = cur ? (Number(cur.updatedAt) || 0) : 0;
 
-    if (!isLocal && incTs <= curTs) return;
+    // Allow a confirmed submitted entry to upgrade an unsubmitted draft even with up to 10-min device clock skew!
+    const isSubmittedUpgrade = Boolean(incoming.submitted && cur && !cur.submitted && incTs >= curTs - 600000);
+    if (!isLocal && incTs <= curTs && !isSubmittedUpgrade) return false;
     // Never overwrite the active group's in-progress local edits while this instructor is actively scoring on this tab
     if (
       !isLocal &&
@@ -1017,7 +1182,7 @@
       curTs > 0 &&
       (Date.now() - curTs < 15000)
     ) {
-      return;
+      return false;
     }
 
     const target = ensureEntry(modeId, judgeSlug, groupId);
@@ -1038,7 +1203,7 @@
     target.submitted = Boolean(incoming.submitted);
     target.submittedAt = incoming.submittedAt || null;
     target.wasSubmitted = Boolean(incoming.wasSubmitted);
-    target.updatedAt = incTs || Date.now();
+    target.updatedAt = Math.max(incTs || Date.now(), isSubmittedUpgrade ? curTs + 1 : 0);
     saveLocalStore();
 
     if (!isLocal) {
@@ -1056,6 +1221,7 @@
         else renderGroupStrip();
       }
     }
+    return true;
   }
 
   const publishTimers = {};
@@ -1066,12 +1232,18 @@
 
     const k = `${modeId}|${judgeSlug}|${groupId}`;
     clearTimeout(publishTimers[k]);
+    clearTimeout(httpsPublishTimers[k]);
     if (immediate) {
-      publishEntryToMqtt(modeId, judgeSlug, groupId, entry);
+      publishEntryToMqttOnly(modeId, judgeSlug, groupId, entry);
+      publishEntryToHttps(modeId, judgeSlug, groupId, entry);
     } else {
       publishTimers[k] = setTimeout(() => {
-        publishEntryToMqtt(modeId, judgeSlug, groupId, entry);
+        publishEntryToMqttOnly(modeId, judgeSlug, groupId, entry);
       }, 220);
+      // Polite 1.2s debounce on Port-443 HTTPS while typing; instant 0ms on Save & Submit!
+      httpsPublishTimers[k] = setTimeout(() => {
+        publishEntryToHttps(modeId, judgeSlug, groupId, entry);
+      }, 1200);
     }
   }
 
@@ -1487,6 +1659,7 @@
           ensureValidActiveGroup();
           publishPresence();
           renderAll();
+          setTimeout(() => rebroadcastLocalEntriesToMqtt(true, true), 400);
         });
       });
       return;
@@ -1525,6 +1698,7 @@
           </div>
         </div>
         <div class="ps-judge-actions">
+          <button type="button" class="ps-btn is-sm" id="psForceSyncBtn" style="background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700" title="ส่งคะแนนทั้งหมดที่กรอกไว้ขึ้นระบบซ้ำผ่าน HTTPS 443 + MQTT">🔄 ซิงค์คะแนนตอนนี้</button>
           <button type="button" class="ps-btn is-sm" id="psChangeJudgeBtn">← เปลี่ยนชื่ออาจารย์</button>
           <button type="button" class="ps-btn is-sm" id="psToggleCompactBtn">
             ${state.compactRubric ? "📖 ขยายคำอธิบายเกณฑ์เต็ม" : "📋 ย่อเกณฑ์แบบกะทัดรัด"}
@@ -1713,6 +1887,20 @@
   }
 
   function bindScoreEvents(fac, g, isOwn) {
+    const forceSyncBtn = document.getElementById("psForceSyncBtn");
+    if (forceSyncBtn) {
+      forceSyncBtn.addEventListener("click", () => {
+        if (!isOwn) {
+          const curE = ensureEntry(state.mode, fac.slug, g.id);
+          if (!curE.submitted) syncVisibleFormIntoEntry(state.mode, curE);
+          saveLocalStore();
+        }
+        const n = rebroadcastLocalEntriesToMqtt(true, true);
+        pollHttpsRelay("12h");
+        showToast(`🔄 ซิงค์คะแนนทั้งหมดขึ้นระบบแล้ว (${n} รายการ · HTTPS 443 + MQTT)!`);
+      });
+    }
+
     const chBtn = document.getElementById("psChangeJudgeBtn");
     if (chBtn) {
       chBtn.addEventListener("click", () => {
@@ -4583,6 +4771,7 @@
         loadLocalStore();
         initBroadcastChannel();
         connectMqtt();
+        connectHttpsRelay();
         renderAll();
         showToast(nextSess === "test" ? "เข้าสู่โหมดซ้อมทดสอบแล้ว" : "กลับสู่ห้องประเมินจริง (Live) แล้ว");
       });
@@ -4626,8 +4815,29 @@
       } catch (_e) { /* ignore */ }
     }
 
+    // Auto-rebroadcast saved local scores whenever a phone/laptop wakes up or regains internet!
+    window.addEventListener("online", () => {
+      connectHttpsRelay();
+      if (!IS_DASHBOARD_PAGE && !IS_RESULT_PAGE) {
+        setTimeout(() => rebroadcastLocalEntriesToMqtt(true, true), 500);
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        pollHttpsRelay("15m");
+        if (!IS_DASHBOARD_PAGE && !IS_RESULT_PAGE) {
+          setTimeout(() => rebroadcastLocalEntriesToMqtt(false, true), 400);
+        }
+      }
+    });
+
     renderAll();
     connectMqtt();
+    connectHttpsRelay();
+    // On faculty scoring tabs, automatically push any previously saved localStorage scores over Port-443 HTTPS + MQTT on load!
+    if (!IS_DASHBOARD_PAGE && !IS_RESULT_PAGE) {
+      setTimeout(() => rebroadcastLocalEntriesToMqtt(true, true), 1500);
+    }
     setInterval(publishPresence, 20000);
   }
 
