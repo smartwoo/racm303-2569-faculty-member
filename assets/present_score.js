@@ -3164,9 +3164,10 @@
   function buildRevealSlides(data) {
     const slides = [{ kind: "intro", phase: "intro" }];
 
-    // Epidemiology (Form 4A): Streamlined Top 3-2-1 ceremony!
-    // 1. Show scores of Ranks 3, 2, 1 together (/100) -> 2. Reveal Rank 3 first -> 3. Reveal Ranks 1 & 2 simultaneously!
+    // Epidemiology (Form 4A): Streamlined 5-slide ceremony!
+    // 1. Intro -> 2. Show scores of Ranks 9–4 (anonymous, no group names) -> 3. Show scores of Ranks 3, 2, 1 (/100) -> 4. Reveal Rank 3 -> 5. Reveal Ranks 1 & 2 simultaneously!
     if (state.mode === "epi") {
+      slides.push({ kind: "epi_ranks9to4_scores", phase: "epi_9to4" });
       slides.push({ kind: "epi_top3_scores", phase: "epi_scores" });
       slides.push({ kind: "epi_rank3_reveal", phase: "epi_r3" });
       slides.push({ kind: "epi_dual21_reveal", phase: "epi_r12" });
@@ -3378,7 +3379,7 @@
   };
   function getStageBgmTrackKey(slideKind) {
     if (["intro", "cat_score", "cat_reveal"].includes(slideKind)) return "intro";
-    if (["bottom7to9_show", "bottom7to9_fb", "mid4to6_show", "mid4to6_fb"].includes(slideKind)) return "mid";
+    if (["bottom7to9_show", "bottom7to9_fb", "mid4to6_show", "mid4to6_fb", "epi_ranks9to4_scores"].includes(slideKind)) return "mid";
     if (["rank3_score", "rank3_reveal", "dual21_scores", "epi_top3_scores", "epi_rank3_reveal"].includes(slideKind)) return "crown";
     if (["dual21_reveal", "epi_dual21_reveal", "finale"].includes(slideKind)) return "winner";
     return "";
@@ -3785,7 +3786,8 @@
     // Clean Phase Progress Pills at the top
     const phaseDefs = [
       { id: "intro", label: "เริ่ม" },
-      { id: "epi_scores", label: "📊 คะแนน 3–2–1" },
+      { id: "epi_9to4", label: "📊 คะแนน 9–4" },
+      { id: "epi_scores", label: "🏆 คะแนน 3–2–1" },
       { id: "epi_r3", label: "🥉 เฉลยอันดับ 3" },
       { id: "epi_r12", label: "🥈🥇 เฉลยอันดับ 1–2" },
       { id: "cat1", label: `📚 ส.1 (/${mObj.partMax[1]})` },
@@ -3816,8 +3818,11 @@
       headSub = !data.ready
         ? `🔴 Live Sync จากหน้าลงคะแนนอาจารย์ (ได้รับคะแนนที่ Save/Submit แล้ว ${data.liveGradedCount} / 9 กลุ่ม · ${data.totalSubmissions} ใบคะแนน) — กด → / ← หรือคลิกซ้าย/ขวาเพื่อซ้อมเลื่อนสไลด์และทดสอบเพลงได้ทันที`
         : (state.mode === "epi"
-          ? `① โชว์คะแนนอันดับ 3, 2, 1 พร้อมกัน (/100) → ② เฉลยชื่อกลุ่มอันดับที่ 3 → ③ เฉลยชื่อกลุ่มอันดับที่ 1 และ 2 พร้อมกัน!`
+          ? `① โชว์คะแนนอันดับ 9–4 (ไม่บอกชื่อกลุ่ม) → ② โชว์คะแนนอันดับ 3, 2, 1 (/100) → ③ เฉลยอันดับ 3 → ④ เฉลยอันดับ 1 และ 2 พร้อมกัน!`
           : `① Highest ส.1 (/${mObj.partMax[1]}) → ② Highest Q&A (/${mObj.partMax[2]}) → ③ Highest ส.3 (/${mObj.partMax[3]}) → ④ อันดับ 7–9 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑤ อันดับ 4–6 (ขึ้น 3 แผ่นป้ายพร้อมกัน + ไล่ข้อเสนอแนะ) → ⑥ อันดับ 1–3!`);
+    } else if (curSlide.kind === "epi_ranks9to4_scores") {
+      headTitleHtml = `📊 คะแนนเฉลี่ยรวม อันดับที่ 9 – 4 (ไม่ระบุชื่อกลุ่ม) — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`;
+      headSub = `แสดงช่วงคะแนนเฉลี่ยรวม /100 ของอันดับที่ 9 ถึง 4 โดยไม่เปิดเผยชื่อกลุ่ม · กดถัดไปเพื่อเข้าสู่รอบคะแนน 3 อันดับสูงสุด!`;
     } else if (curSlide.kind === "epi_top3_scores") {
       headTitleHtml = `🏆 คะแนนสูงสุด 3 อันดับแรก (อันดับ 3 · 2 · 1) — ${esc(modeTitleSplit.th)}<br><span class="ps-title-en">${esc(modeTitleSplit.en)}</span>`;
       headSub = `เปิดเผยคะแนนเฉลี่ยรวม /100 ของทั้ง 3 อันดับแรกพร้อมกันก่อน · กดถัดไปเพื่อเฉลยชื่อกลุ่มอันดับที่ 3!`;
@@ -3866,8 +3871,10 @@
 
     // Dynamic Next CTA button text (always active so presenter can click Next/Back anytime)
     if (nextSlide) {
-      if (nextSlide.kind === "epi_top3_scores") {
-        nextCta = `📊 โชว์คะแนนอันดับ 3 · 2 · 1 พร้อมกัน (/100) →`;
+      if (nextSlide.kind === "epi_ranks9to4_scores") {
+        nextCta = `📊 โชว์คะแนนอันดับ 9–4 (ไม่บอกชื่อกลุ่ม) →`;
+      } else if (nextSlide.kind === "epi_top3_scores") {
+        nextCta = `🏆 โชว์คะแนนอันดับ 3 · 2 · 1 พร้อมกัน (/100) →`;
       } else if (nextSlide.kind === "epi_rank3_reveal") {
         nextCta = `🥉 กดเพื่อเฉลยชื่อกลุ่ม อันดับที่ 3 →`;
       } else if (nextSlide.kind === "epi_dual21_reveal") {
@@ -4280,6 +4287,30 @@
           </div>
         ` : ""}
       `;
+    } else if (curSlide.kind === "epi_ranks9to4_scores") {
+      // Epidemiology: Show scores for Ranks 9 down to 4 WITHOUT revealing any group names!
+      const rankList = [9, 8, 7, 6, 5, 4];
+      stageBodyHtml = `
+        <div class="ps-epi-9to4-grid">
+          ${rankList.map((rk) => {
+            const row = data.rankMap[rk] || null;
+            const isMid = rk <= 6;
+            const val = row && row.mean !== null ? row.mean : null;
+            return `
+              <div class="ps-epi-9to4-card ${isMid ? "is-tier-mid" : ""}">
+                <span class="ps-epi-9to4-rank">${isMid ? "✨" : "🌟"} อันดับที่ ${rk}</span>
+                <div class="ps-epi-9to4-score" id="psHeroScoreVal${rk}" data-target-score="${val !== null ? val : ""}">
+                  ${val !== null ? fmtNum(val, 2) : "—"}
+                </div>
+                <div class="ps-epi-9to4-sub">/ 100 คะแนน · ไม่ระบุชื่อกลุ่ม</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div style="text-align:center;font-size:13.5px;color:#cbd5e1;margin-top:4px">
+          🔒 แสดงเฉพาะคะแนนเฉลี่ยรวมของอันดับที่ 9–4 โดยไม่เปิดเผยชื่อกลุ่ม · กด <strong>Space / →</strong> เพื่อดูคะแนน 3 อันดับสูงสุด (3 · 2 · 1)
+        </div>
+      `;
     } else if (curSlide.kind === "epi_top3_scores" || curSlide.kind === "epi_rank3_reveal" || curSlide.kind === "epi_dual21_reveal") {
       // Epidemiology Top 3-2-1 Ceremony:
       // Step 1 (epi_top3_scores): Show scores of Rank 3, 2, 1 together (/100) with ? ? ? names
@@ -4608,7 +4639,14 @@
 
     // Trigger animations on forward transitions
     if (triggerFx) {
-      if (curSlide.kind === "epi_top3_scores") {
+      if (curSlide.kind === "epi_ranks9to4_scores") {
+        for (const rk of [9, 8, 7, 6, 5, 4]) {
+          const row = data.rankMap[rk];
+          if (row && row.mean !== null) {
+            animateScoreCount(document.getElementById(`psHeroScoreVal${rk}`), row.mean);
+          }
+        }
+      } else if (curSlide.kind === "epi_top3_scores") {
         if (data.top3[2] && data.top3[2].mean !== null) {
           animateScoreCount(document.getElementById("psHeroScoreVal3"), data.top3[2].mean);
         }
