@@ -24,6 +24,7 @@
     "wss://broker.emqx.io:8084/mqtt"
   ];
   const NTFY_BASE = "https://ntfy.sh";
+  const DWEET_BASE = "https://dweet.cc";
 
   const SESSION_KEYS = {
     live: "rm303ay69live",
@@ -902,16 +903,36 @@
   }
 
   // ========================================================================
-  // Port-443 HTTPS Real-Time Sync Relay (ntfy.sh SSE + REST)
-  // Unblockable through hospital / university WiFi firewalls that block 8084/8884!
+  // Port-443 HTTPS Real-Time Sync Relays (ntfy.sh SSE/REST + dweet.cc REST)
+  // Dual independent domains over standard HTTPS Port 443 to penetrate strict hospital/university Wi-Fi!
   // ========================================================================
   let httpsEventSource = null;
   let httpsPollTimer = null;
   const httpsPublishTimers = {};
+  const dweetPublishTimers = {};
   const seenHttpsMsgIds = new Set();
 
   function ntfyTopic() {
     return `racm303_2569_ps_v1_${SESSION_KEYS[state.sessionType]}`;
+  }
+
+  function dweetThing(modeId, judgeSlug) {
+    return `racm303_2569_${SESSION_KEYS[state.sessionType]}_${modeId}_${judgeSlug}`;
+  }
+
+  function compactEntryForRelay(entry) {
+    return {
+      scores: entry && entry.scores && typeof entry.scores === "object" ? { ...entry.scores } : {},
+      feedback: {
+        good: (entry && entry.feedback && entry.feedback.good) || "",
+        gap: (entry && entry.feedback && entry.feedback.gap) || "",
+        next: (entry && entry.feedback && entry.feedback.next) || ""
+      },
+      submitted: Boolean(entry && entry.submitted),
+      submittedAt: (entry && entry.submittedAt) || null,
+      wasSubmitted: Boolean(entry && entry.wasSubmitted),
+      updatedAt: Number(entry && entry.updatedAt) || 0
+    };
   }
 
   function disconnectHttpsRelay() {
@@ -924,6 +945,7 @@
       httpsPollTimer = null;
     }
     state.connectedBrokers.delete("https443");
+    state.connectedBrokers.delete("dweet443");
   }
 
   function handleHttpsPayloadText(rawMessage, msgId) {
@@ -978,12 +1000,60 @@
       .catch(() => {});
   }
 
+  function pollDweetRelay(modeId) {
+    const m = modeId || state.mode;
+    const slugs = (IS_DASHBOARD_PAGE || IS_RESULT_PAGE)
+      ? FACULTY.map((f) => f.slug)
+      : (state.judgeSlug ? [state.judgeSlug] : []);
+    if (!slugs.length) return Promise.resolve(0);
+
+    return Promise.all(
+      slugs.map((slug) =>
+        fetch(`${DWEET_BASE}/get/latest/dweet/for/${dweetThing(m, slug)}`, { cache: "no-store" })
+          .then((res) => {
+            if (!res.ok) return null;
+            state.connectedBrokers.add("dweet443");
+            updateSyncIndicator();
+            return res.json();
+          })
+          .then((j) => {
+            if (!j || j.this !== "succeeded" || !Array.isArray(j.with) || !j.with[0]) return 0;
+            const rawP = j.with[0].content && j.with[0].content.p;
+            if (!rawP) return 0;
+            const bundle = JSON.parse(rawP);
+            if (!bundle || bundle.clientId === clientId || !bundle.groups || typeof bundle.groups !== "object") return 0;
+            let count = 0;
+            for (const gKey of Object.keys(bundle.groups)) {
+              const gid = parseInt(gKey, 10);
+              const entry = bundle.groups[gKey];
+              if (gid >= 1 && gid <= 9 && entry && entry.updatedAt > 0) {
+                const applied = applyIncomingEntry(m, slug, gid, entry, false);
+                if (applied) {
+                  count++;
+                  if (IS_DASHBOARD_PAGE || state.view === "dashboard") {
+                    const fresh = getEntry(m, slug, gid);
+                    if (fresh) {
+                      publishEntryToMqttOnly(m, slug, gid, fresh);
+                      publishEntryToHttps(m, slug, gid, fresh);
+                    }
+                  }
+                }
+              }
+            }
+            return count;
+          })
+          .catch(() => 0)
+      )
+    ).then((counts) => counts.reduce((a, b) => a + b, 0));
+  }
+
   function connectHttpsRelay() {
     disconnectHttpsRelay();
     const topic = ntfyTopic();
-    // 1. Immediate 12-hour catch-up over standard HTTPS Port 443
+    // 1. Immediate catch-up over BOTH independent Port-443 HTTPS relays (ntfy.sh + dweet.cc)
     pollHttpsRelay("12h");
-    // 2. Live SSE stream over standard HTTPS Port 443
+    pollDweetRelay(state.mode);
+    // 2. Live SSE stream over standard HTTPS Port 443 (ntfy.sh)
     if (typeof EventSource === "function") {
       try {
         const es = new EventSource(`${NTFY_BASE}/${topic}/sse?since=1m`);
@@ -1009,6 +1079,7 @@
     const intervalMs = (IS_DASHBOARD_PAGE || IS_RESULT_PAGE) ? 18000 : 45000;
     httpsPollTimer = setInterval(() => {
       pollHttpsRelay("5m");
+      pollDweetRelay(state.mode);
       if (IS_DASHBOARD_PAGE || IS_RESULT_PAGE) {
         const prefix = topicPrefix();
         for (const c of state.mqttClients) {
@@ -1028,7 +1099,7 @@
       mode: modeId,
       judge: judgeSlug,
       groupId,
-      entry
+      entry: compactEntryForRelay(entry)
     });
     return fetch(`${NTFY_BASE}/${topic}`, {
       method: "POST",
@@ -1041,17 +1112,61 @@
           state.connectedBrokers.add("https443");
           state.lastSyncTime = new Date();
           updateSyncIndicator();
+          return true;
         }
+        return false;
       })
-      .catch(() => {});
+      .catch(() => false);
+  }
+
+  function publishJudgeBundleToDweet(modeId, judgeSlug) {
+    const m = state.entries[modeId] || {};
+    const j = m[judgeSlug] || {};
+    const groups = {};
+    let count = 0;
+    for (const gKey of Object.keys(j)) {
+      const gid = parseInt(gKey, 10);
+      const entry = j[gKey];
+      if (gid >= 1 && gid <= 9 && entry && entry.updatedAt > 0) {
+        groups[String(gid)] = compactEntryForRelay(entry);
+        count++;
+      }
+    }
+    if (!count) return Promise.resolve(false);
+    const payload = JSON.stringify({
+      v: 1,
+      clientId,
+      mode: modeId,
+      judge: judgeSlug,
+      ts: Date.now(),
+      groups
+    });
+    return fetch(`${DWEET_BASE}/dweet/for/${dweetThing(modeId, judgeSlug)}`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "p=" + encodeURIComponent(payload)
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.this === "succeeded") {
+          state.connectedBrokers.add("dweet443");
+          state.lastSyncTime = new Date();
+          updateSyncIndicator();
+          return true;
+        }
+        return false;
+      })
+      .catch(() => false);
   }
 
   let rebroadcastCooldown = 0;
   function rebroadcastLocalEntriesToMqtt(force, alsoHttps) {
     const now = Date.now();
-    if (!force && now - rebroadcastCooldown < 4000) return;
+    if (!force && now - rebroadcastCooldown < 4000) return 0;
     rebroadcastCooldown = now;
     const toSend = [];
+    const judgeModes = new Set();
     // Only re-publish entries edited by this browser's selected judge (or all if on dashboard)
     for (const modeId of ["hs", "epi"]) {
       const m = state.entries[modeId] || {};
@@ -1062,6 +1177,7 @@
           const entry = j[gKey];
           if (entry && entry.updatedAt > 0) {
             toSend.push({ modeId, judgeSlug, groupId: parseInt(gKey, 10), entry });
+            judgeModes.add(`${modeId}|${judgeSlug}`);
           }
         }
       }
@@ -1074,6 +1190,16 @@
         }, idx * 240);
       }
     });
+    if (alsoHttps) {
+      let dIdx = 0;
+      for (const jm of judgeModes) {
+        const [modeId, judgeSlug] = jm.split("|");
+        setTimeout(() => {
+          publishJudgeBundleToDweet(modeId, judgeSlug);
+        }, dIdx * 200);
+        dIdx++;
+      }
+    }
     return toSend.length;
   }
 
@@ -1101,11 +1227,13 @@
         bc.postMessage({ type: "score", clientId, mode: modeId, judge: judgeSlug, groupId, entry });
       } catch (_) {}
     }
+    return sentAny;
   }
 
   function publishEntryToMqtt(modeId, judgeSlug, groupId, entry) {
     publishEntryToMqttOnly(modeId, judgeSlug, groupId, entry);
     publishEntryToHttps(modeId, judgeSlug, groupId, entry);
+    publishJudgeBundleToDweet(modeId, judgeSlug);
   }
 
   function flushDirtyQueue(client) {
@@ -1231,20 +1359,129 @@
     saveLocalStore();
 
     const k = `${modeId}|${judgeSlug}|${groupId}`;
+    const dk = `${modeId}|${judgeSlug}`;
     clearTimeout(publishTimers[k]);
     clearTimeout(httpsPublishTimers[k]);
+    clearTimeout(dweetPublishTimers[dk]);
     if (immediate) {
       publishEntryToMqttOnly(modeId, judgeSlug, groupId, entry);
       publishEntryToHttps(modeId, judgeSlug, groupId, entry);
+      publishJudgeBundleToDweet(modeId, judgeSlug);
     } else {
       publishTimers[k] = setTimeout(() => {
         publishEntryToMqttOnly(modeId, judgeSlug, groupId, entry);
       }, 220);
-      // Polite 1.2s debounce on Port-443 HTTPS while typing; instant 0ms on Save & Submit!
+      // Polite 1.2s/1.6s debounce on dual Port-443 HTTPS relays while typing; instant 0ms on Save & Submit!
       httpsPublishTimers[k] = setTimeout(() => {
         publishEntryToHttps(modeId, judgeSlug, groupId, entry);
       }, 1200);
+      dweetPublishTimers[dk] = setTimeout(() => {
+        publishJudgeBundleToDweet(modeId, judgeSlug);
+      }, 1600);
     }
+  }
+
+  function encodeScoreCode(payloadObj) {
+    const json = JSON.stringify(payloadObj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return "RACM303_SCORE_CODE::" + btoa(bin);
+  }
+
+  function decodeScoreCode(token) {
+    const b64 = String(token || "").replace(/^RACM303_SCORE_CODE::/, "").replace(/\s+/g, "");
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  }
+
+  function buildFacultyScoreCode(judgeSlug) {
+    const fac = getFaculty(judgeSlug);
+    const outEntries = { hs: {}, epi: {} };
+    let totalGroups = 0;
+    let submittedGroups = 0;
+    for (const modeId of ["hs", "epi"]) {
+      const m = state.entries[modeId] || {};
+      const j = m[judgeSlug] || {};
+      const grpMap = {};
+      for (const gKey of Object.keys(j)) {
+        const gid = parseInt(gKey, 10);
+        const entry = j[gKey];
+        if (gid >= 1 && gid <= 9 && entry && entry.updatedAt > 0) {
+          grpMap[String(gid)] = compactEntryForRelay(entry);
+          totalGroups++;
+          if (entry.submitted) submittedGroups++;
+        }
+      }
+      if (Object.keys(grpMap).length) {
+        outEntries[modeId][judgeSlug] = grpMap;
+      }
+    }
+    const token = encodeScoreCode({
+      v: 1,
+      app: "RACM303_2569_PresentScore",
+      sessionType: state.sessionType,
+      judge: judgeSlug,
+      exportedAt: Date.now(),
+      entries: outEntries
+    });
+    const label = fac ? fac.short : judgeSlug;
+    const header = `[RACM303 คะแนน ${label} · รวม ${totalGroups} กลุ่ม (ยืนยันแล้ว ${submittedGroups} กลุ่ม)]`;
+    return {
+      text: `${header}\n${token}`,
+      token,
+      totalGroups,
+      submittedGroups
+    };
+  }
+
+  function syncNowWithFeedback(judgeSlug) {
+    const toSend = [];
+    const judgeModes = new Set();
+    for (const modeId of ["hs", "epi"]) {
+      const m = state.entries[modeId] || {};
+      const j = m[judgeSlug] || {};
+      for (const gKey of Object.keys(j)) {
+        const entry = j[gKey];
+        if (entry && entry.updatedAt > 0) {
+          toSend.push({ modeId, judgeSlug, groupId: parseInt(gKey, 10), entry });
+          judgeModes.add(`${modeId}|${judgeSlug}`);
+        }
+      }
+    }
+    if (!toSend.length) {
+      return Promise.resolve({ count: 0, channels: [] });
+    }
+    let mqttOk = false;
+    toSend.forEach((item) => {
+      if (publishEntryToMqttOnly(item.modeId, item.judgeSlug, item.groupId, item.entry)) {
+        mqttOk = true;
+      }
+    });
+    const ntfyPromises = toSend.map((item, idx) =>
+      new Promise((resolve) => {
+        setTimeout(() => {
+          publishEntryToHttps(item.modeId, item.judgeSlug, item.groupId, item.entry).then(resolve);
+        }, idx * 180);
+      })
+    );
+    const dweetPromises = Array.from(judgeModes).map((jm) => {
+      const [modeId, slug] = jm.split("|");
+      return publishJudgeBundleToDweet(modeId, slug);
+    });
+    return Promise.all([
+      Promise.all(ntfyPromises).then((arr) => arr.some(Boolean)),
+      Promise.all(dweetPromises).then((arr) => arr.some(Boolean))
+    ]).then(([ntfyOk, dweetOk]) => {
+      const channels = [];
+      if (dweetOk) channels.push("HTTPS-443(A)");
+      if (ntfyOk) channels.push("HTTPS-443(B)");
+      if (mqttOk) channels.push("MQTT");
+      return { count: toSend.length, channels };
+    });
   }
 
   // ========================================================================
@@ -1698,7 +1935,8 @@
           </div>
         </div>
         <div class="ps-judge-actions">
-          <button type="button" class="ps-btn is-sm" id="psForceSyncBtn" style="background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700" title="ส่งคะแนนทั้งหมดที่กรอกไว้ขึ้นระบบซ้ำผ่าน HTTPS 443 + MQTT">🔄 ซิงค์คะแนนตอนนี้</button>
+          <button type="button" class="ps-btn is-sm" id="psForceSyncBtn" style="background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700" title="ส่งคะแนนทั้งหมดที่กรอกไว้ขึ้นระบบซ้ำผ่าน HTTPS 443 (2 ช่องทาง) + MQTT">🔄 ซิงค์คะแนนตอนนี้</button>
+          <button type="button" class="ps-btn is-sm" id="psCopyScoreCodeBtn" style="background:#eff6ff;border-color:#3b82f6;color:#1d4ed8;font-weight:700" title="คัดลอกรหัสคะแนนทั้งหมดส่งในแชทให้ประธาน (ใช้ได้ 100% แม้ Wi-Fi บล็อกเน็ต)">📋 คัดลอกรหัสส่งให้ประธาน</button>
           <button type="button" class="ps-btn is-sm" id="psChangeJudgeBtn">← เปลี่ยนชื่ออาจารย์</button>
           <button type="button" class="ps-btn is-sm" id="psToggleCompactBtn">
             ${state.compactRubric ? "📖 ขยายคำอธิบายเกณฑ์เต็ม" : "📋 ย่อเกณฑ์แบบกะทัดรัด"}
@@ -1895,9 +2133,57 @@
           if (!curE.submitted) syncVisibleFormIntoEntry(state.mode, curE);
           saveLocalStore();
         }
-        const n = rebroadcastLocalEntriesToMqtt(true, true);
+        forceSyncBtn.disabled = true;
+        forceSyncBtn.textContent = "⏳ กำลังซิงค์...";
+        syncNowWithFeedback(fac.slug).then((res) => {
+          forceSyncBtn.disabled = false;
+          forceSyncBtn.textContent = "🔄 ซิงค์คะแนนตอนนี้";
+          if (!res.count) {
+            showToast("ยังไม่มีคะแนนที่บันทึกไว้ในเครื่องนี้ครับ");
+          } else if (res.channels.length) {
+            showToast(`✅ ซิงค์สำเร็จ ${res.count} กลุ่ม (ผ่าน ${res.channels.join(" + ")})`);
+          } else {
+            showToast("⚠️ Wi-Fi บล็อกการส่งอัตโนมัติ — กดปุ่ม \"📋 คัดลอกรหัสส่งให้ประธาน\" ข้างๆ ส่งในแชทแทนได้ทันที!");
+          }
+        });
         pollHttpsRelay("12h");
-        showToast(`🔄 ซิงค์คะแนนทั้งหมดขึ้นระบบแล้ว (${n} รายการ · HTTPS 443 + MQTT)!`);
+        pollDweetRelay(state.mode);
+      });
+    }
+
+    const copyCodeBtn = document.getElementById("psCopyScoreCodeBtn");
+    if (copyCodeBtn) {
+      copyCodeBtn.addEventListener("click", () => {
+        if (!isOwn) {
+          const curE = ensureEntry(state.mode, fac.slug, g.id);
+          if (!curE.submitted) syncVisibleFormIntoEntry(state.mode, curE);
+          saveLocalStore();
+        }
+        const pack = buildFacultyScoreCode(fac.slug);
+        if (!pack.totalGroups) {
+          showToast("ยังไม่มีคะแนนที่กรอกไว้ในเครื่องนี้ครับ");
+          return;
+        }
+        const okMsg = `✅ คัดลอกรหัสคะแนนของ ${fac.short} (${pack.totalGroups} กลุ่ม · ยืนยัน ${pack.submittedGroups}) แล้ว! นำไปวางส่งในแชทให้ประธานได้เลย`;
+        const openCodeFallback = () => {
+          const modal = document.getElementById("psCodeModal");
+          const ta = document.getElementById("psCodeOutput");
+          if (modal && ta) {
+            ta.value = pack.text;
+            modal.hidden = false;
+            ta.focus();
+            ta.select();
+          } else {
+            fallbackCopy(pack.text, okMsg);
+          }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(pack.text)
+            .then(() => showToast(okMsg))
+            .catch(() => openCodeFallback());
+        } else {
+          openCodeFallback();
+        }
       });
     }
 
@@ -2286,6 +2572,8 @@
             <button type="button" class="ps-btn is-sm" id="psOpenRevealFromDashBtn" style="background:#fef08a;color:#713f12;border-color:#eab308;font-weight:700">🏆 เปิดเวทีประกาศผลจริง (Live) ↗</button>
             <button type="button" class="ps-btn is-primary is-sm" id="psExportCsvBtn">📥 ดาวน์โหลด Excel (.csv)</button>
             <button type="button" class="ps-btn is-soft is-sm" id="psCopyTsvBtn">📋 คัดลอกวาง Google Sheets</button>
+            <button type="button" class="ps-btn is-sm" id="psPullSyncNowBtn" style="background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700" title="ดึงคะแนนล่าสุดจากช่องทาง HTTPS 443 (ntfy + dweet) และ MQTT ทันที">🔄 ดึงคะแนนล่าสุด</button>
+            <button type="button" class="ps-btn is-sm" id="psPasteCodeBtn" style="background:#eff6ff;border-color:#3b82f6;color:#1d4ed8;font-weight:700" title="วางรหัสคะแนนที่อาจารย์คัดลอกส่งมาใน LINE/แชท เพื่อรวมเข้าตารางและขึ้นจอประกาศผลทันที">📥 วางรหัสคะแนนอาจารย์</button>
             <button type="button" class="ps-btn is-sm" id="psExportJsonBtn">💾 สำรอง JSON</button>
             <button type="button" class="ps-btn is-sm" id="psImportJsonBtn">📂 นำเข้า/รวม JSON</button>
             <a class="ps-btn is-sm" href="${GSHEET_URLS[state.mode]}" target="_blank" rel="noopener">📗 เปิด Google Sheet สำรอง ↗</a>
@@ -2525,6 +2813,33 @@
     }
     document.getElementById("psExportCsvBtn").addEventListener("click", () => exportDashboardCsv(state.mode));
     document.getElementById("psCopyTsvBtn").addEventListener("click", () => copyDashboardTsv(state.mode));
+    const pullBtn = document.getElementById("psPullSyncNowBtn");
+    if (pullBtn) {
+      pullBtn.addEventListener("click", () => {
+        pullBtn.disabled = true;
+        pullBtn.textContent = "⏳ กำลังดึง...";
+        const prefix = topicPrefix();
+        for (const c of state.mqttClients) {
+          if (c && c.connected) {
+            try { c.publish(`${prefix}/sync_req`, JSON.stringify({ clientId, ts: Date.now() }), { qos: 0, retain: false }); } catch (_) {}
+          }
+        }
+        Promise.all([pollHttpsRelay("12h"), pollDweetRelay(state.mode)]).then(([, dweetCount]) => {
+          pullBtn.disabled = false;
+          pullBtn.textContent = "🔄 ดึงคะแนนล่าสุด";
+          renderDashboardView();
+          showToast(dweetCount > 0 ? `✅ ดึงข้อมูลใหม่เพิ่ม ${dweetCount} รายการเรียบร้อย!` : "🔄 อัปเดตจากทุกช่องทาง (MQTT + HTTPS 443 x2) แล้ว");
+        });
+      });
+    }
+    const pasteCodeBtn = document.getElementById("psPasteCodeBtn");
+    if (pasteCodeBtn) {
+      pasteCodeBtn.addEventListener("click", () => {
+        openImportModal();
+        const ta = document.getElementById("psImportTextarea");
+        if (ta) setTimeout(() => ta.focus(), 50);
+      });
+    }
     document.getElementById("psExportJsonBtn").addEventListener("click", exportJsonBackup);
     document.getElementById("psImportJsonBtn").addEventListener("click", openImportModal);
 
@@ -4637,29 +4952,58 @@
 
   function mergeImportedPayload(rawText) {
     try {
-      const parsed = JSON.parse(rawText);
-      const src = parsed.entries || parsed;
+      const text = String(rawText || "").trim();
+      const payloads = [];
+      const codeMatches = text.match(/RACM303_SCORE_CODE::[A-Za-z0-9+/=]+/g);
+      if (codeMatches && codeMatches.length) {
+        for (const tok of codeMatches) {
+          payloads.push(decodeScoreCode(tok));
+        }
+      } else {
+        payloads.push(JSON.parse(text));
+      }
+
       let mergedCount = 0;
-      for (const modeId of ["hs", "epi"]) {
-        const m = src[modeId] || {};
-        for (const judgeSlug of Object.keys(m)) {
-          const j = m[judgeSlug] || {};
-          for (const gKey of Object.keys(j)) {
-            const gId = parseInt(gKey, 10);
-            const entry = j[gKey];
-            if (entry && entry.updatedAt) {
-              applyIncomingEntry(modeId, judgeSlug, gId, entry, false);
-              publishEntryToMqtt(modeId, judgeSlug, gId, entry);
-              mergedCount++;
+      const mergedJudges = new Set();
+      const judgeModes = new Set();
+      for (const parsed of payloads) {
+        const src = (parsed && parsed.entries) || parsed;
+        if (!src || typeof src !== "object") continue;
+        for (const modeId of ["hs", "epi"]) {
+          const m = src[modeId] || {};
+          for (const judgeSlug of Object.keys(m)) {
+            const j = m[judgeSlug] || {};
+            for (const gKey of Object.keys(j)) {
+              const gId = parseInt(gKey, 10);
+              const entry = j[gKey];
+              if (gId >= 1 && gId <= 9 && entry && entry.updatedAt) {
+                applyIncomingEntry(modeId, judgeSlug, gId, entry, false);
+                const fresh = getEntry(modeId, judgeSlug, gId) || entry;
+                publishEntryToMqttOnly(modeId, judgeSlug, gId, fresh);
+                publishEntryToHttps(modeId, judgeSlug, gId, fresh);
+                mergedCount++;
+                mergedJudges.add(judgeSlug);
+                judgeModes.add(`${modeId}|${judgeSlug}`);
+              }
             }
           }
         }
       }
-      showToast(`นำเข้าและซิงค์ข้อมูลสำเร็จ (${mergedCount} รายการ)!`);
+      for (const jm of judgeModes) {
+        const [modeId, judgeSlug] = jm.split("|");
+        publishJudgeBundleToDweet(modeId, judgeSlug);
+      }
+      if (!mergedCount) {
+        showToast("ไม่พบรายการคะแนนในข้อความที่วาง กรุณาตรวจสอบอีกครั้ง");
+        return;
+      }
+      const ta = document.getElementById("psImportTextarea");
+      if (ta) ta.value = "";
+      showToast(`✅ รวมคะแนนสำเร็จ ${mergedJudges.size} ท่าน (${mergedCount} กลุ่ม) และซิงค์ขึ้นทุกจอแล้ว!`);
       closeImportModal();
       renderAll();
     } catch (err) {
-      showToast("ไฟล์ JSON ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง");
+      showToast("รหัสคะแนนหรือไฟล์ JSON ไม่ถูกต้อง กรุณาวางให้ครบทั้งข้อความแล้วลองใหม่ครับ");
     }
   }
 
@@ -4681,6 +5025,7 @@
         if (firstOrdered) state.activeGroup = firstOrdered.id;
         ensureValidActiveGroup();
         publishPresence();
+        pollDweetRelay(state.mode);
         renderAll();
       });
     });
@@ -4777,7 +5122,7 @@
       });
     }
 
-    // Import modal events
+    // Import modal events (Dashboard)
     const closeBtn = document.getElementById("psImportCloseBtn");
     if (closeBtn) closeBtn.addEventListener("click", closeImportModal);
     const fileInp = document.getElementById("psImportFile");
@@ -4796,6 +5141,30 @@
       pasteBtn.addEventListener("click", () => {
         const ta = document.getElementById("psImportTextarea");
         if (ta && ta.value.trim()) mergeImportedPayload(ta.value.trim());
+      });
+    }
+
+    // Score-code fallback modal events (Faculty Score Page — for iOS/Safari manual copy)
+    const codeCloseBtn = document.getElementById("psCodeCloseBtn");
+    if (codeCloseBtn) {
+      codeCloseBtn.addEventListener("click", () => {
+        const modal = document.getElementById("psCodeModal");
+        if (modal) modal.hidden = true;
+      });
+    }
+    const codeSelectCopyBtn = document.getElementById("psCodeSelectCopyBtn");
+    if (codeSelectCopyBtn) {
+      codeSelectCopyBtn.addEventListener("click", () => {
+        const ta = document.getElementById("psCodeOutput");
+        if (!ta) return;
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("✅ คัดลอกรหัสคะแนนเรียบร้อย! นำไปวางส่งในแชทให้ประธานได้เลย");
+        } catch (_) {
+          showToast("เลือกข้อความทั้งหมดให้แล้ว — กด Copy/คัดลอก บนมือถือแล้วส่งให้ประธานได้เลยครับ");
+        }
       });
     }
 
@@ -4825,6 +5194,7 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         pollHttpsRelay("15m");
+        pollDweetRelay(state.mode);
         if (!IS_DASHBOARD_PAGE && !IS_RESULT_PAGE) {
           setTimeout(() => rebroadcastLocalEntriesToMqtt(false, true), 400);
         }
@@ -4834,7 +5204,7 @@
     renderAll();
     connectMqtt();
     connectHttpsRelay();
-    // On faculty scoring tabs, automatically push any previously saved localStorage scores over Port-443 HTTPS + MQTT on load!
+    // On faculty scoring tabs, automatically push any previously saved localStorage scores over dual Port-443 HTTPS + MQTT on load!
     if (!IS_DASHBOARD_PAGE && !IS_RESULT_PAGE) {
       setTimeout(() => rebroadcastLocalEntriesToMqtt(true, true), 1500);
     }
