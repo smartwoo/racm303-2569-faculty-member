@@ -1,15 +1,17 @@
 /* ==========================================================================
    RACM 303 (2569) — Form 1A Global Rating Scale (GRS) Evaluation App
    Faculty Member Portal ONLY (racm303-2569-faculty-member)
-   - Evaluates individual 3rd-year medical students in each advisor's OWN
-     fieldwork group (9 sites · 12 advisors · 169 students from data_roster.js)
+   - Unified 9 Fieldwork Groups (169 students from #fieldwork / data_roster.js):
+     Co-advisor groups (Sites 2, 5, 8) are merged cleanly with slash (" / ")
+     so co-advisors share one link (?site=1..9) and live evaluation workspace.
+     Legacy ?advisor=<slug> links remain 100% backward-compatible.
    - Exact official RACM 303 Form 1A: Attendance + 11 GRS items (4..0 & NA)
      + Overall Grade (O/S/M/U) + Long-term tracking comment + Signature/Date
    - Dual Entry Modes: Full Rubric Cards Mode & Quick Official Matrix Mode
    - Online Auto-Save & AES-256-GCM Encrypted Multi-Channel Real-Time Sync:
      localStorage + BroadcastChannel + Dual WSS MQTT + Dual HTTPS-443 (ntfy + dweet)
-   - Official A4 Print / Export PDF (Single Student / Full Group / Summary / Rubric)
-     + Excel CSV + Google Sheets TSV + JSON Backup/Merge + Offline Backup Code
+   - Direct One-Click "Save as PDF" (.pdf file download via vendored html2canvas + jsPDF)
+     + Optional Browser Print fallback + Excel CSV + Google Sheets TSV + JSON Backup
    ========================================================================== */
 (function () {
   "use strict";
@@ -27,8 +29,7 @@
     test: "rm303ay69f1atest"
   };
 
-  // High-entropy faculty-only crypto passphrase for AES-256-GCM sync payload protection
-  // (Ensures student behavioral grades & comments are NEVER sent in plaintext on public relays)
+  // High-entropy faculty-only passphrase for AES-256-GCM sync payload protection
   const CRYPTO_PASSPHRASE = "RACM303::2569::Mahidol::ComMed::Form1A::GRS::FacultyOnly::v1::#9Sites169Stu";
 
   const THAI_MONTHS = [
@@ -40,13 +41,13 @@
   // Official RACM 303 (2569) Form 1A Specification (Verbatim from Manual/PDF)
   // ========================================================================
   const SCALE_COLS = [
-    { key: "4",   val: 4,    label: "4",   grade: "O",  group: "ดีมาก",      anchor: "บกพร่องน้อยมาก มีจุดเด่นประทับใจ", cls: "O"  },
-    { key: "3.5", val: 3.5,  label: "3.5", grade: "S",  group: "ดี",         anchor: "บกพร่องน้อย แก้ไขแล้วดีขึ้น",     cls: "S"  },
-    { key: "3",   val: 3,    label: "3",   grade: "S",  group: "ดี",         anchor: "บกพร่องน้อย แก้ไขแล้วดีขึ้น",     cls: "S"  },
-    { key: "2.5", val: 2.5,  label: "2.5", grade: "S",  group: "พอใจ",       anchor: "บกพร่องบ้าง ตัดสินผ่านได้",       cls: "P"  },
-    { key: "2",   val: 2,    label: "2",   grade: "S",  group: "พอใจ",       anchor: "บกพร่องบ้าง ตัดสินผ่านได้",       cls: "P"  },
-    { key: "1.5", val: 1.5,  label: "1.5", grade: "M",  group: "ไม่ดี",      anchor: "บกพร่องมาก ต้องปรับปรุง",         cls: "M"  },
-    { key: "0",   val: 0,    label: "0",   grade: "U",  group: "ไม่ดี",      anchor: "ใช้ไม่ได้",                        cls: "U"  },
+    { key: "4",   val: 4,    label: "4",   grade: "O",  group: "ดีมาก",         anchor: "บกพร่องน้อยมาก มีจุดเด่นประทับใจ", cls: "O"  },
+    { key: "3.5", val: 3.5,  label: "3.5", grade: "S",  group: "ดี",            anchor: "บกพร่องน้อย แก้ไขแล้วดีขึ้น",     cls: "S"  },
+    { key: "3",   val: 3,    label: "3",   grade: "S",  group: "ดี",            anchor: "บกพร่องน้อย แก้ไขแล้วดีขึ้น",     cls: "S"  },
+    { key: "2.5", val: 2.5,  label: "2.5", grade: "S",  group: "พอใจ",          anchor: "บกพร่องบ้าง ตัดสินผ่านได้",       cls: "P"  },
+    { key: "2",   val: 2,    label: "2",   grade: "S",  group: "พอใจ",          anchor: "บกพร่องบ้าง ตัดสินผ่านได้",       cls: "P"  },
+    { key: "1.5", val: 1.5,  label: "1.5", grade: "M",  group: "ไม่ดี",         anchor: "บกพร่องมาก ต้องปรับปรุง",         cls: "M"  },
+    { key: "0",   val: 0,    label: "0",   grade: "U",  group: "ไม่ดี",         anchor: "ใช้ไม่ได้",                        cls: "U"  },
     { key: "NA",  val: "NA", label: "NA",  grade: "NA", group: "ประเมินไม่ได้", anchor: "ประเมินไม่ได้",                   cls: "NA" }
   ];
 
@@ -178,64 +179,102 @@
   const ALL_ITEMS = DOMAINS.flatMap((d) => d.items.map((it) => ({ ...it, domainNo: d.no, domainTitle: d.title, sectionType: d.sectionType })));
 
   // ========================================================================
-  // Build Sites, Advisors, and Student Catalog directly from #fieldwork Data
+  // Build Unified 9 Fieldwork Sites & Slash-Combined Advisor Groups (#fieldwork)
   // ========================================================================
   const ROSTER_DATA = window.RACM_ROSTER_DATA || { students: [], courseTeachers: [] };
   const SCHED_DATA = window.RACM_SCHEDULE_DATA || { fieldworkSites: [] };
 
+  const LEGACY_SLUG_TO_GROUP = new Map();
+
   const SITES = (SCHED_DATA.fieldworkSites || []).map((site) => {
+    const groupSlug = `s${site.id}`;
     const students = (ROSTER_DATA.students || [])
       .filter((s) => s.area === site.shortName)
       .map((s, idx) => ({
         ...s,
         orderInSite: idx + 1,
         siteId: site.id,
+        groupSlug,
         siteShort: site.shortName,
         siteHospital: site.hospital,
         siteProvince: site.province,
         localPhoto: `assets/photos/${encodeURIComponent(s.id)}.jpg`
       }));
-    const advisors = (site.advisorList || []).map((a) => ({
+
+    const members = (site.advisorList || []).map((a) => ({
       slug: a.slug,
       name: a.name,
       short: a.shortName || a.name,
       initials: a.initials || "อจ",
-      photo: a.localPhoto || `assets/photos/advisor_${encodeURIComponent(a.slug)}.jpg`,
+      photo: a.localPhoto || `assets/photos/advisor_${encodeURIComponent(a.slug)}.jpg`
+    }));
+
+    // Join co-advisors cleanly with " / " (Sites 2, 5, 8)
+    const fullNameSlash = members.length ? members.map((m) => m.name).join(" / ") : (site.advisors || "");
+    const shortNameSlash = members.length ? members.map((m) => m.short).join(" / ") : (site.advisors || "");
+
+    // Register canonical and all legacy keys for seamless backward compatibility
+    LEGACY_SLUG_TO_GROUP.set(groupSlug, groupSlug);
+    LEGACY_SLUG_TO_GROUP.set(String(site.id), groupSlug);
+    LEGACY_SLUG_TO_GROUP.set(`site${site.id}`, groupSlug);
+    if (site.slug) LEGACY_SLUG_TO_GROUP.set(String(site.slug).toLowerCase(), groupSlug);
+    for (const m of members) {
+      LEGACY_SLUG_TO_GROUP.set(m.slug, groupSlug);
+    }
+
+    const advisorGroup = {
+      slug: groupSlug,
       siteId: site.id,
+      name: fullNameSlash,
+      short: shortNameSlash,
+      members,
+      legacySlugs: members.map((m) => m.slug),
       siteShort: site.shortName,
       siteHospital: site.hospital,
       siteProvince: site.province
-    }));
+    };
+
     return {
       id: site.id,
+      groupSlug,
       shortName: site.shortName,
       hospital: site.hospital,
       province: site.province,
       datesTH: site.datesTH || "",
       staffRef: site.staffRef || "",
-      advisorsText: site.advisors || "",
-      advisors,
+      advisorsText: fullNameSlash,
+      advisorsShort: shortNameSlash,
+      advisorGroup,
       students
     };
   });
 
-  const ADVISORS = SITES.flatMap((s) => s.advisors);
-  const ADVISOR_MAP = new Map(ADVISORS.map((a) => [a.slug, a]));
+  // 9 unified site-advisor groups (1 per fieldwork site)
+  const ADVISOR_GROUPS = SITES.map((s) => s.advisorGroup);
+  const GROUP_MAP = new Map(ADVISOR_GROUPS.map((g) => [g.slug, g]));
   const SITE_MAP = new Map(SITES.map((s) => [s.id, s]));
   const ALL_STUDENTS = SITES.flatMap((s) => s.students);
   const STUDENT_MAP = new Map(ALL_STUDENTS.map((st) => [st.id, st]));
 
-  function getAdvisor(slug) {
-    return ADVISOR_MAP.get(slug) || null;
+  function normalizeGroupSlug(rawKey) {
+    if (rawKey === null || rawKey === undefined) return "";
+    const clean = String(rawKey).trim().toLowerCase();
+    if (!clean) return "";
+    return LEGACY_SLUG_TO_GROUP.get(clean) || "";
+  }
+
+  function getAdvisorGroup(slugOrLegacy) {
+    const canon = normalizeGroupSlug(slugOrLegacy);
+    return GROUP_MAP.get(canon) || null;
   }
 
   function getSite(siteId) {
     return SITE_MAP.get(Number(siteId)) || null;
   }
 
-  function getAdvisorSite(slug) {
-    const adv = getAdvisor(slug);
-    return adv ? getSite(adv.siteId) : null;
+  function getGroupSite(slugOrLegacy) {
+    const grp = getAdvisorGroup(slugOrLegacy);
+    return grp ? getSite(grp.siteId) : null;
   }
 
   function getTodayThaiDate() {
@@ -250,27 +289,27 @@
   const initSession = urlParams.get("session") === "test" ? "test" : "live";
   const initViewParam = urlParams.get("view");
   const initView = ["evaluate", "summary", "overview", "rubric"].includes(initViewParam) ? initViewParam : "evaluate";
-  let initAdvisor = urlParams.get("advisor") || urlParams.get("judge") || "";
-  if (!initAdvisor && urlParams.get("site")) {
-    const sObj = getSite(parseInt(urlParams.get("site"), 10));
-    if (sObj && sObj.advisors[0]) initAdvisor = sObj.advisors[0].slug;
-  }
-  if (!initAdvisor) {
+
+  let initGroupSlug =
+    normalizeGroupSlug(urlParams.get("site")) ||
+    normalizeGroupSlug(urlParams.get("advisor")) ||
+    normalizeGroupSlug(urlParams.get("judge")) ||
+    "";
+
+  if (!initGroupSlug) {
     try {
-      const saved = localStorage.getItem("racm303_f1a_last_advisor") || "";
-      if (ADVISOR_MAP.has(saved)) initAdvisor = saved;
+      const saved = localStorage.getItem("racm303_f1a_last_group") || localStorage.getItem("racm303_f1a_last_advisor") || "";
+      initGroupSlug = normalizeGroupSlug(saved);
     } catch (_) {}
   }
-  if (initAdvisor && !ADVISOR_MAP.has(initAdvisor)) initAdvisor = "";
 
   const initStudentParam = urlParams.get("student") || "";
-
   const clientId = "f1a_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36).slice(-4);
 
   const state = {
     sessionType: initSession,
     view: initView,
-    advisorSlug: initAdvisor,
+    groupSlug: initGroupSlug, // "s1" .. "s9"
     activeStudentId: initStudentParam,
     entryMode: (function () {
       try { return localStorage.getItem("racm303_f1a_entry_mode") === "matrix" ? "matrix" : "cards"; } catch (_) { return "cards"; }
@@ -279,12 +318,13 @@
     rosterCollapsed: false,
     rosterFilter: "all", // all | pending | saved | O | S | M | U
     rosterSearch: "",
-    // entries[advisorSlug][studentId] = { attendance, scores, overall, comment, submitted, submittedAt, wasSubmitted, updatedAt, evalDate, signerName }
+    // entries["s1".."s9"][studentId] = { attendance, scores, overall, comment, submitted, submittedAt, wasSubmitted, updatedAt, evalDate, signerName }
     entries: {},
     mqttClients: [],
     connectedBrokers: new Set(),
     lastSyncTime: null,
-    dirtyQueue: []
+    dirtyQueue: [],
+    isExportingPdf: false
   };
 
   let bc = null;
@@ -302,8 +342,36 @@
     return `racm303_2569_f1a_v1_${SESSION_KEYS[state.sessionType]}_e9c4`;
   }
 
-  function dweetThing(advisorSlug, partIdx) {
-    return `racm303_2569_f1a_${SESSION_KEYS[state.sessionType]}_${advisorSlug}_p${partIdx}`;
+  function dweetThing(groupSlug, partIdx) {
+    return `racm303_2569_f1a_${SESSION_KEYS[state.sessionType]}_${groupSlug}_p${partIdx}`;
+  }
+
+  function migrateAndNormalizeEntries(rawEntries) {
+    const out = {};
+    if (!rawEntries || typeof rawEntries !== "object") return out;
+    for (const rawKey of Object.keys(rawEntries)) {
+      const canon = normalizeGroupSlug(rawKey);
+      if (!canon) continue;
+      const grp = getAdvisorGroup(canon);
+      const map = rawEntries[rawKey] || {};
+      if (!out[canon]) out[canon] = {};
+      for (const stuId of Object.keys(map)) {
+        const stu = STUDENT_MAP.get(stuId);
+        const e = map[stuId];
+        if (!stu || !grp || stu.siteId !== grp.siteId || !e || typeof e !== "object") continue;
+        const prev = out[canon][stuId];
+        const incTs = Number(e.updatedAt) || 0;
+        const prevTs = prev ? (Number(prev.updatedAt) || 0) : -1;
+        if (!prev || incTs >= prevTs) {
+          out[canon][stuId] = { ...e };
+          // Upgrade single-advisor default signer on co-advisor groups if not customized
+          if (grp.members.length > 1 && grp.members.some((m) => m.name === out[canon][stuId].signerName)) {
+            out[canon][stuId].signerName = grp.name;
+          }
+        }
+      }
+    }
+    return out;
   }
 
   function loadLocalStore() {
@@ -312,7 +380,7 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object" && parsed.entries) {
-          state.entries = parsed.entries;
+          state.entries = migrateAndNormalizeEntries(parsed.entries);
           return;
         }
       }
@@ -322,12 +390,12 @@
 
   function saveLocalStore() {
     try {
-      localStorage.setItem(storageKey(), JSON.stringify({ v: 1, savedAt: Date.now(), entries: state.entries }));
+      localStorage.setItem(storageKey(), JSON.stringify({ v: 2, savedAt: Date.now(), entries: state.entries }));
     } catch (_) {}
   }
 
   function ensureValidActiveStudent() {
-    const site = getAdvisorSite(state.advisorSlug);
+    const site = getGroupSite(state.groupSlug);
     if (!site || !site.students.length) {
       state.activeStudentId = "";
       return;
@@ -351,36 +419,38 @@
     };
   }
 
-  function getEntry(advisorSlug, studentId) {
-    return (state.entries[advisorSlug] && state.entries[advisorSlug][studentId]) || null;
+  function getEntry(groupSlug, studentId) {
+    const canon = normalizeGroupSlug(groupSlug);
+    return (canon && state.entries[canon] && state.entries[canon][studentId]) || null;
   }
 
-  function ensureEntry(advisorSlug, studentId) {
-    if (!state.entries[advisorSlug]) state.entries[advisorSlug] = {};
-    if (!state.entries[advisorSlug][studentId]) {
-      const adv = getAdvisor(advisorSlug);
-      state.entries[advisorSlug][studentId] = {
+  function ensureEntry(groupSlug, studentId) {
+    const canon = normalizeGroupSlug(groupSlug);
+    if (!state.entries[canon]) state.entries[canon] = {};
+    if (!state.entries[canon][studentId]) {
+      const grp = getAdvisorGroup(canon);
+      state.entries[canon][studentId] = {
         attendance: defaultAttendance(),
         scores: {},
         overall: "",
         comment: "",
         evalDate: getTodayThaiDate(),
-        signerName: adv ? adv.name : "",
+        signerName: grp ? grp.name : "",
         submitted: false,
         submittedAt: null,
         wasSubmitted: false,
         updatedAt: 0
       };
     }
-    const e = state.entries[advisorSlug][studentId];
+    const e = state.entries[canon][studentId];
     if (!e.attendance || typeof e.attendance !== "object") e.attendance = defaultAttendance();
     if (!e.scores || typeof e.scores !== "object") e.scores = {};
     if (typeof e.overall !== "string") e.overall = "";
     if (typeof e.comment !== "string") e.comment = "";
     if (typeof e.evalDate !== "string" || !e.evalDate) e.evalDate = getTodayThaiDate();
-    if (typeof e.signerName !== "string") {
-      const adv = getAdvisor(advisorSlug);
-      e.signerName = adv ? adv.name : "";
+    if (typeof e.signerName !== "string" || !e.signerName) {
+      const grp = getAdvisorGroup(canon);
+      e.signerName = grp ? grp.name : "";
     }
     return e;
   }
@@ -499,10 +569,7 @@
   async function encryptPayloadObj(obj) {
     const plainBytes = new TextEncoder().encode(JSON.stringify(obj));
     const key = await getSyncCryptoKey();
-    if (!key) {
-      // Fallback only if opened via non-secure file:// origin without Web Crypto
-      return "F1A_PLAIN1:" + bytesToBase64(plainBytes);
-    }
+    if (!key) return "F1A_PLAIN1:" + bytesToBase64(plainBytes);
     const iv = window.crypto.getRandomValues(new Uint8Array(12));
     const cipherBuf = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plainBytes);
     const combined = new Uint8Array(iv.length + cipherBuf.byteLength);
@@ -528,8 +595,7 @@
     }
     if (rawStr.startsWith("F1A_PLAIN1:")) {
       try {
-        const bytes = base64ToBytes(rawStr.slice("F1A_PLAIN1:".length));
-        return JSON.parse(new TextDecoder().decode(bytes));
+        return JSON.parse(new TextDecoder().decode(base64ToBytes(rawStr.slice("F1A_PLAIN1:".length))));
       } catch (_) {
         return null;
       }
@@ -709,7 +775,7 @@
   function pollDweetRelay(targetSlugs) {
     const slugs = Array.isArray(targetSlugs) && targetSlugs.length
       ? targetSlugs
-      : (state.view === "overview" ? ADVISORS.map((a) => a.slug) : (state.advisorSlug ? [state.advisorSlug] : ADVISORS.map((a) => a.slug)));
+      : (state.view === "overview" ? ADVISOR_GROUPS.map((g) => g.slug) : (state.groupSlug ? [state.groupSlug] : ADVISOR_GROUPS.map((g) => g.slug)));
     if (!slugs.length) return Promise.resolve(0);
     const bust = Date.now();
     const jobs = [];
@@ -770,16 +836,17 @@
     }
     httpsPollTimer = setInterval(() => {
       pollHttpsRelay("5m");
-      pollDweetRelay(state.view === "overview" ? ADVISORS.map((a) => a.slug) : (state.advisorSlug ? [state.advisorSlug] : []));
+      pollDweetRelay(state.view === "overview" ? ADVISOR_GROUPS.map((g) => g.slug) : (state.groupSlug ? [state.groupSlug] : []));
     }, 30000);
   }
 
-  async function publishEntryToMqttOnly(advisorSlug, studentId, entry) {
-    const topic = `${topicPrefix()}/entry/${advisorSlug}/${studentId}`;
+  async function publishEntryToMqttOnly(groupSlug, studentId, entry) {
+    const canon = normalizeGroupSlug(groupSlug);
+    const topic = `${topicPrefix()}/entry/${canon}/${studentId}`;
     const encStr = await encryptPayloadObj({
       type: "f1a_entry",
       clientId,
-      advisor: advisorSlug,
+      advisor: canon,
       studentId,
       entry: compactEntry(entry)
     });
@@ -796,22 +863,23 @@
       state.lastSyncTime = new Date();
       updateSyncIndicator();
     } else {
-      const key = `${advisorSlug}|${studentId}`;
+      const key = `${canon}|${studentId}`;
       if (!state.dirtyQueue.includes(key)) state.dirtyQueue.push(key);
     }
     if (bc) {
       try {
-        bc.postMessage({ type: "f1a_entry", clientId, advisor: advisorSlug, studentId, entry: compactEntry(entry) });
+        bc.postMessage({ type: "f1a_entry", clientId, advisor: canon, studentId, entry: compactEntry(entry) });
       } catch (_) {}
     }
     return sentAny;
   }
 
-  async function publishEntryToHttps(advisorSlug, studentId, entry) {
+  async function publishEntryToHttps(groupSlug, studentId, entry) {
+    const canon = normalizeGroupSlug(groupSlug);
     const encStr = await encryptPayloadObj({
       type: "f1a_entry",
       clientId,
-      advisor: advisorSlug,
+      advisor: canon,
       studentId,
       entry: compactEntry(entry)
     });
@@ -833,12 +901,12 @@
       .catch(() => false);
   }
 
-  async function publishAdvisorBundleToDweet(advisorSlug) {
-    const site = getAdvisorSite(advisorSlug);
-    const map = state.entries[advisorSlug] || {};
+  async function publishGroupBundleToDweet(groupSlug) {
+    const canon = normalizeGroupSlug(groupSlug);
+    const site = getGroupSite(canon);
+    const map = state.entries[canon] || {};
     if (!site) return false;
 
-    // Split 18-20 students across 2 compact encrypted dweet parts (1-10 and 11-20) to guarantee payload stays small
     const parts = [site.students.slice(0, 10), site.students.slice(10)];
     const results = await Promise.all(
       parts.map(async (chunk, idx) => {
@@ -853,14 +921,14 @@
         }
         if (!count) return false;
         const encStr = await encryptPayloadObj({
-          v: 1,
+          v: 2,
           clientId,
-          advisor: advisorSlug,
+          advisor: canon,
           part: idx + 1,
           ts: Date.now(),
           students
         });
-        return fetch(`${DWEET_BASE}/dweet/for/${dweetThing(advisorSlug, idx + 1)}`, {
+        return fetch(`${DWEET_BASE}/dweet/for/${dweetThing(canon, idx + 1)}`, {
           method: "POST",
           keepalive: true,
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -886,18 +954,18 @@
     if (!state.dirtyQueue.length) return;
     const items = state.dirtyQueue.splice(0, state.dirtyQueue.length);
     for (const key of items) {
-      const [advisorSlug, studentId] = key.split("|");
-      const entry = getEntry(advisorSlug, studentId);
+      const [groupSlug, studentId] = key.split("|");
+      const entry = getEntry(groupSlug, studentId);
       if (entry && entry.updatedAt > 0) {
         encryptPayloadObj({
           type: "f1a_entry",
           clientId,
-          advisor: advisorSlug,
+          advisor: groupSlug,
           studentId,
           entry: compactEntry(entry)
         }).then((encStr) => {
           try {
-            client.publish(`${topicPrefix()}/entry/${advisorSlug}/${studentId}`, encStr, { qos: 1, retain: true });
+            client.publish(`${topicPrefix()}/entry/${groupSlug}/${studentId}`, encStr, { qos: 1, retain: true });
             state.lastSyncTime = new Date();
             updateSyncIndicator();
           } catch (_) {}
@@ -912,52 +980,52 @@
     if (!force && now - rebroadcastCooldown < 5000) return 0;
     rebroadcastCooldown = now;
     const toSend = [];
-    const advSet = new Set();
-    const targetAdvisors = state.advisorSlug && state.view !== "overview" ? [state.advisorSlug] : Object.keys(state.entries);
-    for (const slug of targetAdvisors) {
+    const grpSet = new Set();
+    const targetGroups = state.groupSlug && state.view !== "overview" ? [state.groupSlug] : Object.keys(state.entries);
+    for (const slug of targetGroups) {
       const m = state.entries[slug] || {};
       for (const stuId of Object.keys(m)) {
         const e = m[stuId];
         if (e && e.updatedAt > 0) {
-          toSend.push({ advisorSlug: slug, studentId: stuId, entry: e });
-          advSet.add(slug);
+          toSend.push({ groupSlug: slug, studentId: stuId, entry: e });
+          grpSet.add(slug);
         }
       }
     }
     toSend.forEach((item, idx) => {
-      publishEntryToMqttOnly(item.advisorSlug, item.studentId, item.entry);
+      publishEntryToMqttOnly(item.groupSlug, item.studentId, item.entry);
       if (alsoHttps) {
-        setTimeout(() => publishEntryToHttps(item.advisorSlug, item.studentId, item.entry), idx * 180);
+        setTimeout(() => publishEntryToHttps(item.groupSlug, item.studentId, item.entry), idx * 180);
       }
     });
     if (alsoHttps) {
       let i = 0;
-      for (const slug of advSet) {
-        setTimeout(() => publishAdvisorBundleToDweet(slug), i * 240);
+      for (const slug of grpSet) {
+        setTimeout(() => publishGroupBundleToDweet(slug), i * 240);
         i++;
       }
     }
     return toSend.length;
   }
 
-  function applyIncomingEntry(advisorSlug, studentId, incoming, isLocal) {
-    const adv = getAdvisor(advisorSlug);
+  function applyIncomingEntry(rawGroupSlug, studentId, incoming, isLocal) {
+    const canon = normalizeGroupSlug(rawGroupSlug);
+    const grp = getAdvisorGroup(canon);
     const stu = STUDENT_MAP.get(studentId);
-    if (!adv || !stu || stu.siteId !== adv.siteId) return false; // Strict own-group guard!
+    if (!grp || !stu || stu.siteId !== grp.siteId) return false;
     if (!incoming || typeof incoming !== "object") return false;
 
     const incTs = Number(incoming.updatedAt) || 0;
-    const cur = getEntry(advisorSlug, studentId);
+    const cur = getEntry(canon, studentId);
     const curTs = cur ? (Number(cur.updatedAt) || 0) : 0;
 
     const isSubmittedUpgrade = Boolean(incoming.submitted && cur && !cur.submitted && incTs >= curTs - 600000);
     if (!isLocal && incTs <= curTs && !isSubmittedUpgrade) return false;
 
-    // Never clobber active student form while advisor is typing
     if (
       !isLocal &&
       state.view === "evaluate" &&
-      advisorSlug === state.advisorSlug &&
+      canon === state.groupSlug &&
       studentId === state.activeStudentId &&
       cur &&
       curTs > 0 &&
@@ -966,7 +1034,7 @@
       return false;
     }
 
-    const target = ensureEntry(advisorSlug, studentId);
+    const target = ensureEntry(canon, studentId);
     target.attendance = { ...defaultAttendance(), ...(incoming.attendance || {}) };
     target.scores = incoming.scores && typeof incoming.scores === "object" ? { ...incoming.scores } : {};
     target.overall = ["O", "S", "M", "U"].includes(incoming.overall) ? incoming.overall : "";
@@ -982,18 +1050,18 @@
     if (!isLocal) {
       state.lastSyncTime = new Date();
       updateSyncIndicator();
-      scheduleIncomingRender(advisorSlug, studentId);
+      scheduleIncomingRender(canon, studentId);
     }
     return true;
   }
 
   let incomingRenderTimer = null;
-  function scheduleIncomingRender(advisorSlug, studentId) {
+  function scheduleIncomingRender(groupSlug, studentId) {
     clearTimeout(incomingRenderTimer);
     incomingRenderTimer = setTimeout(() => {
       incomingRenderTimer = null;
       if (state.view === "evaluate") {
-        if (advisorSlug === state.advisorSlug) {
+        if (groupSlug === state.groupSlug) {
           const ae = document.activeElement;
           const isTyping = ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT");
           if (!isTyping && studentId === state.activeStudentId) renderEvaluateView();
@@ -1007,47 +1075,49 @@
     }, 150);
   }
 
-  function commitLocalEdit(advisorSlug, studentId, immediate) {
-    const entry = ensureEntry(advisorSlug, studentId);
+  function commitLocalEdit(groupSlug, studentId, immediate) {
+    const canon = normalizeGroupSlug(groupSlug);
+    const entry = ensureEntry(canon, studentId);
     entry.updatedAt = Date.now();
     saveLocalStore();
 
-    const k = `${advisorSlug}|${studentId}`;
+    const k = `${canon}|${studentId}`;
     clearTimeout(publishTimers[k]);
     clearTimeout(httpsPublishTimers[k]);
-    clearTimeout(dweetPublishTimers[advisorSlug]);
+    clearTimeout(dweetPublishTimers[canon]);
 
     if (immediate) {
-      publishEntryToMqttOnly(advisorSlug, studentId, entry);
-      publishEntryToHttps(advisorSlug, studentId, entry);
-      publishAdvisorBundleToDweet(advisorSlug);
+      publishEntryToMqttOnly(canon, studentId, entry);
+      publishEntryToHttps(canon, studentId, entry);
+      publishGroupBundleToDweet(canon);
     } else {
-      publishTimers[k] = setTimeout(() => publishEntryToMqttOnly(advisorSlug, studentId, entry), 250);
-      httpsPublishTimers[k] = setTimeout(() => publishEntryToHttps(advisorSlug, studentId, entry), 1200);
-      dweetPublishTimers[advisorSlug] = setTimeout(() => publishAdvisorBundleToDweet(advisorSlug), 1800);
+      publishTimers[k] = setTimeout(() => publishEntryToMqttOnly(canon, studentId, entry), 250);
+      httpsPublishTimers[k] = setTimeout(() => publishEntryToHttps(canon, studentId, entry), 1200);
+      dweetPublishTimers[canon] = setTimeout(() => publishGroupBundleToDweet(canon), 1800);
     }
   }
 
-  async function syncNowWithFeedback(advisorSlug) {
-    const map = state.entries[advisorSlug] || {};
+  async function syncNowWithFeedback(groupSlug) {
+    const canon = normalizeGroupSlug(groupSlug);
+    const map = state.entries[canon] || {};
     const toSend = Object.keys(map)
       .filter((sid) => map[sid] && map[sid].updatedAt > 0)
-      .map((sid) => ({ advisorSlug, studentId: sid, entry: map[sid] }));
+      .map((sid) => ({ groupSlug: canon, studentId: sid, entry: map[sid] }));
 
     if (!toSend.length) return { count: 0, channels: [] };
 
-    const mqttResults = await Promise.all(toSend.map((it) => publishEntryToMqttOnly(it.advisorSlug, it.studentId, it.entry)));
+    const mqttResults = await Promise.all(toSend.map((it) => publishEntryToMqttOnly(it.groupSlug, it.studentId, it.entry)));
     const mqttOk = mqttResults.some(Boolean);
     const ntfyResults = await Promise.all(
       toSend.map(
         (it, idx) =>
           new Promise((resolve) => {
-            setTimeout(() => publishEntryToHttps(it.advisorSlug, it.studentId, it.entry).then(resolve), idx * 140);
+            setTimeout(() => publishEntryToHttps(it.groupSlug, it.studentId, it.entry).then(resolve), idx * 140);
           })
       )
     );
     const ntfyOk = ntfyResults.some(Boolean);
-    const dweetOk = await publishAdvisorBundleToDweet(advisorSlug);
+    const dweetOk = await publishGroupBundleToDweet(canon);
 
     const channels = [];
     if (dweetOk) channels.push("HTTPS-443(A)");
@@ -1070,10 +1140,11 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  function buildAdvisorBackupCode(advisorSlug) {
-    const adv = getAdvisor(advisorSlug);
-    const site = getAdvisorSite(advisorSlug);
-    const map = state.entries[advisorSlug] || {};
+  function buildGroupBackupCode(groupSlug) {
+    const canon = normalizeGroupSlug(groupSlug);
+    const grp = getAdvisorGroup(canon);
+    const site = getGroupSite(canon);
+    const map = state.entries[canon] || {};
     const out = {};
     let total = 0;
     let submitted = 0;
@@ -1086,15 +1157,15 @@
       }
     }
     const token = encodeBackupCode({
-      v: 1,
+      v: 2,
       app: "RACM303_2569_Form1A",
       sessionType: state.sessionType,
-      advisor: advisorSlug,
+      advisor: canon,
       siteId: site ? site.id : 0,
       exportedAt: Date.now(),
-      entries: { [advisorSlug]: out }
+      entries: { [canon]: out }
     });
-    const label = adv ? `${adv.short} (กลุ่ม ${site ? site.id + " " + site.shortName : ""})` : advisorSlug;
+    const label = grp && site ? `กลุ่ม ${site.id} ${site.shortName} (${grp.short})` : canon;
     return {
       text: `[RACM303 ฟอร์ม 1A · ${label} · รวม ${total} คน (บันทึกยืนยันแล้ว ${submitted} คน)]\n${token}`,
       token,
@@ -1136,7 +1207,7 @@
     el.textContent = msg;
     el.classList.add("is-show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("is-show"), 3600);
+    toastTimer = setTimeout(() => el.classList.remove("is-show"), 3800);
   }
 
   function copyText(text, successMsg) {
@@ -1163,16 +1234,22 @@
     document.body.removeChild(ta);
   }
 
+  function buildSiteUrl(siteId, extraParams) {
+    const sessParam = state.sessionType === "test" ? "&session=test" : "";
+    return `${PROD_BASE_URL}?site=${siteId}${extraParams || ""}${sessParam}`;
+  }
+
   function updateUrlState() {
     const u = new URL(window.location.href);
-    if (state.advisorSlug) u.searchParams.set("advisor", state.advisorSlug);
-    else u.searchParams.delete("advisor");
-    if (state.activeStudentId && state.advisorSlug) u.searchParams.set("student", state.activeStudentId);
+    const site = getGroupSite(state.groupSlug);
+    if (site) u.searchParams.set("site", String(site.id));
+    else u.searchParams.delete("site");
+    if (state.activeStudentId && site) u.searchParams.set("student", state.activeStudentId);
     else u.searchParams.delete("student");
     u.searchParams.set("view", state.view);
     if (state.sessionType === "test") u.searchParams.set("session", "test");
     else u.searchParams.delete("session");
-    u.searchParams.delete("site");
+    u.searchParams.delete("advisor");
     u.searchParams.delete("judge");
     window.history.replaceState({}, "", u.toString());
   }
@@ -1200,9 +1277,14 @@
     }
   }
 
-  function advisorAvatarHtml(adv) {
-    if (!adv) return `<div class="f1a-avatar-fallback">อจ</div>`;
-    return `<img class="f1a-avatar" src="${esc(adv.photo)}" alt="${esc(adv.short)}" onerror="this.outerHTML='<div class=&quot;f1a-avatar-fallback&quot;>${esc(adv.initials)}</div>'">`;
+  function advisorAvatarStackHtml(grp) {
+    if (!grp || !grp.members || !grp.members.length) return `<div class="f1a-avatar-fallback">อจ</div>`;
+    const items = grp.members.map(
+      (m) =>
+        `<img class="f1a-avatar" src="${esc(m.photo)}" alt="${esc(m.short)}" title="${esc(m.name)}" onerror="this.outerHTML='<div class=&quot;f1a-avatar-fallback&quot;>${esc(m.initials)}</div>'">`
+    );
+    if (items.length === 1) return items[0];
+    return `<div class="f1a-avatar-stack">${items.join("")}</div>`;
   }
 
   function studentImgHtml(stu, cls) {
@@ -1213,14 +1295,15 @@
     return `<img class="${cls}" src="${esc(stu.localPhoto)}" alt="${esc(stu.fullName)}" loading="lazy" onerror="${onerr}">`;
   }
 
-  function getAdvisorProgress(advisorSlug) {
-    const site = getAdvisorSite(advisorSlug);
+  function getGroupProgress(groupSlug) {
+    const canon = normalizeGroupSlug(groupSlug);
+    const site = getGroupSite(canon);
     if (!site) return { total: 0, submitted: 0, drafts: 0, dist: { O: 0, S: 0, M: 0, U: 0 } };
     let submitted = 0;
     let drafts = 0;
     const dist = { O: 0, S: 0, M: 0, U: 0 };
     for (const st of site.students) {
-      const stInfo = computeEntryStats(getEntry(advisorSlug, st.id));
+      const stInfo = computeEntryStats(getEntry(canon, st.id));
       if (stInfo.submitted) {
         submitted++;
         if (dist[stInfo.overall] !== undefined) dist[stInfo.overall]++;
@@ -1280,8 +1363,8 @@
   // Header & Main View Router
   // ========================================================================
   function renderHeader() {
-    const adv = getAdvisor(state.advisorSlug);
-    const site = getAdvisorSite(state.advisorSlug);
+    const grp = getAdvisorGroup(state.groupSlug);
+    const site = getGroupSite(state.groupSlug);
     const titleEl = document.getElementById("f1aHeaderTitle");
     const metaEl = document.getElementById("f1aHeaderMeta");
     if (titleEl) {
@@ -1290,8 +1373,8 @@
         : "แบบประเมินผลพฤติกรรมนักศึกษาแพทย์ชั้นปีที่ 3 (ฟอร์ม 1A · Global Rating Scale)";
     }
     if (metaEl) {
-      metaEl.textContent = site && adv
-        ? `${site.hospital} ${site.province} · อาจารย์ผู้ประเมิน: ${adv.name} · บันทึกออนไลน์ (เข้ารหัส AES-256) & Export PDF A4`
+      metaEl.textContent = site && grp
+        ? `${site.hospital} ${site.province} · อ.ที่ปรึกษา: ${grp.name} · บันทึกออนไลน์ (AES-256) & Save as PDF A4`
         : "รายวิชาเวชศาสตร์ชุมชน RACM 303 ปีการศึกษา 2569 (25 พ.ย. – 30 ธ.ค. 2569) · อิงกลุ่มพื้นที่ภาคสนามทั้ง 9 แห่ง (169 คน)";
     }
 
@@ -1322,7 +1405,7 @@
     });
 
     const sticky = document.getElementById("f1aStickyBar");
-    if (sticky) sticky.hidden = !(state.view === "evaluate" && Boolean(getAdvisor(state.advisorSlug)));
+    if (sticky) sticky.hidden = !(state.view === "evaluate" && Boolean(getAdvisorGroup(state.groupSlug)));
 
     if (state.view === "evaluate") renderEvaluateView();
     else if (state.view === "summary") renderSummaryView();
@@ -1331,68 +1414,67 @@
   }
 
   // ========================================================================
-  // VIEW 1: EVALUATE INDIVIDUAL STUDENTS IN OWN FIELDWORK GROUP
+  // VIEW 1: EVALUATE INDIVIDUAL STUDENTS IN OWN FIELDWORK GROUP (9 SITES)
   // ========================================================================
-  function renderAdvisorPicker(container) {
+  function renderGroupPicker(container) {
     container.innerHTML = `
       <div class="f1a-card">
         <div class="f1a-card-head">
-          <h2 class="f1a-card-title">👨‍🏫 เลือกอาจารย์ที่ปรึกษาและกลุ่มพื้นที่ภาคสนามของท่าน (อิง #fieldwork ทั้ง 9 แห่ง · 169 คน)</h2>
+          <h2 class="f1a-card-title">👨‍🏫 เลือกกลุ่มพื้นที่ภาคสนามและอาจารย์ที่ปรึกษาของท่าน (ครบ 9 กลุ่ม · 169 คน)</h2>
           <div style="display:flex;gap:7px;flex-wrap:wrap">
             <button type="button" class="f1a-btn is-sm is-blue" id="f1aPickerImportBtn">📥 นำเข้าข้อมูลเดิม / JSON</button>
-            <button type="button" class="f1a-btn is-sm" id="f1aPickerLinksBtn">🔗 ดูลิงก์ส่วนตัวทั้ง 12 อาจารย์</button>
+            <button type="button" class="f1a-btn is-sm" id="f1aPickerLinksBtn">🔗 ดูลิงก์ตรงครบ 9 กลุ่ม</button>
           </div>
         </div>
         <p style="margin:0 0 14px;color:var(--ink-muted);font-size:14px">
-          เลือกชื่ออาจารย์ที่ปรึกษาในกลุ่มพื้นที่ของท่านด้านล่าง เพื่อเปิดรายชื่อนักศึกษาแพทย์ในกลุ่มครบทุกคน (พร้อมรูปถ่าย) กรอกประเมินฟอร์ม 1A บันทึกออนไลน์อัตโนมัติ และส่งออกเป็น PDF A4 ได้ทั้งรายบุคคลและครบทั้งกลุ่มครับ
+          เลือกกลุ่มพื้นที่ภาคสนามของท่านด้านล่าง (กลุ่มที่มีอาจารย์ที่ปรึกษาร่วม 2 ท่านจะรวมอยู่ในลิงก์และฐานข้อมูลเดียวกันแบบ Slash <code>/</code>) เพื่อกรอกฟอร์ม 1A บันทึกออนไลน์อัตโนมัติ และ <strong>Save as PDF</strong> ได้ทั้งรายบุคคลและครบทั้งกลุ่มครับ
         </p>
 
         <div class="f1a-sites-grid">
-          ${SITES.map((site) => `
-            <div class="f1a-site-card">
-              <div class="f1a-site-card-head">
-                <div>
-                  <div class="f1a-site-num">
-                    <span class="f1a-site-pill">กลุ่ม ${site.id}</span>
-                    <span>${esc(site.shortName)}</span>
+          ${SITES.map((site) => {
+            const grp = site.advisorGroup;
+            const prog = getGroupProgress(grp.slug);
+            return `
+              <div class="f1a-site-card">
+                <div class="f1a-site-card-head">
+                  <div>
+                    <div class="f1a-site-num">
+                      <span class="f1a-site-pill">กลุ่ม ${site.id}</span>
+                      <span>${esc(site.shortName)}</span>
+                    </div>
+                    <div class="f1a-site-meta">${esc(site.hospital)} ${esc(site.province)} · <strong>${site.students.length} คน</strong></div>
+                    ${site.datesTH ? `<div class="f1a-site-meta">📅 ${esc(site.datesTH)}</div>` : ""}
                   </div>
-                  <div class="f1a-site-meta">${esc(site.hospital)} ${esc(site.province)} · <strong>${site.students.length} คน</strong></div>
-                  ${site.datesTH ? `<div class="f1a-site-meta">📅 ${esc(site.datesTH)}</div>` : ""}
                 </div>
-              </div>
-              <div class="f1a-adv-picker-list">
-                ${site.advisors.map((adv) => {
-                  const prog = getAdvisorProgress(adv.slug);
-                  return `
-                    <button type="button" class="f1a-adv-pick-btn" data-pick-advisor="${esc(adv.slug)}">
-                      <div class="f1a-adv-pick-left">
-                        ${advisorAvatarHtml(adv)}
-                        <div style="min-width:0">
-                          <div class="f1a-adv-name">${esc(adv.name)}</div>
-                          <div class="f1a-adv-prog">
-                            บันทึกแล้ว <strong style="color:${prog.submitted === prog.total && prog.total ? "#15803d" : "var(--accent)"}">${prog.submitted}/${prog.total} คน</strong>${prog.drafts ? ` · รอยืนยัน ${prog.drafts}` : ""}
-                          </div>
+                <div class="f1a-adv-picker-list">
+                  <button type="button" class="f1a-adv-pick-btn" data-pick-group="${esc(grp.slug)}">
+                    <div class="f1a-adv-pick-left">
+                      ${advisorAvatarStackHtml(grp)}
+                      <div style="min-width:0">
+                        <div class="f1a-adv-name">${esc(grp.name)}</div>
+                        <div class="f1a-adv-prog">
+                          บันทึกแล้ว <strong style="color:${prog.submitted === prog.total && prog.total ? "#15803d" : "var(--accent)"}">${prog.submitted}/${prog.total} คน</strong>${prog.drafts ? ` · รอยืนยัน ${prog.drafts}` : ""}
                         </div>
                       </div>
-                      <span class="f1a-adv-enter">เข้าประเมิน →</span>
-                    </button>
-                  `;
-                }).join("")}
+                    </div>
+                    <span class="f1a-adv-enter">เข้าประเมิน →</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          `).join("")}
+            `;
+          }).join("")}
         </div>
       </div>
     `;
 
-    container.querySelectorAll("[data-pick-advisor]").forEach((btn) => {
+    container.querySelectorAll("[data-pick-group]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.advisorSlug = btn.dataset.pickAdvisor;
-        try { localStorage.setItem("racm303_f1a_last_advisor", state.advisorSlug); } catch (_) {}
+        state.groupSlug = btn.dataset.pickGroup;
+        try { localStorage.setItem("racm303_f1a_last_group", state.groupSlug); } catch (_) {}
         state.rosterFilter = "all";
         state.rosterSearch = "";
         ensureValidActiveStudent();
-        pollDweetRelay([state.advisorSlug]);
+        pollDweetRelay([state.groupSlug]);
         renderAll();
       });
     });
@@ -1405,12 +1487,12 @@
 
   function renderStudentStrip() {
     const strip = document.getElementById("f1aStudentStrip");
-    const site = getAdvisorSite(state.advisorSlug);
+    const site = getGroupSite(state.groupSlug);
     if (!strip || !site) return;
 
     const q = state.rosterSearch.trim().toLowerCase();
     const filtered = site.students.filter((st) => {
-      const e = getEntry(state.advisorSlug, st.id);
+      const e = getEntry(state.groupSlug, st.id);
       const info = computeEntryStats(e);
       if (state.rosterFilter === "pending" && info.submitted) return false;
       if (state.rosterFilter === "saved" && !info.submitted) return false;
@@ -1428,7 +1510,7 @@
     }
 
     strip.innerHTML = filtered.map((st) => {
-      const e = getEntry(state.advisorSlug, st.id);
+      const e = getEntry(state.groupSlug, st.id);
       const info = computeEntryStats(e);
       const isActive = st.id === state.activeStudentId;
       let badgeHtml = `<span class="f1a-badge is-empty">รอ</span>`;
@@ -1464,9 +1546,9 @@
 
   function renderStickyBar() {
     const bar = document.getElementById("f1aStickyBar");
-    const adv = getAdvisor(state.advisorSlug);
-    const site = getAdvisorSite(state.advisorSlug);
-    if (!bar || !adv || !site || state.view !== "evaluate") {
+    const grp = getAdvisorGroup(state.groupSlug);
+    const site = getGroupSite(state.groupSlug);
+    if (!bar || !grp || !site || state.view !== "evaluate") {
       if (bar) bar.hidden = true;
       return;
     }
@@ -1474,7 +1556,7 @@
 
     const stuIdx = Math.max(0, site.students.findIndex((s) => s.id === state.activeStudentId));
     const stu = site.students[stuIdx] || site.students[0];
-    const entry = ensureEntry(adv.slug, stu.id);
+    const entry = ensureEntry(grp.slug, stu.id);
     const st = computeEntryStats(entry);
 
     const metricsEl = document.getElementById("f1aStickyMetrics");
@@ -1495,13 +1577,13 @@
       <span class="f1a-mean-big">${st.mean !== null ? fmtNum(st.mean, 2) : "—"}<small style="font-size:12px;color:#94a3b8">/4.00</small></span>
       ${overallPill}
       ${actionBtn}
-      <button type="button" class="f1a-btn is-sm f1a-btn-ghost-dark" id="f1aStickyPdfBtn" title="Export PDF ฟอร์ม 1A ของนักศึกษาคนนี้">🖨️ PDF คนนี้</button>
+      <button type="button" class="f1a-btn is-sm f1a-btn-ghost-dark" id="f1aStickyPdfBtn" title="Save as PDF ฟอร์ม 1A ของนักศึกษาคนนี้ทันที">📥 Save PDF คนนี้</button>
     `;
 
     const sSub = document.getElementById("f1aStickySubmitBtn");
-    if (sSub) sSub.addEventListener("click", () => submitCurrentStudent(adv, stu));
+    if (sSub) sSub.addEventListener("click", () => submitCurrentStudent(grp, stu));
     const sEdit = document.getElementById("f1aStickyEditBtn");
-    if (sEdit) sEdit.addEventListener("click", () => unlockCurrentStudent(adv, stu));
+    if (sEdit) sEdit.addEventListener("click", () => unlockCurrentStudent(grp, stu));
     const sPdf = document.getElementById("f1aStickyPdfBtn");
     if (sPdf) sPdf.addEventListener("click", () => openPdfModal("single"));
 
@@ -1581,9 +1663,7 @@
                   const isBandSel = hasVal && b.chips.some((ch) => ch.v === val);
                   return `
                     <div class="f1a-band-card b-${b.key} ${isBandSel ? "is-selected" : ""}" data-band="${esc(it.code)}:${b.key}">
-                      <div class="f1a-band-head">
-                        <span>${esc(b.title)}</span>
-                      </div>
+                      <div class="f1a-band-head"><span>${esc(b.title)}</span></div>
                       <div class="f1a-band-anchor">${esc(b.anchor)}</div>
                       <div class="f1a-band-desc ${state.compactRubric ? "is-compact" : ""}">${esc(b.desc)}</div>
                       <div class="f1a-score-chips">
@@ -1601,7 +1681,7 @@
                 <button type="button" class="f1a-na-btn ${val === "NA" ? "is-picked" : ""}" data-pick-item="${esc(it.code)}" data-pick-val="NA">
                   ${val === "NA" ? "✓ " : ""}ประเมินไม่ได้ (กรณีไม่มีโอกาสสังเกตพฤติกรรมข้อนี้)
                 </button>
-                <span style="font-size:12px;color:var(--ink-soft)">แตะเลือก 1 ช่องตามแบบฟอร์ม 1A (สามารถเปลี่ยนไปใช้โหมดตารางเร็วด้านบนได้)</span>
+                <span style="font-size:12px;color:var(--ink-soft)">แตะเลือก 1 ช่องตามแบบฟอร์ม 1A (สลับเป็นโหมดตารางเร็วด้านบนได้)</span>
               </div>
             </div>
           `;
@@ -1689,52 +1769,42 @@
   function renderEvaluateView() {
     const container = document.getElementById("viewEvaluate");
     if (!container) return;
-    const adv = getAdvisor(state.advisorSlug);
-    const site = getAdvisorSite(state.advisorSlug);
-    if (!adv || !site) {
-      renderAdvisorPicker(container);
+    const grp = getAdvisorGroup(state.groupSlug);
+    const site = getGroupSite(state.groupSlug);
+    if (!grp || !site) {
+      renderGroupPicker(container);
       return;
     }
 
     ensureValidActiveStudent();
     const stu = site.students.find((s) => s.id === state.activeStudentId) || site.students[0];
-    const entry = ensureEntry(adv.slug, stu.id);
+    const entry = ensureEntry(grp.slug, stu.id);
     const stats = computeEntryStats(entry);
-    const prog = getAdvisorProgress(adv.slug);
+    const prog = getGroupProgress(grp.slug);
     const pct = prog.total ? Math.round((prog.submitted / prog.total) * 100) : 0;
     const isSubmitted = Boolean(entry.submitted && stats.isComplete);
     const subTimeStr = formatThaiTime(entry.submittedAt || entry.updatedAt);
 
-    // Check co-advisor info (for Sites 2, 5, 8)
-    const coAdvisors = site.advisors.filter((a) => a.slug !== adv.slug);
-    const coAdvHint = coAdvisors.length
-      ? coAdvisors.map((ca) => {
-          const cp = getAdvisorProgress(ca.slug);
-          return `อ.ร่วมกลุ่ม: ${ca.short} (${cp.submitted}/${cp.total})`;
-        }).join(" · ")
-      : "";
-
     container.innerHTML = `
-      <!-- Advisor Identity & Group Progress Bar -->
+      <!-- Advisor Group Identity & Progress Bar -->
       <div class="f1a-advisor-bar">
         <div class="f1a-advisor-profile">
-          ${advisorAvatarHtml(adv)}
+          ${advisorAvatarStackHtml(grp)}
           <div>
-            <div class="f1a-advisor-title">${esc(adv.name)}</div>
+            <div class="f1a-advisor-title">${esc(grp.name)}</div>
             <div class="f1a-advisor-sub">
               <span class="f1a-site-pill">กลุ่ม ${site.id}. ${esc(site.shortName)} (${esc(site.hospital)})</span>
               <span>ประเมินเสร็จแล้ว: <strong id="f1aAdvisorProgText">${prog.submitted} / ${prog.total} คน</strong>${prog.drafts ? ` (+${prog.drafts} รอยืนยัน)` : ""}</span>
               <span class="f1a-progress-bar-wrap"><span class="f1a-progress-bar-fill" style="width:${pct}%"></span></span>
-              ${coAdvHint ? `<span style="color:var(--ink-soft)">· ${esc(coAdvHint)}</span>` : ""}
             </div>
           </div>
         </div>
         <div class="f1a-advisor-actions">
           <button type="button" class="f1a-btn is-sm is-green" id="f1aForceSyncBtn" title="ซิงค์ข้อมูลที่บันทึกทั้งหมดขึ้นระบบออนไลน์ (เข้ารหัส AES-256)">🔄 ซิงค์ตอนนี้</button>
-          <button type="button" class="f1a-btn is-sm is-amber" id="f1aGroupPdfBtn" title="ส่งออกไฟล์ PDF ฟอร์ม 1A ทั้งกลุ่ม">📑 Export PDF ทั้งกลุ่ม</button>
+          <button type="button" class="f1a-btn is-sm is-amber" id="f1aGroupPdfBtn" title="บันทึกและดาวน์โหลดไฟล์ PDF ฟอร์ม 1A ทั้งกลุ่ม">📥 Save PDF ทั้งกลุ่ม</button>
           <button type="button" class="f1a-btn is-sm is-blue" id="f1aCopyCodeBtn" title="คัดลอกรหัสสำรองข้อมูลทั้งกลุ่ม (ส่ง LINE / ข้ามเครื่อง)">📋 รหัสสำรอง</button>
-          <button type="button" class="f1a-btn is-sm is-soft" id="f1aCopyMyLinkBtn">🔗 ลิงก์ส่วนตัว</button>
-          <button type="button" class="f1a-btn is-sm" id="f1aChangeAdvisorBtn">← เปลี่ยนอาจารย์/กลุ่ม</button>
+          <button type="button" class="f1a-btn is-sm is-soft" id="f1aCopyMyLinkBtn">🔗 ลิงก์กลุ่มนี้</button>
+          <button type="button" class="f1a-btn is-sm" id="f1aChangeGroupBtn">← เปลี่ยนกลุ่มพื้นที่</button>
         </div>
       </div>
 
@@ -1765,7 +1835,7 @@
             </div>
           </div>
           <div class="f1a-submit-actions">
-            <button type="button" class="f1a-btn is-sm" data-pdf-single>🖨️ PDF คนนี้ (1 หน้า A4)</button>
+            <button type="button" class="f1a-btn is-sm" data-pdf-single>📥 Save PDF คนนี้ (1 หน้า A4)</button>
             <button type="button" class="f1a-btn is-edit-cta" data-edit-student>✏️ แก้ไข (Edit)</button>
           </div>
         </div>
@@ -1801,7 +1871,7 @@
                 ${state.compactRubric ? "📖 ขยายเกณฑ์เต็ม" : "📋 ย่อคำอธิบายเกณฑ์"}
               </button>
             ` : ""}
-            <button type="button" class="f1a-btn is-sm is-soft" data-pdf-single>🖨️ PDF คนนี้</button>
+            <button type="button" class="f1a-btn is-sm is-soft" data-pdf-single>📥 Save PDF คนนี้</button>
             <button type="button" class="f1a-btn is-sm is-danger" id="f1aClearStudentBtn">ล้างคนนี้</button>
           </div>
         </div>
@@ -1891,7 +1961,7 @@
           <div class="f1a-pdf-meta-grid" style="margin-top:12px">
             <div class="f1a-field">
               <label for="f1aSignerInput">ลงชื่อ อ.ที่ปรึกษาประจำกลุ่ม (แสดงบนไฟล์ PDF)</label>
-              <input type="text" id="f1aSignerInput" class="f1a-input" value="${esc(entry.signerName || adv.name)}">
+              <input type="text" id="f1aSignerInput" class="f1a-input" value="${esc(entry.signerName || grp.name)}">
             </div>
             <div class="f1a-field">
               <label for="f1aEvalDateInput">วันที่ประเมิน (แสดงบนไฟล์ PDF)</label>
@@ -1909,7 +1979,7 @@
             <div class="f1a-submit-banner-sub">บันทึกเมื่อ ${esc(subTimeStr || "เมื่อสักครู่")} · ผลภาพรวม <strong>${stats.overall}</strong> · ค่าเฉลี่ย <strong>${fmtNum(stats.mean, 2)}/4.00</strong></div>
           </div>
           <div class="f1a-submit-actions">
-            <button type="button" class="f1a-btn" data-pdf-single>🖨️ Export PDF คนนี้</button>
+            <button type="button" class="f1a-btn" data-pdf-single>📥 Save PDF คนนี้</button>
             <button type="button" class="f1a-btn is-edit-cta" data-edit-student>✏️ แก้ไข (Edit)</button>
             <button type="button" class="f1a-btn is-primary" data-next-student-shortcut>ไปคนถัดไป →</button>
           </div>
@@ -1924,7 +1994,7 @@
             </div>
             <div class="f1a-submit-banner-sub" id="f1aBottomSubmitSub">
               ${stats.isComplete
-                ? "เมื่อกดบันทึกแล้ว ข้อมูลจะซิงค์เข้ารหัสขึ้นออนไลน์ทันที สามารถกด Export PDF หรือกลับมาแก้ไขภายหลังได้ตลอดเวลาครับ"
+                ? "เมื่อกดบันทึกแล้ว ข้อมูลจะซิงค์เข้ารหัสขึ้นออนไลน์ทันที สามารถกด Save as PDF หรือกลับมาแก้ไขภายหลังได้ตลอดเวลาครับ"
                 : `${stats.missingCodes.length ? "ยังขาดหัวข้อ: " + stats.missingCodes.join(", ") : ""}${stats.missingCodes.length && !stats.overall ? " และ " : ""}${!stats.overall ? "ยังไม่ได้เลือกผลการประเมินในภาพรวม (O/S/M/U)" : ""}`}
             </div>
           </div>
@@ -1940,14 +2010,14 @@
 
     renderStudentStrip();
     renderStickyBar();
-    bindEvaluateEvents(adv, site, stu);
+    bindEvaluateEvents(grp, site, stu);
   }
 
   function syncVisibleStudentForm() {
-    const adv = getAdvisor(state.advisorSlug);
-    const site = getAdvisorSite(state.advisorSlug);
-    if (!adv || !site || !state.activeStudentId) return;
-    const entry = getEntry(adv.slug, state.activeStudentId);
+    const grp = getAdvisorGroup(state.groupSlug);
+    const site = getGroupSite(state.groupSlug);
+    if (!grp || !site || !state.activeStudentId) return;
+    const entry = getEntry(grp.slug, state.activeStudentId);
     if (!entry || entry.submitted) return;
 
     const ta = document.getElementById("f1aCommentTa");
@@ -1975,8 +2045,8 @@
     saveLocalStore();
   }
 
-  function submitCurrentStudent(adv, stu, goNextAfter) {
-    const entry = ensureEntry(adv.slug, stu.id);
+  function submitCurrentStudent(grp, stu, goNextAfter) {
+    const entry = ensureEntry(grp.slug, stu.id);
     syncVisibleStudentForm();
     const st = computeEntryStats(entry);
     if (!st.itemsComplete) {
@@ -1999,17 +2069,16 @@
     entry.submitted = true;
     entry.wasSubmitted = true;
     entry.submittedAt = new Date().toISOString();
-    commitLocalEdit(adv.slug, stu.id, true);
+    commitLocalEdit(grp.slug, stu.id, true);
 
     if (goNextAfter) {
-      const site = getAdvisorSite(adv.slug);
+      const site = getGroupSite(grp.slug);
       const curIdx = site ? site.students.findIndex((x) => x.id === stu.id) : -1;
-      // Prefer next unsubmitted student, otherwise next in order
       let nextStu = null;
       if (site && curIdx >= 0) {
         for (let off = 1; off < site.students.length; off++) {
           const cand = site.students[(curIdx + off) % site.students.length];
-          if (!computeEntryStats(getEntry(adv.slug, cand.id)).submitted) {
+          if (!computeEntryStats(getEntry(grp.slug, cand.id)).submitted) {
             nextStu = cand;
             break;
           }
@@ -2031,21 +2100,20 @@
     return true;
   }
 
-  function unlockCurrentStudent(adv, stu) {
-    const entry = ensureEntry(adv.slug, stu.id);
+  function unlockCurrentStudent(grp, stu) {
+    const entry = ensureEntry(grp.slug, stu.id);
     entry.submitted = false;
-    commitLocalEdit(adv.slug, stu.id, true);
+    commitLocalEdit(grp.slug, stu.id, true);
     renderEvaluateView();
     showToast(`✏️ เปิดโหมดแก้ไขฟอร์ม 1A ของ ${stu.nickname || stu.name} แล้ว`);
   }
 
-  function refreshEvaluateDomWithoutScroll(adv, site, stu, entry) {
+  function refreshEvaluateDomWithoutScroll(grp, site, stu, entry) {
     const st = computeEntryStats(entry);
-    const prog = getAdvisorProgress(adv.slug);
+    const prog = getGroupProgress(grp.slug);
     const progEl = document.getElementById("f1aAdvisorProgText");
     if (progEl) progEl.textContent = `${prog.submitted} / ${prog.total} คน`;
 
-    // Domain sub-banners
     for (const dom of DOMAINS) {
       const el = document.getElementById(`f1aDomSub_${dom.no}`);
       if (!el) continue;
@@ -2054,7 +2122,6 @@
       el.textContent = domVals.length ? `เฉลี่ย ${(domVals.reduce((a, b) => a + b, 0) / domVals.length).toFixed(2)}/4` : `${domFilled}/${dom.items.length} ข้อ`;
     }
 
-    // Update items (Cards or Matrix)
     for (const it of ALL_ITEMS) {
       const val = entry.scores[it.code];
       const hasVal = isValidScoreVal(val);
@@ -2069,7 +2136,6 @@
         pill.textContent = colInfo ? (colInfo.val === "NA" ? "ประเมินไม่ได้" : `✓ ${colInfo.label} · ${colInfo.group} (${colInfo.grade})`) : "ยังไม่เลือก";
       }
 
-      // Cards mode chips & band highlights
       card.querySelectorAll(`[data-pick-item="${it.code}"]`).forEach((btn) => {
         const rawV = btn.dataset.pickVal;
         const bVal = rawV === "NA" ? "NA" : parseFloat(rawV);
@@ -2097,7 +2163,6 @@
       });
     }
 
-    // Overall section updates
     const ovMean = document.getElementById("f1aOverallMeanPill");
     if (ovMean) ovMean.textContent = st.mean !== null ? `เฉลี่ย ${fmtNum(st.mean, 2)} / 4.00` : "รอคะแนนรายข้อ";
 
@@ -2125,7 +2190,7 @@
     const subSub = document.getElementById("f1aBottomSubmitSub");
     if (subSub) {
       subSub.textContent = st.isComplete
-        ? "เมื่อกดบันทึกแล้ว ข้อมูลจะซิงค์เข้ารหัสขึ้นออนไลน์ทันที สามารถกด Export PDF หรือกลับมาแก้ไขภายหลังได้ตลอดเวลาครับ"
+        ? "เมื่อกดบันทึกแล้ว ข้อมูลจะซิงค์เข้ารหัสขึ้นออนไลน์ทันที สามารถกด Save as PDF หรือกลับมาแก้ไขภายหลังได้ตลอดเวลาครับ"
         : `${st.missingCodes.length ? "ยังขาดหัวข้อ: " + st.missingCodes.join(", ") : ""}${st.missingCodes.length && !st.overall ? " และ " : ""}${!st.overall ? "ยังไม่ได้เลือกผลการประเมินในภาพรวม (O/S/M/U)" : ""}`;
     }
 
@@ -2133,17 +2198,16 @@
     renderStickyBar();
   }
 
-  function bindEvaluateEvents(adv, site, stu) {
-    const getCur = () => ensureEntry(adv.slug, stu.id);
+  function bindEvaluateEvents(grp, site, stu) {
+    const getCur = () => ensureEntry(grp.slug, stu.id);
 
-    // Top advisor bar buttons
     const syncBtn = document.getElementById("f1aForceSyncBtn");
     if (syncBtn) {
       syncBtn.addEventListener("click", () => {
         syncVisibleStudentForm();
         syncBtn.disabled = true;
         syncBtn.textContent = "⏳ กำลังซิงค์...";
-        syncNowWithFeedback(adv.slug).then((res) => {
+        syncNowWithFeedback(grp.slug).then((res) => {
           syncBtn.disabled = false;
           syncBtn.textContent = "🔄 ซิงค์ตอนนี้";
           if (!res.count) showToast("ยังไม่มีข้อมูลที่กรอกไว้ในเครื่องนี้ครับ");
@@ -2151,7 +2215,7 @@
           else showToast("⚠️ Wi-Fi บล็อกการซิงค์อัตโนมัติ — กดปุ่ม \"📋 รหัสสำรอง\" ส่งเก็บหรือส่งต่อแทนได้ 100%");
         });
         pollHttpsRelay("12h");
-        pollDweetRelay([adv.slug]);
+        pollDweetRelay([grp.slug]);
       });
     }
 
@@ -2162,7 +2226,7 @@
     if (copyCodeBtn) {
       copyCodeBtn.addEventListener("click", () => {
         syncVisibleStudentForm();
-        const pack = buildAdvisorBackupCode(adv.slug);
+        const pack = buildGroupBackupCode(grp.slug);
         if (!pack.total) {
           showToast("ยังไม่มีข้อมูลประเมินที่บันทึกไว้ในเครื่องนี้ครับ");
           return;
@@ -2192,23 +2256,20 @@
     const copyLinkBtn = document.getElementById("f1aCopyMyLinkBtn");
     if (copyLinkBtn) {
       copyLinkBtn.addEventListener("click", () => {
-        const sessParam = state.sessionType === "test" ? "&session=test" : "";
-        const link = `${PROD_BASE_URL}?advisor=${adv.slug}${sessParam}`;
-        copyText(link, `คัดลอกลิงก์ส่วนตัวของ ${adv.short} (กลุ่ม ${site.id} ${site.shortName}) แล้ว!`);
+        copyText(buildSiteUrl(site.id), `คัดลอกลิงก์กลุ่ม ${site.id}. ${site.shortName} (${grp.short}) แล้ว!`);
       });
     }
 
-    const chAdvBtn = document.getElementById("f1aChangeAdvisorBtn");
-    if (chAdvBtn) {
-      chAdvBtn.addEventListener("click", () => {
+    const chGrpBtn = document.getElementById("f1aChangeGroupBtn");
+    if (chGrpBtn) {
+      chGrpBtn.addEventListener("click", () => {
         syncVisibleStudentForm();
-        state.advisorSlug = "";
+        state.groupSlug = "";
         state.activeStudentId = "";
         renderAll();
       });
     }
 
-    // Roster filters & search
     document.querySelectorAll("[data-rfilter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.rosterFilter = btn.dataset.rfilter;
@@ -2216,6 +2277,7 @@
         renderStudentStrip();
       });
     });
+
     const rSearch = document.getElementById("f1aRosterSearch");
     if (rSearch) {
       rSearch.addEventListener("input", () => {
@@ -2223,6 +2285,7 @@
         renderStudentStrip();
       });
     }
+
     const rToggle = document.getElementById("f1aToggleRosterBtn");
     if (rToggle) {
       rToggle.addEventListener("click", () => {
@@ -2233,11 +2296,9 @@
       });
     }
 
-    // Zoom portrait
     const zoomBtn = document.getElementById("f1aZoomPortraitBtn");
     if (zoomBtn) zoomBtn.addEventListener("click", () => openPhotoZoom(stu));
 
-    // Entry mode switcher (Rubric Cards vs Quick Matrix)
     document.querySelectorAll("[data-entry-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         syncVisibleStudentForm();
@@ -2256,12 +2317,10 @@
       });
     }
 
-    // Quick rubric modal buttons (Matrix mode)
     document.querySelectorAll("[data-open-rubric]").forEach((btn) => {
       btn.addEventListener("click", () => openRubricModal(btn.dataset.openRubric));
     });
 
-    // PDF single triggers
     document.querySelectorAll("[data-pdf-single]").forEach((btn) => {
       btn.addEventListener("click", () => {
         syncVisibleStudentForm();
@@ -2269,7 +2328,6 @@
       });
     });
 
-    // Clear student button
     const clearBtn = document.getElementById("f1aClearStudentBtn");
     if (clearBtn) {
       clearBtn.addEventListener("click", () => {
@@ -2281,21 +2339,20 @@
         entry.comment = "";
         entry.submitted = false;
         entry.submittedAt = null;
-        commitLocalEdit(adv.slug, stu.id, true);
+        commitLocalEdit(grp.slug, stu.id, true);
         renderEvaluateView();
         showToast(`ล้างข้อมูลของ ${stu.nickname || stu.name} เรียบร้อยแล้ว`);
       });
     }
 
-    // Submit / Edit / Next buttons
     document.querySelectorAll("[data-submit-student]").forEach((btn) => {
-      btn.addEventListener("click", () => submitCurrentStudent(adv, stu, false));
+      btn.addEventListener("click", () => submitCurrentStudent(grp, stu, false));
     });
     document.querySelectorAll("[data-submit-and-next]").forEach((btn) => {
-      btn.addEventListener("click", () => submitCurrentStudent(adv, stu, true));
+      btn.addEventListener("click", () => submitCurrentStudent(grp, stu, true));
     });
     document.querySelectorAll("[data-edit-student]").forEach((btn) => {
-      btn.addEventListener("click", () => unlockCurrentStudent(adv, stu));
+      btn.addEventListener("click", () => unlockCurrentStudent(grp, stu));
     });
     document.querySelectorAll("[data-next-student-shortcut]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2304,7 +2361,6 @@
       });
     });
 
-    // Attendance interactive checkboxes & inputs
     const attFull = document.getElementById("f1aAttFull");
     const attSpecs = [
       { chkId: "f1aAttLate", key: "late", valId: "f1aAttLateVal", valKey: "lateCount" },
@@ -2343,7 +2399,7 @@
           }
         }
         syncAttVisuals(entry);
-        commitLocalEdit(adv.slug, stu.id);
+        commitLocalEdit(grp.slug, stu.id);
       });
     }
 
@@ -2363,7 +2419,7 @@
             if (!attSpecs.some((x) => entry.attendance[x.key])) entry.attendance.full = true;
           }
           syncAttVisuals(entry);
-          commitLocalEdit(adv.slug, stu.id);
+          commitLocalEdit(grp.slug, stu.id);
         });
       }
       if (vEl) {
@@ -2380,12 +2436,11 @@
             if (!attSpecs.some((x) => entry.attendance[x.key])) entry.attendance.full = true;
           }
           syncAttVisuals(entry);
-          commitLocalEdit(adv.slug, stu.id);
+          commitLocalEdit(grp.slug, stu.id);
         });
       }
     }
 
-    // 11 GRS item selection clicks
     document.querySelectorAll("[data-pick-item]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const entry = getCur();
@@ -2395,30 +2450,28 @@
         const val = rawV === "NA" ? "NA" : parseFloat(rawV);
         if (!isValidScoreVal(val)) return;
         entry.scores[code] = val;
-        commitLocalEdit(adv.slug, stu.id);
-        refreshEvaluateDomWithoutScroll(adv, site, stu, entry);
+        commitLocalEdit(grp.slug, stu.id);
+        refreshEvaluateDomWithoutScroll(grp, site, stu, entry);
       });
     });
 
-    // Overall O/S/M/U selection clicks
     document.querySelectorAll("[data-pick-overall]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const entry = getCur();
         if (entry.submitted) return;
         entry.overall = btn.dataset.pickOverall;
-        commitLocalEdit(adv.slug, stu.id);
-        refreshEvaluateDomWithoutScroll(adv, site, stu, entry);
+        commitLocalEdit(grp.slug, stu.id);
+        refreshEvaluateDomWithoutScroll(grp, site, stu, entry);
       });
     });
 
-    // Comment, Signer, Date inputs
     const commentTa = document.getElementById("f1aCommentTa");
     if (commentTa) {
       const onComment = () => {
         const entry = getCur();
         if (entry.submitted) return;
         entry.comment = commentTa.value;
-        commitLocalEdit(adv.slug, stu.id);
+        commitLocalEdit(grp.slug, stu.id);
       };
       commentTa.addEventListener("input", onComment);
       commentTa.addEventListener("change", onComment);
@@ -2430,7 +2483,7 @@
         const entry = getCur();
         if (entry.submitted) return;
         entry.signerName = signerInp.value;
-        commitLocalEdit(adv.slug, stu.id);
+        commitLocalEdit(grp.slug, stu.id);
       });
     }
 
@@ -2440,26 +2493,26 @@
         const entry = getCur();
         if (entry.submitted) return;
         entry.evalDate = dateInp.value;
-        commitLocalEdit(adv.slug, stu.id);
+        commitLocalEdit(grp.slug, stu.id);
       });
     }
   }
 
   // ========================================================================
-  // VIEW 2: GROUP SUMMARY & EXPORT HUB (18-20 Students in Own Group)
+  // VIEW 2: GROUP SUMMARY & SAVE AS PDF HUB (18-20 Students in Own Group)
   // ========================================================================
   function renderSummaryView() {
     const container = document.getElementById("viewSummary");
     if (!container) return;
-    const adv = getAdvisor(state.advisorSlug);
-    const site = getAdvisorSite(state.advisorSlug);
+    const grp = getAdvisorGroup(state.groupSlug);
+    const site = getGroupSite(state.groupSlug);
 
-    if (!adv || !site) {
+    if (!grp || !site) {
       container.innerHTML = `
         <div class="f1a-card" style="text-align:center;padding:28px 18px">
-          <h2 class="f1a-card-title" style="justify-content:center;margin-bottom:8px">📊 กรุณาเลือกอาจารย์ที่ปรึกษาและกลุ่มพื้นที่ก่อน</h2>
-          <p style="color:var(--ink-muted);margin:0 0 14px">เลือกกลุ่มพื้นที่ภาคสนามของท่านเพื่อดูตารางสรุปผลรายบุคคลครบ 18–20 คน และส่งออกเป็น PDF / Excel</p>
-          <button type="button" class="f1a-btn is-primary" id="f1aSumPickAdvBtn">← ไปหน้าเลือกอาจารย์/กลุ่ม</button>
+          <h2 class="f1a-card-title" style="justify-content:center;margin-bottom:8px">📊 กรุณาเลือกกลุ่มพื้นที่ภาคสนามก่อน</h2>
+          <p style="color:var(--ink-muted);margin:0 0 14px">เลือกกลุ่มพื้นที่ภาคสนามของท่านเพื่อดูตารางสรุปผลรายบุคคลครบ 18–20 คน และ Save as PDF / Excel</p>
+          <button type="button" class="f1a-btn is-primary" id="f1aSumPickAdvBtn">← ไปหน้าเลือกกลุ่มพื้นที่</button>
         </div>
       `;
       document.getElementById("f1aSumPickAdvBtn").addEventListener("click", () => {
@@ -2469,9 +2522,9 @@
       return;
     }
 
-    const prog = getAdvisorProgress(adv.slug);
+    const prog = getGroupProgress(grp.slug);
     const rows = site.students.map((st) => {
-      const e = getEntry(adv.slug, st.id);
+      const e = getEntry(grp.slug, st.id);
       const info = computeEntryStats(e);
       return { stu: st, entry: e, info };
     });
@@ -2486,7 +2539,7 @@
         <div class="f1a-kpi">
           <div class="f1a-kpi-label">กลุ่มพื้นที่ภาคสนาม</div>
           <div class="f1a-kpi-val" style="font-size:20px">${site.id}. ${esc(site.shortName)}</div>
-          <div class="f1a-kpi-sub">${esc(adv.short)} · นศพ. ${site.students.length} คน</div>
+          <div class="f1a-kpi-sub">${esc(grp.short)} · นศพ. ${site.students.length} คน</div>
         </div>
         <div class="f1a-kpi">
           <div class="f1a-kpi-label">บันทึกยืนยันเสร็จสิ้น</div>
@@ -2512,10 +2565,10 @@
 
       <div class="f1a-card">
         <div class="f1a-card-head">
-          <h2 class="f1a-card-title">📊 ตารางสรุปผลฟอร์ม 1A รายบุคคล — กลุ่ม ${site.id}. ${esc(site.shortName)} (${esc(adv.name)})</h2>
+          <h2 class="f1a-card-title">📊 ตารางสรุปผลฟอร์ม 1A รายบุคคล — กลุ่ม ${site.id}. ${esc(site.shortName)} (${esc(grp.name)})</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="f1a-btn is-primary is-sm" id="f1aSumPdfAllBtn">📑 Export PDF ทั้งกลุ่ม (1 คน/หน้า A4)</button>
-            <button type="button" class="f1a-btn is-amber is-sm" id="f1aSumPdfSummaryBtn">🖨️ พิมพ์ตารางสรุปกลุ่ม (A4)</button>
+            <button type="button" class="f1a-btn is-primary is-sm" id="f1aSumPdfAllBtn">📥 Save as PDF ทั้งกลุ่ม (1 คน/หน้า A4)</button>
+            <button type="button" class="f1a-btn is-amber is-sm" id="f1aSumPdfSummaryBtn">📥 Save PDF ตารางสรุปกลุ่ม (A4)</button>
             <button type="button" class="f1a-btn is-green is-sm" id="f1aSumCsvBtn">📥 ดาวน์โหลด Excel (.csv)</button>
             <button type="button" class="f1a-btn is-soft is-sm" id="f1aSumTsvBtn">📋 คัดลอกวาง Google Sheets</button>
             <button type="button" class="f1a-btn is-blue is-sm" id="f1aSumJsonOutBtn">💾 สำรอง JSON</button>
@@ -2581,7 +2634,7 @@
                     <td>
                       <div style="display:flex;gap:4px;justify-content:center">
                         <button type="button" class="f1a-btn is-sm is-soft" data-sum-open-stu="${esc(stu.id)}">📝 กรอก/แก้</button>
-                        <button type="button" class="f1a-btn is-sm" data-sum-pdf-stu="${esc(stu.id)}" title="Export PDF คนนี้">🖨️</button>
+                        <button type="button" class="f1a-btn is-sm" data-sum-pdf-stu="${esc(stu.id)}" title="Save as PDF คนนี้">📥 PDF</button>
                       </div>
                     </td>
                   </tr>
@@ -2595,12 +2648,12 @@
 
     document.getElementById("f1aSumPdfAllBtn").addEventListener("click", () => openPdfModal("group-all"));
     document.getElementById("f1aSumPdfSummaryBtn").addEventListener("click", () => openPdfModal("group-summary"));
-    document.getElementById("f1aSumCsvBtn").addEventListener("click", () => exportCsv([adv.slug], `RACM303_2569_Form1A_S${site.id}_${adv.slug}`));
-    document.getElementById("f1aSumTsvBtn").addEventListener("click", () => copyGroupTsv(adv.slug));
-    document.getElementById("f1aSumJsonOutBtn").addEventListener("click", () => exportJsonBackup(adv.slug));
+    document.getElementById("f1aSumCsvBtn").addEventListener("click", () => exportCsv([grp.slug], `RACM303_2569_Form1A_S${site.id}_${site.shortName}`));
+    document.getElementById("f1aSumTsvBtn").addEventListener("click", () => copyGroupTsv(grp.slug));
+    document.getElementById("f1aSumJsonOutBtn").addEventListener("click", () => exportJsonBackup(grp.slug));
     document.getElementById("f1aSumImportBtn").addEventListener("click", openImportModal);
     document.getElementById("f1aSumPullBtn").addEventListener("click", () => {
-      Promise.all([pollHttpsRelay("12h"), pollDweetRelay([adv.slug])]).then(([, cnt]) => {
+      Promise.all([pollHttpsRelay("12h"), pollDweetRelay([grp.slug])]).then(([, cnt]) => {
         renderSummaryView();
         showToast(cnt > 0 ? `✅ ดึงข้อมูลใหม่เพิ่ม ${cnt} รายการแล้ว!` : "🔄 ข้อมูลเป็นปัจจุบันแล้ว");
       });
@@ -2633,31 +2686,15 @@
     const totalDist = { O: 0, S: 0, M: 0, U: 0 };
 
     const siteRows = SITES.map((site) => {
-      const advStats = site.advisors.map((adv) => ({ adv, prog: getAdvisorProgress(adv.slug) }));
-      // Count unique students evaluated by at least one advisor in this site
-      let uniqueDone = 0;
-      const siteDist = { O: 0, S: 0, M: 0, U: 0 };
-      for (const st of site.students) {
-        let bestOverall = "";
-        let anyDone = false;
-        for (const a of site.advisors) {
-          const inf = computeEntryStats(getEntry(a.slug, st.id));
-          if (inf.submitted) {
-            anyDone = true;
-            if (!bestOverall) bestOverall = inf.overall;
-          }
-        }
-        if (anyDone) {
-          uniqueDone++;
-          if (siteDist[bestOverall] !== undefined) siteDist[bestOverall]++;
-        }
-      }
-      totalStudentsDone += uniqueDone;
-      for (const k of ["O", "S", "M", "U"]) totalDist[k] += siteDist[k];
-      return { site, advStats, uniqueDone, siteDist };
+      const grp = site.advisorGroup;
+      const prog = getGroupProgress(grp.slug);
+      totalStudentsDone += prog.submitted;
+      for (const k of ["O", "S", "M", "U"]) totalDist[k] += prog.dist[k];
+      return { site, grp, prog };
     });
 
     const pctAll = ALL_STUDENTS.length ? Math.round((totalStudentsDone / ALL_STUDENTS.length) * 100) : 0;
+    const doneGroupsCount = siteRows.filter((r) => r.prog.total > 0 && r.prog.submitted >= r.prog.total).length;
 
     container.innerHTML = `
       <div class="f1a-kpi-grid">
@@ -2674,12 +2711,12 @@
             <span style="color:#9a3412">M:${totalDist.M}</span> ·
             <span style="color:#991b1b">U:${totalDist.U}</span>
           </div>
-          <div class="f1a-kpi-sub">เฉพาะรายการที่อาจารย์กดยืนยัน Submit แล้ว</div>
+          <div class="f1a-kpi-sub">เฉพาะรายการที่กดยืนยัน Submit แล้ว</div>
         </div>
         <div class="f1a-kpi">
-          <div class="f1a-kpi-label">อาจารย์ที่ส่งครบ 100%</div>
-          <div class="f1a-kpi-val">${ADVISORS.filter((a) => { const p = getAdvisorProgress(a.slug); return p.total > 0 && p.submitted >= p.total; }).length} <small style="font-size:15px;color:var(--ink-soft)">/ ${ADVISORS.length} ท่าน</small></div>
-          <div class="f1a-kpi-sub">รวมอาจารย์ที่ปรึกษาประจำกลุ่มครบ 9 พื้นที่</div>
+          <div class="f1a-kpi-label">กลุ่มพื้นที่ที่ส่งครบ 100%</div>
+          <div class="f1a-kpi-val">${doneGroupsCount} <small style="font-size:15px;color:var(--ink-soft)">/ ${SITES.length} กลุ่ม</small></div>
+          <div class="f1a-kpi-sub">รวมครบทั้ง 9 พื้นที่ภาคสนาม</div>
         </div>
       </div>
 
@@ -2701,7 +2738,8 @@
                 <th>กลุ่ม</th>
                 <th class="is-left">พื้นที่ภาคสนาม</th>
                 <th>นศพ.</th>
-                <th class="is-left">อาจารย์ที่ปรึกษาประจำกลุ่ม &amp; สถานะรายท่าน</th>
+                <th class="is-left">อาจารย์ที่ปรึกษาประจำกลุ่ม</th>
+                <th>สถานะ</th>
                 <th>O</th>
                 <th>S</th>
                 <th>M</th>
@@ -2710,7 +2748,7 @@
               </tr>
             </thead>
             <tbody>
-              ${siteRows.map(({ site, advStats, siteDist }) => `
+              ${siteRows.map(({ site, grp, prog }) => `
                 <tr>
                   <td><strong>${site.id}</strong></td>
                   <td class="is-left">
@@ -2719,23 +2757,25 @@
                   </td>
                   <td><strong>${site.students.length}</strong></td>
                   <td class="is-left">
-                    ${advStats.map(({ adv, prog }) => `
-                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0">
-                        <span><strong>${esc(adv.short)}</strong> (${esc(adv.name)})</span>
-                        <span class="f1a-badge ${prog.submitted >= prog.total ? "is-O" : prog.submitted > 0 || prog.drafts > 0 ? "is-draft" : "is-empty"}">
-                          ✓ ${prog.submitted}/${prog.total}${prog.drafts ? ` (+${prog.drafts}✎)` : ""}
-                        </span>
+                    <div style="display:flex;align-items:center;gap:10px">
+                      ${advisorAvatarStackHtml(grp)}
+                      <div>
+                        <strong>${esc(grp.short)}</strong><br>
+                        <small style="color:var(--ink-soft)">${esc(grp.name)}</small>
                       </div>
-                    `).join("")}
-                  </td>
-                  <td style="font-weight:700;color:#166534">${siteDist.O}</td>
-                  <td style="font-weight:700;color:#1e40af">${siteDist.S}</td>
-                  <td style="font-weight:700;color:#9a3412">${siteDist.M}</td>
-                  <td style="font-weight:700;color:#991b1b">${siteDist.U}</td>
-                  <td>
-                    <div style="display:flex;flex-direction:column;gap:4px">
-                      ${site.advisors.map((a) => `<button type="button" class="f1a-btn is-sm is-soft" data-ov-open="${esc(a.slug)}">เปิด ${esc(a.short)} →</button>`).join("")}
                     </div>
+                  </td>
+                  <td>
+                    <span class="f1a-badge ${prog.submitted >= prog.total ? "is-O" : prog.submitted > 0 || prog.drafts > 0 ? "is-draft" : "is-empty"}">
+                      ✓ ${prog.submitted}/${prog.total}${prog.drafts ? ` (+${prog.drafts}✎)` : ""}
+                    </span>
+                  </td>
+                  <td style="font-weight:700;color:#166534">${prog.dist.O}</td>
+                  <td style="font-weight:700;color:#1e40af">${prog.dist.S}</td>
+                  <td style="font-weight:700;color:#9a3412">${prog.dist.M}</td>
+                  <td style="font-weight:700;color:#991b1b">${prog.dist.U}</td>
+                  <td>
+                    <button type="button" class="f1a-btn is-sm is-soft" data-ov-open="${esc(grp.slug)}">เปิดกลุ่ม ${site.id} →</button>
                   </td>
                 </tr>
               `).join("")}
@@ -2749,7 +2789,7 @@
       const btn = document.getElementById("f1aOvPullAllBtn");
       btn.disabled = true;
       btn.textContent = "⏳ กำลังดึง...";
-      Promise.all([pollHttpsRelay("12h"), pollDweetRelay(ADVISORS.map((a) => a.slug))]).then(([, cnt]) => {
+      Promise.all([pollHttpsRelay("12h"), pollDweetRelay(ADVISOR_GROUPS.map((g) => g.slug))]).then(([, cnt]) => {
         btn.disabled = false;
         btn.textContent = "🔄 ดึงข้อมูลสดทั้ง 9 กลุ่ม";
         renderOverviewView();
@@ -2757,12 +2797,12 @@
       });
     });
     document.getElementById("f1aOvImportBtn").addEventListener("click", openImportModal);
-    document.getElementById("f1aOvCsvAllBtn").addEventListener("click", () => exportCsv(ADVISORS.map((a) => a.slug), "RACM303_2569_Form1A_ALL_9_SITES"));
+    document.getElementById("f1aOvCsvAllBtn").addEventListener("click", () => exportCsv(ADVISOR_GROUPS.map((g) => g.slug), "RACM303_2569_Form1A_ALL_9_SITES"));
     document.getElementById("f1aOvJsonAllBtn").addEventListener("click", () => exportJsonBackup(null));
 
     container.querySelectorAll("[data-ov-open]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.advisorSlug = btn.dataset.ovOpen;
+        state.groupSlug = btn.dataset.ovOpen;
         ensureValidActiveStudent();
         state.view = "summary";
         renderAll();
@@ -2771,7 +2811,7 @@
   }
 
   // ========================================================================
-  // VIEW 4: OFFICIAL RUBRIC TABLE & DIRECT ADVISOR LINKS DIRECTORY
+  // VIEW 4: OFFICIAL RUBRIC TABLE & DIRECT 9-GROUP LINKS DIRECTORY
   // ========================================================================
   function renderRubricView() {
     const container = document.getElementById("viewRubric");
@@ -2783,7 +2823,7 @@
       <div class="f1a-card">
         <div class="f1a-card-head">
           <h2 class="f1a-card-title">📖 เกณฑ์ในการประเมินผลพฤติกรรมนักศึกษาแพทย์ชั้นปีที่ 3 (ฟอร์ม 1A · Global Rating Scale)</h2>
-          <button type="button" class="f1a-btn is-sm is-soft" id="f1aPrintRubricBtn">🖨️ พิมพ์ / PDF หน้าเกณฑ์ (1 หน้า A4)</button>
+          <button type="button" class="f1a-btn is-sm is-soft" id="f1aSaveRubricPdfBtn">📥 Save as PDF หน้าเกณฑ์ (1 หน้า A4)</button>
         </div>
         <div class="f1a-table-wrap">
           <table class="f1a-table f1a-rubric-table">
@@ -2814,34 +2854,34 @@
         </div>
       </div>
 
-      <!-- Direct Personal Links for All 12 Advisors across 9 Sites -->
+      <!-- Direct Links for All 9 Fieldwork Groups (Co-Advisors Combined with Slash "/") -->
       <div class="f1a-card">
         <div class="f1a-card-head">
-          <h2 class="f1a-card-title">🔗 ลิงก์ตรงเข้าประเมินฟอร์ม 1A สำหรับอาจารย์ที่ปรึกษาทั้ง 9 พื้นที่ (12 ท่าน)</h2>
-          <button type="button" class="f1a-btn is-primary is-sm" id="f1aCopyAllLinksLineBtn">📋 คัดลอกรวมลิงก์ทุกท่านส่งเข้ากลุ่ม LINE อาจารย์</button>
+          <h2 class="f1a-card-title">🔗 ลิงก์ตรงเข้าประเมินฟอร์ม 1A ครบทั้ง 9 กลุ่มพื้นที่ภาคสนาม (อาจารย์ร่วมกลุ่มใช้ลิงก์เดียวกัน)</h2>
+          <button type="button" class="f1a-btn is-primary is-sm" id="f1aCopyAllLinksLineBtn">📋 คัดลอกรวมลิงก์ทั้ง 9 กลุ่มส่งเข้า LINE อาจารย์</button>
         </div>
         <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-muted)">
-          เปิดลิงก์เฉพาะตัวด้านล่างแล้วเข้าสู่รายชื่อ นศพ. ในกลุ่มของอาจารย์ท่านนั้นได้ทันทีโดยไม่ต้องเลือกใหม่ (ข้อมูลซิงค์เข้ารหัสข้ามมือถือ / iPad / คอมพิวเตอร์อัตโนมัติ)
+          เปิดลิงก์กลุ่มด้านล่างแล้วเข้าสู่รายชื่อ นศพ. ในกลุ่มนั้นทันที (กลุ่มที่มีอาจารย์ที่ปรึกษาร่วม 2 ท่าน ได้แก่ ด่านซ้าย, เพชรบูรณ์ 1 และ ท่าสองยาง สามารถเปิดช่วยกันกรอกและซิงค์ข้อมูลร่วมกันได้ทันที)
         </p>
 
         <div class="f1a-links-grid">
-          ${ADVISORS.map((adv) => {
-            const site = getSite(adv.siteId);
-            const url = `${PROD_BASE_URL}?advisor=${adv.slug}${sessParam}`;
+          ${SITES.map((site) => {
+            const grp = site.advisorGroup;
+            const url = buildSiteUrl(site.id);
             return `
               <div class="f1a-fac-link-card">
                 <div class="f1a-adv-pick-left">
-                  ${advisorAvatarHtml(adv)}
+                  ${advisorAvatarStackHtml(grp)}
                   <div style="min-width:0">
-                    <div class="f1a-adv-name">${esc(adv.name)}</div>
-                    <div class="f1a-adv-prog">กลุ่ม ${site.id}. ${esc(site.shortName)} (${esc(site.hospital)} · ${site.students.length} คน)</div>
+                    <div class="f1a-adv-name">กลุ่ม ${site.id}. ${esc(site.shortName)} (${site.students.length} คน)</div>
+                    <div class="f1a-adv-prog">${esc(grp.name)}</div>
                   </div>
                 </div>
                 <div class="f1a-url-preview">${esc(url)}</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button type="button" class="f1a-btn is-primary is-sm" data-open-adv-link="${esc(adv.slug)}">เปิดหน้าประเมิน</button>
-                  <button type="button" class="f1a-btn is-soft is-sm" data-copy-adv-url="${esc(url)}" data-copy-adv-name="${esc(adv.short)}">📋 คัดลอกลิงก์</button>
-                  <button type="button" class="f1a-btn is-sm" data-copy-adv-line="${esc(adv.slug)}">💬 ข้อความส่ง LINE</button>
+                  <button type="button" class="f1a-btn is-primary is-sm" data-open-grp-link="${esc(grp.slug)}">เปิดหน้าประเมิน</button>
+                  <button type="button" class="f1a-btn is-soft is-sm" data-copy-grp-url="${esc(url)}" data-copy-grp-name="กลุ่ม ${site.id} ${esc(site.shortName)}">📋 คัดลอกลิงก์</button>
+                  <button type="button" class="f1a-btn is-sm" data-copy-grp-line="${site.id}">💬 ข้อความส่ง LINE</button>
                 </div>
               </div>
             `;
@@ -2850,63 +2890,64 @@
       </div>
     `;
 
-    document.getElementById("f1aPrintRubricBtn").addEventListener("click", () => {
-      executePrintDocument({ scope: "rubric-only" });
+    document.getElementById("f1aSaveRubricPdfBtn").addEventListener("click", () => {
+      saveAsPdfDocument({ scope: "rubric-only" });
     });
 
     document.getElementById("f1aCopyAllLinksLineBtn").addEventListener("click", () => {
       const lines = [
         "📋 แบบประเมินผลพฤติกรรมนักศึกษาแพทย์ชั้นปีที่ 3 (ฟอร์ม 1A · Global Rating Scale)",
-        "รายวิชา RACM 303 ปีการศึกษา 2569 — กรอกออนไลน์ บันทึกอัตโนมัติ & Export PDF A4 ได้ทันที",
+        "รายวิชา RACM 303 ปีการศึกษา 2569 — กรอกออนไลน์ บันทึกอัตโนมัติ & Save as PDF A4 ได้ทันที",
         ""
       ];
       for (const site of SITES) {
-        lines.push(`🏥 กลุ่ม ${site.id}. ${site.shortName} (${site.students.length} คน):`);
-        for (const a of site.advisors) {
-          lines.push(`  • ${a.short}: ${PROD_BASE_URL}?advisor=${a.slug}${sessParam}`);
-        }
+        lines.push(`• กลุ่ม ${site.id} ${site.shortName} (${site.students.length} คน) — ${site.advisorGroup.short}: ${buildSiteUrl(site.id)}`);
       }
       lines.push("");
       lines.push(`🌐 ภาพรวมครบทั้ง 9 พื้นที่: ${PROD_BASE_URL}?view=overview${sessParam}`);
       copyText(lines.join("\n"), "✅ คัดลอกรวมลิงก์ฟอร์ม 1A ครบทั้ง 9 พื้นที่สำหรับส่ง LINE แล้ว!");
     });
 
-    container.querySelectorAll("[data-open-adv-link]").forEach((btn) => {
+    container.querySelectorAll("[data-open-grp-link]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.advisorSlug = btn.dataset.openAdvLink;
-        try { localStorage.setItem("racm303_f1a_last_advisor", state.advisorSlug); } catch (_) {}
+        state.groupSlug = btn.dataset.openGrpLink;
+        try { localStorage.setItem("racm303_f1a_last_group", state.groupSlug); } catch (_) {}
         ensureValidActiveStudent();
         state.view = "evaluate";
         renderAll();
       });
     });
 
-    container.querySelectorAll("[data-copy-adv-url]").forEach((btn) => {
+    container.querySelectorAll("[data-copy-grp-url]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        copyText(btn.dataset.copyAdvUrl, `คัดลอกลิงก์ของ ${btn.dataset.copyAdvName} แล้ว!`);
+        copyText(btn.dataset.copyGrpUrl, `คัดลอกลิงก์ ${btn.dataset.copyGrpName} แล้ว!`);
       });
     });
 
-    container.querySelectorAll("[data-copy-adv-line]").forEach((btn) => {
+    container.querySelectorAll("[data-copy-grp-line]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const adv = getAdvisor(btn.dataset.copyAdvLine);
-        const site = adv ? getSite(adv.siteId) : null;
-        if (!adv || !site) return;
+        const site = getSite(parseInt(btn.dataset.copyGrpLine, 10));
+        if (!site) return;
+        const grp = site.advisorGroup;
         const msg = [
           `📋 ลิงก์แบบประเมินพฤติกรรม นศพ. (ฟอร์ม 1A · GRS) รายวิชา RACM 303 (2569)`,
-          `สำหรับ ${adv.name}`,
           `กลุ่ม ${site.id}. ${site.shortName} (${site.hospital} · นศพ. ${site.students.length} คน)`,
-          `${PROD_BASE_URL}?advisor=${adv.slug}${sessParam}`,
-          `(กรอกออนไลน์ บันทึกอัตโนมัติ และ Export PDF A4 ได้ทั้งรายบุคคลและทั้งกลุ่ม)`
+          `อาจารย์ที่ปรึกษา: ${grp.name}`,
+          `${buildSiteUrl(site.id)}`,
+          `(กรอกออนไลน์ บันทึกอัตโนมัติ และ Save as PDF A4 ได้ทั้งรายบุคคลและทั้งกลุ่ม)`
         ].join("\n");
-        copyText(msg, `คัดลอกข้อความ LINE ของ ${adv.short} แล้ว!`);
+        copyText(msg, `คัดลอกข้อความ LINE ของกลุ่ม ${site.id} ${site.shortName} แล้ว!`);
       });
     });
   }
 
   // ========================================================================
-  // OFFICIAL A4 PDF / PRINT GENERATOR (Matches RACM303_2569_Form_1A.pdf)
+  // OFFICIAL A4 FORM 1A HTML TEMPLATES & DIRECT "SAVE AS PDF" ENGINE
   // ========================================================================
+  function boxChkHtml(on) {
+    return `<span class="p-box-chk ${on ? "is-on" : ""}">${on ? "✓" : ""}</span>`;
+  }
+
   function buildRubricPrintPageHtml() {
     return `
       <div class="f1a-a4-page">
@@ -2959,8 +3000,6 @@
     const signerName = (opts && opts.signerName) || (entry && entry.signerName) || site.advisorsText;
     const evalDate = (opts && opts.evalDate) || (entry && entry.evalDate) || "............ / ................................. / 2569";
     const showPhoto = Boolean(opts && opts.showPhoto);
-
-    const chk = (on) => `<span class="p-chk ${on ? "is-on" : ""}">${on ? "☑" : "☐"}</span>`;
     const numDisp = (val) => (val !== undefined && val !== null && String(val).trim() !== "" ? `<strong>${esc(val)}</strong>` : "........");
 
     return `
@@ -2992,11 +3031,11 @@
         <div class="p-att-box">
           <div class="p-att-line">
             <strong>เวลาที่มาเรียน:</strong>
-            <span>${chk(att.full)} ครบ</span>
-            <span>${chk(att.late)} สาย ${numDisp(att.lateCount)} ครั้ง</span>
-            <span>${chk(att.personal)} ลากิจ ${numDisp(att.personalDays)} วัน</span>
-            <span>${chk(att.absent)} ขาดโดยไม่แจ้งเหตุผล ${numDisp(att.absentDays)} วัน</span>
-            <span>${chk(att.sick)} ลาป่วย ${numDisp(att.sickDays)} วัน</span>
+            <span>${boxChkHtml(att.full)}ครบ</span>
+            <span>${boxChkHtml(att.late)}สาย ${numDisp(att.lateCount)} ครั้ง</span>
+            <span>${boxChkHtml(att.personal)}ลากิจ ${numDisp(att.personalDays)} วัน</span>
+            <span>${boxChkHtml(att.absent)}ขาดโดยไม่แจ้งเหตุผล ${numDisp(att.absentDays)} วัน</span>
+            <span>${boxChkHtml(att.sick)}ลาป่วย ${numDisp(att.sickDays)} วัน</span>
           </div>
           <div class="p-inst"><strong>คำแนะนำ:</strong> ในแต่ละหัวข้อที่ประเมิน โปรดทำเครื่องหมาย ✓ ลงในช่องที่ตรงกับความเห็นของท่าน และกรุณาให้ความเห็นเพิ่มเติมสำหรับนักศึกษาทุกคนด้วย</div>
         </div>
@@ -3055,10 +3094,10 @@
               <td style="text-align:left;padding-left:6px">ผลการประเมินในภาพรวม (O / S / M / U)</td>
               <td colspan="8">
                 <div class="p-overall-opts">
-                  <span>${chk(overall === "O")} O (ดีมาก)</span>
-                  <span>${chk(overall === "S")} S (ผ่าน)</span>
-                  <span>${chk(overall === "M")} M (ต้องปรับปรุง)</span>
-                  <span>${chk(overall === "U")} U (ไม่ผ่าน)</span>
+                  <span>${boxChkHtml(overall === "O")}O (ดีมาก)</span>
+                  <span>${boxChkHtml(overall === "S")}S (ผ่าน)</span>
+                  <span>${boxChkHtml(overall === "M")}M (ต้องปรับปรุง)</span>
+                  <span>${boxChkHtml(overall === "U")}U (ไม่ผ่าน)</span>
                 </div>
               </td>
             </tr>
@@ -3084,10 +3123,10 @@
     `;
   }
 
-  function buildGroupSummaryPrintPageHtml(site, adv, opts) {
-    const signerName = (opts && opts.signerName) || adv.name;
+  function buildGroupSummaryPrintPageHtml(site, grp, opts) {
+    const signerName = (opts && opts.signerName) || grp.name;
     const evalDate = (opts && opts.evalDate) || getTodayThaiDate();
-    const prog = getAdvisorProgress(adv.slug);
+    const prog = getGroupProgress(grp.slug);
 
     return `
       <div class="f1a-a4-page">
@@ -3095,7 +3134,7 @@
           <div>
             <div class="p-kicker">สรุปผลการประเมิน ฟอร์ม 1A (GRS) รายกลุ่ม · อ้างอิงกรอกฟอร์ม 2A</div>
             <h1 class="p-title">ตารางสรุปผลพฤติกรรมนักศึกษาแพทย์ — กลุ่ม ${site.id}. ${esc(site.shortName)}</h1>
-            <p class="p-subtitle">${esc(site.hospital)} ${esc(site.province)} · อาจารย์ที่ปรึกษา: ${esc(signerName)} · นศพ. ${site.students.length} คน (ประเมินแล้ว ${prog.submitted}/${prog.total} · O:${prog.dist.O} S:${prog.dist.S} M:${prog.dist.M} U:${prog.dist.U})</p>
+            <p class="p-subtitle">${esc(site.hospital)} ${esc(site.province)} · อ.ที่ปรึกษา: ${esc(signerName)} · นศพ. ${site.students.length} คน (ประเมินแล้ว ${prog.submitted}/${prog.total} · O:${prog.dist.O} S:${prog.dist.S} M:${prog.dist.M} U:${prog.dist.U})</p>
           </div>
           <div class="p-form-tag">สรุปฟอร์ม 1A</div>
         </div>
@@ -3116,7 +3155,7 @@
           </thead>
           <tbody>
             ${site.students.map((stu) => {
-              const e = getEntry(adv.slug, stu.id);
+              const e = getEntry(grp.slug, stu.id);
               const inf = computeEntryStats(e);
               return `
                 <tr>
@@ -3151,102 +3190,221 @@
     `;
   }
 
-  function openPdfModal(defaultScope) {
-    const adv = getAdvisor(state.advisorSlug);
-    const site = getAdvisorSite(state.advisorSlug);
-    if (!adv || !site) {
-      showToast("กรุณาเลือกอาจารย์ที่ปรึกษาและกลุ่มพื้นที่ก่อนส่งออก PDF ครับ");
-      state.view = "evaluate";
-      renderAll();
-      return;
-    }
-    syncVisibleStudentForm();
-    ensureValidActiveStudent();
-
-    const stu = site.students.find((s) => s.id === state.activeStudentId) || site.students[0];
-    const prog = getAdvisorProgress(adv.slug);
-    const filledCnt = site.students.filter((s) => computeEntryStats(getEntry(adv.slug, s.id)).hasAnyInput).length;
-
-    const subSingle = document.getElementById("f1aPdfSingleSub");
-    if (subSingle) subSingle.textContent = `#${stu.orderInSite} ${stu.fullName} (${stu.nickname || "-"}) · รหัส ${stu.id}`;
-    const subAll = document.getElementById("f1aPdfGroupAllSub");
-    if (subAll) subAll.textContent = `กลุ่ม ${site.id}. ${site.shortName} ครบทั้ง ${site.students.length} คน (บันทึกยืนยันแล้ว ${prog.submitted}/${site.students.length})`;
-    const subFilled = document.getElementById("f1aPdfGroupFilledSub");
-    if (subFilled) subFilled.textContent = `พบนักศึกษาที่มีข้อมูลแล้ว ${filledCnt} คนในกลุ่ม ${site.shortName}`;
-
-    const scopeToCheck = defaultScope || "single";
-    document.querySelectorAll('input[name="f1aPdfScope"]').forEach((r) => {
-      r.checked = r.value === scopeToCheck;
-    });
-
-    const curEntry = getEntry(adv.slug, stu.id);
-    const sigInp = document.getElementById("f1aPdfSignerInput");
-    if (sigInp) sigInp.value = (curEntry && curEntry.signerName) || adv.name;
-    const dtInp = document.getElementById("f1aPdfDateInput");
-    if (dtInp) dtInp.value = (curEntry && curEntry.evalDate) || getTodayThaiDate();
-
-    document.getElementById("f1aPdfModal").hidden = false;
-  }
-
-  function closePdfModal() {
-    const m = document.getElementById("f1aPdfModal");
-    if (m) m.hidden = true;
-  }
-
-  function executePrintDocument(opts) {
-    const host = document.getElementById("f1aPrintHost");
-    if (!host) return;
-
-    const scope = opts.scope || "single";
+  function buildDocumentBundle(opts) {
+    const scope = (opts && opts.scope) || "single";
     let html = "";
     let docTitle = "RACM303_2569_Form_1A";
 
     if (scope === "rubric-only") {
       html = buildRubricPrintPageHtml();
-      docTitle = "RACM303_2569_Form_1A_Rubric";
-    } else {
-      const adv = getAdvisor(state.advisorSlug);
-      const site = getAdvisorSite(state.advisorSlug);
-      if (!adv || !site) {
-        showToast("กรุณาเลือกอาจารย์และกลุ่มพื้นที่ก่อนพิมพ์ครับ");
-        return;
-      }
-      const stu = site.students.find((s) => s.id === state.activeStudentId) || site.students[0];
-      if (opts.includeRubric) html += buildRubricPrintPageHtml();
-
-      if (scope === "single") {
-        const entry = ensureEntry(adv.slug, stu.id);
-        html += buildSingleStudentPrintPageHtml(site, stu, entry, opts);
-        docTitle = `RACM303_2569_Form1A_S${site.id}_${stu.id}_${stu.nickname || stu.name}`;
-      } else if (scope === "group-summary") {
-        html += buildGroupSummaryPrintPageHtml(site, adv, opts);
-        docTitle = `RACM303_2569_Form1A_Summary_S${site.id}_${site.shortName}`;
-      } else {
-        const list = scope === "group-filled"
-          ? site.students.filter((s) => computeEntryStats(getEntry(adv.slug, s.id)).hasAnyInput)
-          : site.students;
-        if (!list.length) {
-          showToast("ยังไม่มีนักศึกษาที่กรอกข้อมูลไว้ในกลุ่มนี้ครับ");
-          return;
-        }
-        if (opts.includeSummaryCover) {
-          html += buildGroupSummaryPrintPageHtml(site, adv, opts);
-        }
-        for (const st of list) {
-          const entry = getEntry(adv.slug, st.id) || ensureEntry(adv.slug, st.id);
-          html += buildSingleStudentPrintPageHtml(site, st, entry, opts);
-        }
-        docTitle = `RACM303_2569_Form1A_S${site.id}_${site.shortName}_${list.length}Students`;
-      }
+      docTitle = "RACM303_2569_Form1A_Rubric";
+      return { html, docTitle };
     }
 
-    host.innerHTML = html;
+    const grp = getAdvisorGroup(state.groupSlug);
+    const site = getGroupSite(state.groupSlug);
+    if (!grp || !site) return null;
+
+    const stu = site.students.find((s) => s.id === state.activeStudentId) || site.students[0];
+    if (opts && opts.includeRubric) html += buildRubricPrintPageHtml();
+
+    if (scope === "single") {
+      const entry = ensureEntry(grp.slug, stu.id);
+      html += buildSingleStudentPrintPageHtml(site, stu, entry, opts);
+      docTitle = `RACM303_2569_Form1A_S${site.id}_${stu.id}_${stu.nickname || stu.name}`;
+    } else if (scope === "group-summary") {
+      html += buildGroupSummaryPrintPageHtml(site, grp, opts);
+      docTitle = `RACM303_2569_Form1A_Summary_S${site.id}_${site.shortName}`;
+    } else {
+      const list = scope === "group-filled"
+        ? site.students.filter((s) => computeEntryStats(getEntry(grp.slug, s.id)).hasAnyInput)
+        : site.students;
+      if (!list.length) return { empty: true };
+      if (opts && opts.includeSummaryCover) {
+        html += buildGroupSummaryPrintPageHtml(site, grp, opts);
+      }
+      for (const st of list) {
+        const entry = getEntry(grp.slug, st.id) || ensureEntry(grp.slug, st.id);
+        html += buildSingleStudentPrintPageHtml(site, st, entry, opts);
+      }
+      docTitle = `RACM303_2569_Form1A_S${site.id}_${site.shortName}_${list.length}Students`;
+    }
+
+    docTitle = docTitle.replace(/[\\/:*?"<>|\s]+/g, "_");
+    return { html, docTitle };
+  }
+
+  // Pre-crop portrait <img> elements using object-fit:cover + top-center into crisp data URLs
+  // so html2canvas renders faces with exact proportions (zero vertical/horizontal stretching!)
+  async function preparePortraitDataUrls(containerEl) {
+    const imgs = Array.from(containerEl.querySelectorAll("img.p-stu-photo"));
+    await Promise.all(
+      imgs.map(
+        (img) =>
+          new Promise((resolve) => {
+            const cropToCover = () => {
+              try {
+                const nw = img.naturalWidth || 0;
+                const nh = img.naturalHeight || 0;
+                if (!nw || !nh) return resolve();
+                const targetW = 144; // 3x retina for 48x58 box
+                const targetH = 174;
+                const targetRatio = targetW / targetH;
+                const srcRatio = nw / nh;
+                let sx = 0, sy = 0, sw = nw, sh = nh;
+                if (srcRatio > targetRatio) {
+                  sw = nh * targetRatio;
+                  sx = (nw - sw) / 2;
+                } else {
+                  sh = nw / targetRatio;
+                  sy = 0; // top-center crop so head is never cut off
+                }
+                const cv = document.createElement("canvas");
+                cv.width = targetW;
+                cv.height = targetH;
+                const ctx = cv.getContext("2d");
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, targetW, targetH);
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+                img.src = cv.toDataURL("image/jpeg", 0.92);
+              } catch (_) {}
+              resolve();
+            };
+            if (img.complete && img.naturalWidth > 0) {
+              cropToCover();
+            } else {
+              img.addEventListener("load", cropToCover, { once: true });
+              img.addEventListener("error", () => resolve(), { once: true });
+              setTimeout(resolve, 1500);
+            }
+          })
+      )
+    );
+  }
+
+  function setPdfProgressUi(visible, text, pct) {
+    const box = document.getElementById("f1aPdfProgress");
+    const txt = document.getElementById("f1aPdfProgressText");
+    const fill = document.getElementById("f1aPdfProgressFill");
+    const execBtn = document.getElementById("f1aPdfExecuteBtn");
+    const printBtn = document.getElementById("f1aPdfPrintFallbackBtn");
+    if (box) box.hidden = !visible;
+    if (txt && text) txt.textContent = text;
+    if (fill && typeof pct === "number") fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    if (execBtn) execBtn.disabled = visible;
+    if (printBtn) printBtn.disabled = visible;
+  }
+
+  async function buildPdfInstance(opts) {
+    const bundle = buildDocumentBundle(opts);
+    if (!bundle) {
+      showToast("กรุณาเลือกกลุ่มพื้นที่ภาคสนามก่อนสร้างไฟล์ PDF ครับ");
+      return null;
+    }
+    if (bundle.empty) {
+      showToast("ยังไม่มีนักศึกษาที่กรอกข้อมูลไว้ในกลุ่มนี้ครับ");
+      return null;
+    }
+    if (typeof window.html2canvas !== "function" || !(window.jspdf && typeof window.jspdf.jsPDF === "function")) {
+      return { fallbackPrint: true, bundle };
+    }
+
+    const stage = document.getElementById("f1aPdfStage");
+    stage.innerHTML = bundle.html;
+
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+    await preparePortraitDataUrls(stage);
+
+    const pages = Array.from(stage.querySelectorAll(".f1a-a4-page"));
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+    const pageW = 210;
+    const pageH = 297;
+
+    for (let i = 0; i < pages.length; i++) {
+      const pct = Math.round(((i + 0.5) / pages.length) * 95);
+      setPdfProgressUi(true, `⏳ กำลังสร้างไฟล์ PDF หน้าที่ ${i + 1} / ${pages.length}…`, pct);
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 15)));
+
+      const canvas = await window.html2canvas(pages[i], {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        width: 794,
+        windowWidth: 794,
+        logging: false
+      });
+
+      if (i > 0) pdf.addPage("a4", "portrait");
+      const imgData = canvas.toDataURL("image/jpeg", 0.93);
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const ratio = cw / ch;
+      let drawW = pageW;
+      let drawH = pageW / ratio;
+      if (drawH > pageH) {
+        drawH = pageH;
+        drawW = pageH * ratio;
+      }
+      const x = (pageW - drawW) / 2;
+      const y = 0;
+      pdf.addImage(imgData, "JPEG", x, y, drawW, drawH, undefined, "FAST");
+    }
+
+    stage.innerHTML = "";
+    setPdfProgressUi(true, `✅ สร้างไฟล์ PDF ครบ ${pages.length} หน้าเรียบร้อย! กำลังดาวน์โหลด…`, 100);
+    return { pdf, filename: `${bundle.docTitle}.pdf`, pageCount: pages.length };
+  }
+
+  async function saveAsPdfDocument(opts) {
+    if (state.isExportingPdf) return;
+    state.isExportingPdf = true;
+    try {
+      setPdfProgressUi(true, "⏳ กำลังเตรียมแบบฟอร์ม A4 และรูปถ่ายนักศึกษา…", 8);
+      const res = await buildPdfInstance(opts);
+      if (!res) return;
+      if (res.fallbackPrint) {
+        showToast("⚠️ กำลังใช้หน้าต่าง Save as PDF ของเบราว์เซอร์แทน");
+        executePrintDocument(opts);
+        return;
+      }
+      res.pdf.save(res.filename);
+      setTimeout(() => {
+        setPdfProgressUi(false);
+        closePdfModal();
+      }, 350);
+      showToast(`✅ บันทึกไฟล์ PDF (${res.pageCount} หน้า A4) เรียบร้อย: ${res.filename}`);
+    } catch (err) {
+      setPdfProgressUi(false);
+      showToast("⚠️ เกิดข้อผิดพลาดในการสร้างไฟล์ PDF อัตโนมัติ — กำลังเปิดหน้าต่างพิมพ์สำรองครับ");
+      executePrintDocument(opts);
+    } finally {
+      state.isExportingPdf = false;
+    }
+  }
+
+  function executePrintDocument(opts) {
+    const host = document.getElementById("f1aPrintHost");
+    if (!host) return;
+    const bundle = buildDocumentBundle(opts);
+    if (!bundle) {
+      showToast("กรุณาเลือกกลุ่มพื้นที่ภาคสนามก่อนพิมพ์ครับ");
+      return;
+    }
+    if (bundle.empty) {
+      showToast("ยังไม่มีนักศึกษาที่กรอกข้อมูลไว้ในกลุ่มนี้ครับ");
+      return;
+    }
+
+    host.innerHTML = bundle.html;
     closePdfModal();
 
     const prevTitle = document.title;
-    document.title = docTitle;
+    document.title = bundle.docTitle;
 
-    // Wait briefly so student portraits finish decoding before print dialog opens
     const imgs = Array.from(host.querySelectorAll("img"));
     const waitImgs = Promise.all(
       imgs.map(
@@ -3269,6 +3427,62 @@
     });
   }
 
+  function openPdfModal(defaultScope) {
+    const grp = getAdvisorGroup(state.groupSlug);
+    const site = getGroupSite(state.groupSlug);
+    if (!grp || !site) {
+      showToast("กรุณาเลือกกลุ่มพื้นที่ภาคสนามก่อน Save as PDF ครับ");
+      state.view = "evaluate";
+      renderAll();
+      return;
+    }
+    syncVisibleStudentForm();
+    ensureValidActiveStudent();
+
+    const stu = site.students.find((s) => s.id === state.activeStudentId) || site.students[0];
+    const prog = getGroupProgress(grp.slug);
+    const filledCnt = site.students.filter((s) => computeEntryStats(getEntry(grp.slug, s.id)).hasAnyInput).length;
+
+    const subSingle = document.getElementById("f1aPdfSingleSub");
+    if (subSingle) subSingle.textContent = `#${stu.orderInSite} ${stu.fullName} (${stu.nickname || "-"}) · รหัส ${stu.id}`;
+    const subAll = document.getElementById("f1aPdfGroupAllSub");
+    if (subAll) subAll.textContent = `กลุ่ม ${site.id}. ${site.shortName} ครบทั้ง ${site.students.length} คน (บันทึกยืนยันแล้ว ${prog.submitted}/${site.students.length})`;
+    const subFilled = document.getElementById("f1aPdfGroupFilledSub");
+    if (subFilled) subFilled.textContent = `พบนักศึกษาที่มีข้อมูลแล้ว ${filledCnt} คนในกลุ่ม ${site.shortName}`;
+
+    const scopeToCheck = defaultScope || "single";
+    document.querySelectorAll('input[name="f1aPdfScope"]').forEach((r) => {
+      r.checked = r.value === scopeToCheck;
+    });
+
+    const curEntry = getEntry(grp.slug, stu.id);
+    const sigInp = document.getElementById("f1aPdfSignerInput");
+    if (sigInp) sigInp.value = (curEntry && curEntry.signerName) || grp.name;
+    const dtInp = document.getElementById("f1aPdfDateInput");
+    if (dtInp) dtInp.value = (curEntry && curEntry.evalDate) || getTodayThaiDate();
+
+    setPdfProgressUi(false);
+    document.getElementById("f1aPdfModal").hidden = false;
+  }
+
+  function closePdfModal() {
+    if (state.isExportingPdf) return;
+    const m = document.getElementById("f1aPdfModal");
+    if (m) m.hidden = true;
+  }
+
+  function readPdfModalOptions() {
+    const checkedRadio = document.querySelector('input[name="f1aPdfScope"]:checked');
+    return {
+      scope: checkedRadio ? checkedRadio.value : "single",
+      showPhoto: Boolean(document.getElementById("f1aPdfOptPhoto") && document.getElementById("f1aPdfOptPhoto").checked),
+      includeSummaryCover: Boolean(document.getElementById("f1aPdfOptSummaryCover") && document.getElementById("f1aPdfOptSummaryCover").checked),
+      includeRubric: Boolean(document.getElementById("f1aPdfOptRubric") && document.getElementById("f1aPdfOptRubric").checked),
+      signerName: (document.getElementById("f1aPdfSignerInput") && document.getElementById("f1aPdfSignerInput").value.trim()) || "",
+      evalDate: (document.getElementById("f1aPdfDateInput") && document.getElementById("f1aPdfDateInput").value.trim()) || ""
+    };
+  }
+
   // ========================================================================
   // Excel CSV / Google Sheets TSV / JSON Backup & Import
   // ========================================================================
@@ -3278,31 +3492,31 @@
     return s;
   }
 
-  function exportCsv(advisorSlugs, fileStem) {
+  function exportCsv(groupSlugs, fileStem) {
     const rows = [];
     rows.push(["RACM 303 (2569) - ฟอร์ม 1A Global Rating Scale (GRS) ประเมินผลพฤติกรรมนักศึกษาแพทย์ชั้นปีที่ 3"]);
     rows.push([`ส่งออกเมื่อ: ${new Date().toLocaleString("th-TH")}`]);
     rows.push([]);
     rows.push([
-      "กลุ่มพื้นที่", "โรงพยาบาล", "อาจารย์ผู้ประเมิน", "ลำดับ", "รหัสนักศึกษา", "ชื่อ-สกุล", "ชื่อเล่น", "กลุ่ม Discussion",
+      "กลุ่มพื้นที่", "โรงพยาบาล", "อาจารย์ที่ปรึกษาประจำกลุ่ม", "ลำดับ", "รหัสนักศึกษา", "ชื่อ-สกุล", "ชื่อเล่น", "กลุ่ม Discussion",
       "เวลาที่มาเรียน", "สาย(ครั้ง)", "ลากิจ(วัน)", "ขาดไม่แจ้ง(วัน)", "ลาป่วย(วัน)",
       ...ALL_ITEMS.map((it) => it.short),
       "เฉลี่ยพฤติกรรม (ข้อ 1-5)", "เฉลี่ยเจตคติ (ข้อ 6)", "เฉลี่ยรวม (/4.00)",
       "ผลการประเมินภาพรวม (O/S/M/U)", "ความเห็นเพิ่มเติมระยะยาว", "สถานะบันทึก", "วันที่ประเมิน"
     ]);
 
-    for (const slug of advisorSlugs) {
-      const adv = getAdvisor(slug);
-      const site = getAdvisorSite(slug);
-      if (!adv || !site) continue;
+    for (const slug of groupSlugs) {
+      const grp = getAdvisorGroup(slug);
+      const site = getGroupSite(slug);
+      if (!grp || !site) continue;
       for (const st of site.students) {
-        const e = getEntry(slug, st.id);
+        const e = getEntry(grp.slug, st.id);
         const inf = computeEntryStats(e);
         const att = (e && e.attendance) || defaultAttendance();
         rows.push([
           `${site.id}. ${site.shortName}`,
           `${site.hospital} ${site.province}`,
-          (e && e.signerName) || adv.name,
+          (e && e.signerName) || grp.name,
           st.orderInSite,
           st.id,
           st.fullName,
@@ -3340,14 +3554,14 @@
     showToast("✅ ดาวน์โหลดไฟล์ Excel (.csv) เรียบร้อยแล้ว!");
   }
 
-  function copyGroupTsv(advisorSlug) {
-    const adv = getAdvisor(advisorSlug);
-    const site = getAdvisorSite(advisorSlug);
-    if (!adv || !site) return;
+  function copyGroupTsv(groupSlug) {
+    const grp = getAdvisorGroup(groupSlug);
+    const site = getGroupSite(groupSlug);
+    if (!grp || !site) return;
     const lines = [];
     lines.push(["ลำดับ", "รหัส", "ชื่อ-สกุล", "ชื่อเล่น", "เวลาเรียน", "เฉลี่ยพฤติกรรม(1-5)", "เฉลี่ยเจตคติ(6)", "เฉลี่ยรวม(/4)", "ภาพรวม(O/S/M/U)", "ความเห็นเพิ่มเติมระยะยาว"].join("\t"));
     for (const st of site.students) {
-      const e = getEntry(advisorSlug, st.id);
+      const e = getEntry(grp.slug, st.id);
       const inf = computeEntryStats(e);
       lines.push([
         st.orderInSite,
@@ -3365,10 +3579,11 @@
     copyText(lines.join("\n"), "✅ คัดลอกตาราง TSV แล้ว! กดวาง (Ctrl+V / Cmd+V) ใน Google Sheets ได้เลย");
   }
 
-  function exportJsonBackup(advisorSlug) {
-    const entries = advisorSlug ? { [advisorSlug]: state.entries[advisorSlug] || {} } : state.entries;
+  function exportJsonBackup(groupSlug) {
+    const canon = groupSlug ? normalizeGroupSlug(groupSlug) : "";
+    const entries = canon ? { [canon]: state.entries[canon] || {} } : state.entries;
     const payload = {
-      v: 1,
+      v: 2,
       app: "RACM303_2569_Form1A",
       sessionType: state.sessionType,
       exportedAt: new Date().toISOString(),
@@ -3378,7 +3593,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `RACM303_2569_Form1A_Backup_${advisorSlug || "ALL"}_${state.sessionType}_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
+    a.download = `RACM303_2569_Form1A_Backup_${canon || "ALL"}_${state.sessionType}_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("✅ ดาวน์โหลดไฟล์สำรอง JSON เรียบร้อยแล้ว!");
@@ -3406,29 +3621,30 @@
       }
 
       let mergedCount = 0;
-      const advSet = new Set();
+      const grpSet = new Set();
       for (const parsed of payloads) {
         const src = (parsed && parsed.entries) || parsed;
         if (!src || typeof src !== "object") continue;
-        for (const slug of Object.keys(src)) {
-          if (!ADVISOR_MAP.has(slug)) continue;
-          const map = src[slug] || {};
+        for (const rawSlug of Object.keys(src)) {
+          const canon = normalizeGroupSlug(rawSlug);
+          if (!canon) continue;
+          const map = src[rawSlug] || {};
           for (const stuId of Object.keys(map)) {
             const e = map[stuId];
             if (STUDENT_MAP.has(stuId) && e && typeof e === "object") {
               if (!e.updatedAt) e.updatedAt = Date.now();
-              if (applyIncomingEntry(slug, stuId, e, false)) {
-                const fresh = getEntry(slug, stuId) || e;
-                publishEntryToMqttOnly(slug, stuId, fresh);
-                publishEntryToHttps(slug, stuId, fresh);
+              if (applyIncomingEntry(canon, stuId, e, false)) {
+                const fresh = getEntry(canon, stuId) || e;
+                publishEntryToMqttOnly(canon, stuId, fresh);
+                publishEntryToHttps(canon, stuId, fresh);
                 mergedCount++;
-                advSet.add(slug);
+                grpSet.add(canon);
               }
             }
           }
         }
       }
-      for (const slug of advSet) publishAdvisorBundleToDweet(slug);
+      for (const slug of grpSet) publishGroupBundleToDweet(slug);
 
       if (!mergedCount) {
         showToast("ไม่พบข้อมูลใหม่ที่ต้องนำเข้า (ข้อมูลในเครื่องอาจใหม่กว่าอยู่แล้วหรือรูปแบบไม่ตรง)");
@@ -3438,7 +3654,7 @@
       if (ta) ta.value = "";
       closeImportModal();
       renderAll();
-      showToast(`✅ นำเข้าและรวมข้อมูลสำเร็จ ${mergedCount} คน (${advSet.size} อาจารย์) + ซิงค์ออนไลน์แล้ว!`);
+      showToast(`✅ นำเข้าและรวมข้อมูลสำเร็จ ${mergedCount} คน (${grpSet.size} กลุ่ม) + ซิงค์ออนไลน์แล้ว!`);
     } catch (_) {
       showToast("⚠️ รหัสสำรองหรือไฟล์ JSON ไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่ครับ");
     }
@@ -3452,17 +3668,15 @@
     ensureValidActiveStudent();
     initBroadcastChannel();
 
-    // View tabs
     document.querySelectorAll(".f1a-view-tab[data-view]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (state.view === "evaluate") syncVisibleStudentForm();
         state.view = btn.dataset.view;
-        if (state.view === "overview") pollDweetRelay(ADVISORS.map((a) => a.slug));
+        if (state.view === "overview") pollDweetRelay(ADVISOR_GROUPS.map((g) => g.slug));
         renderAll();
       });
     });
 
-    // Header Export PDF button
     const hdrPdfBtn = document.getElementById("f1aHeaderPdfBtn");
     if (hdrPdfBtn) {
       hdrPdfBtn.addEventListener("click", () => {
@@ -3470,7 +3684,6 @@
       });
     }
 
-    // Live vs Test toggle
     const sessBtn = document.getElementById("f1aSessionChip");
     if (sessBtn) {
       sessBtn.addEventListener("click", () => {
@@ -3490,25 +3703,18 @@
       });
     }
 
-    // PDF Modal events
+    // Save as PDF Modal events
     const pdfCloseBtn = document.getElementById("f1aPdfCloseBtn");
     const pdfCloseX = document.getElementById("f1aPdfCloseX");
     if (pdfCloseBtn) pdfCloseBtn.addEventListener("click", closePdfModal);
     if (pdfCloseX) pdfCloseX.addEventListener("click", closePdfModal);
     const pdfExecBtn = document.getElementById("f1aPdfExecuteBtn");
     if (pdfExecBtn) {
-      pdfExecBtn.addEventListener("click", () => {
-        const checkedRadio = document.querySelector('input[name="f1aPdfScope"]:checked');
-        const scope = checkedRadio ? checkedRadio.value : "single";
-        executePrintDocument({
-          scope,
-          showPhoto: Boolean(document.getElementById("f1aPdfOptPhoto") && document.getElementById("f1aPdfOptPhoto").checked),
-          includeSummaryCover: Boolean(document.getElementById("f1aPdfOptSummaryCover") && document.getElementById("f1aPdfOptSummaryCover").checked),
-          includeRubric: Boolean(document.getElementById("f1aPdfOptRubric") && document.getElementById("f1aPdfOptRubric").checked),
-          signerName: (document.getElementById("f1aPdfSignerInput") && document.getElementById("f1aPdfSignerInput").value.trim()) || "",
-          evalDate: (document.getElementById("f1aPdfDateInput") && document.getElementById("f1aPdfDateInput").value.trim()) || ""
-        });
-      });
+      pdfExecBtn.addEventListener("click", () => saveAsPdfDocument(readPdfModalOptions()));
+    }
+    const pdfPrintBtn = document.getElementById("f1aPdfPrintFallbackBtn");
+    if (pdfPrintBtn) {
+      pdfPrintBtn.addEventListener("click", () => executePrintDocument(readPdfModalOptions()));
     }
 
     // Code Modal events
@@ -3569,7 +3775,6 @@
     if (photoClose) photoClose.addEventListener("click", () => { if (photoModal) photoModal.hidden = true; });
     if (photoModal) photoModal.addEventListener("click", (ev) => { if (ev.target === photoModal) photoModal.hidden = true; });
 
-    // Cross-tab localStorage sync
     window.addEventListener("storage", (ev) => {
       if (ev.key === storageKey() && state.view !== "evaluate") {
         loadLocalStore();
@@ -3577,7 +3782,6 @@
       }
     });
 
-    // Wake / reconnect sync
     window.addEventListener("online", () => {
       connectHttpsRelay();
       setTimeout(() => rebroadcastLocalEntries(true, true), 500);
@@ -3589,8 +3793,9 @@
       }
     });
 
-    // Expose safe print helper for automated verification / power users
     window.RACM303_FORM1A = {
+      saveAsPdfDocument,
+      buildPdfInstance,
       executePrintDocument,
       getState: () => state
     };
