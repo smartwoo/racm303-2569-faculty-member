@@ -890,7 +890,16 @@
                 const [modeId, judgeSlug, gStr] = rest;
                 const groupId = parseInt(gStr, 10);
                 if ((modeId === "hs" || modeId === "epi") && groupId >= 1 && groupId <= 9) {
-                  applyIncomingEntry(modeId, judgeSlug, groupId, data, false);
+                  const applied = applyIncomingEntry(modeId, judgeSlug, groupId, data, false);
+                  // Bi-directional bridge: Dashboard mirrors MQTT-only scores onto dweet.cc (Port 443)
+                  // so present-result.html on Faculty Wi-Fi is always 100% identical to Dashboard!
+                  if (applied && (IS_DASHBOARD_PAGE || state.view === "dashboard")) {
+                    const dk = `${modeId}|${judgeSlug}`;
+                    clearTimeout(dweetPublishTimers[dk]);
+                    dweetPublishTimers[dk] = setTimeout(() => {
+                      publishJudgeBundleToDweet(modeId, judgeSlug);
+                    }, 700);
+                  }
                 }
               }
             }
@@ -963,10 +972,17 @@
       if (!msg || msg.clientId === clientId) return;
       if (msg.type === "score" && (msg.mode === "hs" || msg.mode === "epi") && msg.judge && msg.groupId >= 1 && msg.groupId <= 9 && msg.entry) {
         const applied = applyIncomingEntry(msg.mode, msg.judge, parseInt(msg.groupId, 10), msg.entry, false);
-        // Bridge Port-443 HTTPS entries onto MQTT from Dashboard so every screen stays 100% synced!
+        // Bridge Port-443 HTTPS entries onto MQTT + dweet.cc from Dashboard so every screen stays 100% synced!
         if (applied && (IS_DASHBOARD_PAGE || state.view === "dashboard")) {
           const fresh = getEntry(msg.mode, msg.judge, parseInt(msg.groupId, 10));
-          if (fresh) publishEntryToMqttOnly(msg.mode, msg.judge, parseInt(msg.groupId, 10), fresh);
+          if (fresh) {
+            publishEntryToMqttOnly(msg.mode, msg.judge, parseInt(msg.groupId, 10), fresh);
+            const dk = `${msg.mode}|${msg.judge}`;
+            clearTimeout(dweetPublishTimers[dk]);
+            dweetPublishTimers[dk] = setTimeout(() => {
+              publishJudgeBundleToDweet(msg.mode, msg.judge);
+            }, 700);
+          }
         }
       } else if (msg.type === "presence" && msg.judge && msg.payload) {
         applyIncomingPresence(msg.judge, msg.payload);
@@ -976,7 +992,7 @@
 
   function pollHttpsRelay(sinceStr) {
     const topic = ntfyTopic();
-    const url = `${NTFY_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceStr || "12h")}`;
+    const url = `${NTFY_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceStr || "12h")}&_=${Date.now()}`;
     return fetch(url, { cache: "no-store" })
       .then((res) => {
         if (!res.ok) return "";
@@ -1006,10 +1022,11 @@
       ? FACULTY.map((f) => f.slug)
       : (state.judgeSlug ? [state.judgeSlug] : []);
     if (!slugs.length) return Promise.resolve(0);
+    const bust = Date.now();
 
     return Promise.all(
       slugs.map((slug) =>
-        fetch(`${DWEET_BASE}/get/latest/dweet/for/${dweetThing(m, slug)}`, { cache: "no-store" })
+        fetch(`${DWEET_BASE}/get/latest/dweet/for/${dweetThing(m, slug)}?_=${bust}`, { cache: "no-store" })
           .then((res) => {
             if (!res.ok) return null;
             state.connectedBrokers.add("dweet443");
@@ -1075,8 +1092,8 @@
         httpsEventSource = es;
       } catch (_) {}
     }
-    // 3. Periodic fallback catch-up poll on Dashboard/Result (and every 45s on score tabs)
-    const intervalMs = (IS_DASHBOARD_PAGE || IS_RESULT_PAGE) ? 18000 : 45000;
+    // 3. Fast 10s live catch-up poll on Dashboard & Result Stage (45s on score tabs)
+    const intervalMs = (IS_DASHBOARD_PAGE || IS_RESULT_PAGE) ? 10000 : 45000;
     httpsPollTimer = setInterval(() => {
       pollHttpsRelay("5m");
       pollDweetRelay(state.mode);
@@ -1337,19 +1354,32 @@
     if (!isLocal) {
       state.lastSyncTime = new Date();
       updateSyncIndicator();
-      if (state.view === "dashboard") {
-        renderDashboardView();
-      } else if (state.view === "reveal" && !state.revealDemo && modeId === state.mode) {
-        renderRevealView();
-      } else if (state.view === "score" && modeId === state.mode && judgeSlug === state.judgeSlug) {
+      scheduleIncomingRender(modeId, judgeSlug, groupId);
+    }
+    return true;
+  }
+
+  let incomingRenderTimer = null;
+  function scheduleIncomingRender(modeId, judgeSlug, groupId) {
+    if (state.view === "score") {
+      if (modeId === state.mode && judgeSlug === state.judgeSlug) {
         const ae = document.activeElement;
         const isTyping = ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT");
         if (!isTyping && groupId !== state.activeGroup) renderGroupStrip();
         else if (!isTyping) renderScoreView();
         else renderGroupStrip();
       }
+      return;
     }
-    return true;
+    clearTimeout(incomingRenderTimer);
+    incomingRenderTimer = setTimeout(() => {
+      incomingRenderTimer = null;
+      if (state.view === "dashboard") {
+        renderDashboardView();
+      } else if (state.view === "reveal" && !state.revealDemo) {
+        renderRevealView(false);
+      }
+    }, 120);
   }
 
   const publishTimers = {};
@@ -2825,10 +2855,12 @@
           }
         }
         Promise.all([pollHttpsRelay("12h"), pollDweetRelay(state.mode)]).then(([, dweetCount]) => {
+          // Also mirror all local Dashboard entries onto dweet.cc + MQTT so present-result.html matches 100%
+          rebroadcastLocalEntriesToMqtt(true, true);
           pullBtn.disabled = false;
           pullBtn.textContent = "🔄 ดึงคะแนนล่าสุด";
           renderDashboardView();
-          showToast(dweetCount > 0 ? `✅ ดึงข้อมูลใหม่เพิ่ม ${dweetCount} รายการเรียบร้อย!` : "🔄 อัปเดตจากทุกช่องทาง (MQTT + HTTPS 443 x2) แล้ว");
+          showToast(dweetCount > 0 ? `✅ ดึงข้อมูลใหม่เพิ่ม ${dweetCount} รายการ และซิงค์ขึ้นเวทีประกาศผลแล้ว!` : "🔄 อัปเดตจากทุกช่องทางและซิงค์ขึ้นเวทีประกาศผลแล้ว");
         });
       });
     }
@@ -3109,11 +3141,14 @@
     const finalistsNeutral = [...top3].sort((a, b) => getDisplayOrder(a.group, modeId) - getDisplayOrder(b.group, modeId));
     const top2Neutral = sorted.slice(0, 2).sort((a, b) => getDisplayOrder(a.group, modeId) - getDisplayOrder(b.group, modeId));
 
+    const activeJudgesCount = FACULTY.filter((f) => agg.judgeStats[f.slug] && agg.judgeStats[f.slug].submitted > 0).length;
+
     return {
       ready,
       useDemo,
       liveGradedCount: liveGraded.length,
       totalSubmissions: agg.totalSubmissions,
+      activeJudgesCount,
       partWinners,
       sorted,
       rankMap,
@@ -4225,6 +4260,12 @@
     container.innerHTML = `
       <div class="ps-reveal-controls ps-no-print">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${!state.revealDemo ? `
+            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;font-size:12.5px;font-weight:700">
+              🟢 ซิงค์จริง: ${data.liveGradedCount}/9 กลุ่ม · ${data.totalSubmissions} ใบ (${data.activeJudgesCount} กรรมการ)
+            </span>
+            <button type="button" class="ps-btn is-sm" id="psResultPullSyncBtn" style="background:#ecfdf5;border-color:#10b981;color:#065f46;font-weight:700" title="ดึงคะแนนล่าสุดจาก Dashboard และทุกช่องทาง (HTTPS 443 + MQTT) ทันที">🔄 ซิงค์คะแนนสดตอนนี้</button>
+          ` : ""}
           <button type="button" class="ps-btn is-sm ${state.revealDemo ? "is-primary" : ""}" id="psToggleDemoBtn">
             ${state.revealDemo ? "🧪 กำลังใช้ข้อมูลจำลอง (กดเพื่อกลับคะแนนจริง)" : "🧪 ทดลองโหมด Prototype (ข้อมูลจำลอง 9 กลุ่ม)"}
           </button>
@@ -4299,6 +4340,29 @@
     syncStageBgm(curSlide.kind);
 
     // Bind controls
+    const resPullBtn = document.getElementById("psResultPullSyncBtn");
+    if (resPullBtn) {
+      resPullBtn.addEventListener("click", () => {
+        resPullBtn.disabled = true;
+        resPullBtn.textContent = "⏳ กำลังซิงค์...";
+        const prefix = topicPrefix();
+        for (const c of state.mqttClients) {
+          if (c && c.connected) {
+            try { c.publish(`${prefix}/sync_req`, JSON.stringify({ clientId, ts: Date.now() }), { qos: 0, retain: false }); } catch (_) {}
+          }
+        }
+        Promise.all([pollHttpsRelay("12h"), pollDweetRelay(state.mode)]).then(([, dweetCount]) => {
+          const fresh = getRevealDataset(state.mode);
+          renderRevealView(false);
+          showToast(
+            dweetCount > 0
+              ? `✅ อัปเดตคะแนนใหม่ ${dweetCount} รายการ! รวม ${fresh.liveGradedCount}/9 กลุ่ม (${fresh.totalSubmissions} ใบจาก ${fresh.activeJudgesCount} กรรมการ)`
+              : `🟢 ซิงค์ตรงล่าสุดแล้ว: ${fresh.liveGradedCount}/9 กลุ่ม (${fresh.totalSubmissions} ใบจาก ${fresh.activeJudgesCount} กรรมการ)`
+          );
+        });
+      });
+    }
+
     const enableDemoCta = document.getElementById("psEnableDemoCta");
     if (enableDemoCta) {
       enableDemoCta.addEventListener("click", () => {
