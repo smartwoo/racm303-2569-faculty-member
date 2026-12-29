@@ -880,6 +880,7 @@
               return;
             }
             if (topic.startsWith(`${prefix}/score/`)) {
+              if (data.clientId && data.clientId === clientId) return;
               const rest = topic.slice(`${prefix}/score/`.length).split("/");
               if (rest.length >= 3) {
                 const [modeId, judgeSlug, gStr] = rest;
@@ -1005,31 +1006,39 @@
     const curTs = cur ? (Number(cur.updatedAt) || 0) : 0;
 
     if (!isLocal && incTs <= curTs) return;
+    // Never overwrite the active group's in-progress local edits while this instructor is actively scoring on this tab
+    if (
+      !isLocal &&
+      state.view === "score" &&
+      modeId === state.mode &&
+      judgeSlug === state.judgeSlug &&
+      groupId === state.activeGroup &&
+      cur &&
+      curTs > 0 &&
+      (Date.now() - curTs < 15000)
+    ) {
+      return;
+    }
 
-    const cleanEntry = {
-      scores: incoming.scores && typeof incoming.scores === "object" ? { ...incoming.scores } : {},
-      meta: {
-        topic: (incoming.meta && incoming.meta.topic) || "",
-        core: Array.isArray(incoming.meta && incoming.meta.core) ? [...incoming.meta.core] : [],
-        cross: Array.isArray(incoming.meta && incoming.meta.cross) ? [...incoming.meta.cross] : [],
-        outline: Array.isArray(incoming.meta && incoming.meta.outline) ? [...incoming.meta.outline] : [],
-        actualTime: (incoming.meta && incoming.meta.actualTime) || "",
-        aiDeclaration: (incoming.meta && incoming.meta.aiDeclaration) || ""
-      },
-      feedback: {
-        good: (incoming.feedback && incoming.feedback.good) || "",
-        gap: (incoming.feedback && incoming.feedback.gap) || "",
-        next: (incoming.feedback && incoming.feedback.next) || ""
-      },
-      submitted: Boolean(incoming.submitted),
-      submittedAt: incoming.submittedAt || null,
-      wasSubmitted: Boolean(incoming.wasSubmitted),
-      updatedAt: incTs || Date.now()
+    const target = ensureEntry(modeId, judgeSlug, groupId);
+    target.scores = incoming.scores && typeof incoming.scores === "object" ? { ...incoming.scores } : {};
+    target.meta = {
+      topic: (incoming.meta && incoming.meta.topic) || "",
+      core: Array.isArray(incoming.meta && incoming.meta.core) ? [...incoming.meta.core] : [],
+      cross: Array.isArray(incoming.meta && incoming.meta.cross) ? [...incoming.meta.cross] : [],
+      outline: Array.isArray(incoming.meta && incoming.meta.outline) ? [...incoming.meta.outline] : [],
+      actualTime: (incoming.meta && incoming.meta.actualTime) || "",
+      aiDeclaration: (incoming.meta && incoming.meta.aiDeclaration) || ""
     };
-
-    if (!state.entries[modeId]) state.entries[modeId] = {};
-    if (!state.entries[modeId][judgeSlug]) state.entries[modeId][judgeSlug] = {};
-    state.entries[modeId][judgeSlug][String(groupId)] = cleanEntry;
+    target.feedback = {
+      good: (incoming.feedback && incoming.feedback.good) || "",
+      gap: (incoming.feedback && incoming.feedback.gap) || "",
+      next: (incoming.feedback && incoming.feedback.next) || ""
+    };
+    target.submitted = Boolean(incoming.submitted);
+    target.submittedAt = incoming.submittedAt || null;
+    target.wasSubmitted = Boolean(incoming.wasSubmitted);
+    target.updatedAt = incTs || Date.now();
     saveLocalStore();
 
     if (!isLocal) {
@@ -1040,10 +1049,10 @@
       } else if (state.view === "reveal" && !state.revealDemo && modeId === state.mode) {
         renderRevealView();
       } else if (state.view === "score" && modeId === state.mode && judgeSlug === state.judgeSlug) {
-        // Only re-render if user is not currently typing in a textarea/input
         const ae = document.activeElement;
         const isTyping = ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT");
-        if (!isTyping) renderScoreView();
+        if (!isTyping && groupId !== state.activeGroup) renderGroupStrip();
+        else if (!isTyping) renderScoreView();
         else renderGroupStrip();
       }
     }
@@ -1294,8 +1303,45 @@
     });
   }
 
+  function parseScoreValue(rawStr, maxVal) {
+    if (rawStr === null || rawStr === undefined) return null;
+    const normalized = String(rawStr)
+      .trim()
+      .replace(/[๐-๙]/g, (d) => String("๐๑๒๓๔๕๖๗๘๙".indexOf(d)))
+      .replace(/,/g, ".");
+    if (!normalized) return null;
+    let num = parseFloat(normalized);
+    if (Number.isNaN(num)) return null;
+    if (num < 0) num = 0;
+    if (typeof maxVal === "number" && num > maxVal) num = maxVal;
+    return num;
+  }
+
+  function syncVisibleFormIntoEntry(modeId, entry) {
+    if (!entry) return;
+    const mObj = getModeObj(modeId);
+    if (!entry.scores || typeof entry.scores !== "object") entry.scores = {};
+    if (!entry.feedback || typeof entry.feedback !== "object") entry.feedback = { good: "", gap: "", next: "" };
+    document.querySelectorAll("[data-score-input]").forEach((inp) => {
+      const code = inp.dataset.scoreInput;
+      const crit = mObj.criteria.find((c) => c.code === code);
+      const parsed = parseScoreValue(inp.value, crit ? crit.max : 100);
+      if (parsed !== null) {
+        entry.scores[code] = parsed;
+      }
+    });
+    [["psFbGood", "good"], ["psFbGap", "gap"], ["psFbNext", "next"]].forEach(([id, key]) => {
+      const ta = document.getElementById(id);
+      if (ta && typeof ta.value === "string") {
+        entry.feedback[key] = ta.value;
+      }
+    });
+  }
+
   function submitCurrentGroup(fac, g) {
     const entry = ensureEntry(state.mode, fac.slug, g.id);
+    // Guarantee everything visible in the form inputs & textareas is captured into entry before validating!
+    syncVisibleFormIntoEntry(state.mode, entry);
     const st = computeEntryStats(state.mode, entry);
     if (!st.isComplete) {
       const firstCode = st.missingCodes[0];
@@ -1704,7 +1750,7 @@
       return;
     }
 
-    const entry = ensureEntry(state.mode, fac.slug, g.id);
+    const getCurEntry = () => ensureEntry(state.mode, fac.slug, g.id);
     const mObj = getModeObj();
 
     // Submit & Edit buttons
@@ -1724,9 +1770,11 @@
     // Score chips (integers & .5)
     document.querySelectorAll("[data-pick-score]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const entry = getCurEntry();
         if (entry.submitted) return;
         const code = btn.dataset.pickScore;
         const val = parseFloat(btn.dataset.val);
+        if (Number.isNaN(val)) return;
         entry.scores[code] = val;
         commitLocalEdit(state.mode, fac.slug, g.id);
         refreshScoreDomWithoutScroll(fac, g, entry);
@@ -1736,6 +1784,7 @@
     // ±0.5 stepper buttons
     document.querySelectorAll("[data-step-score]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const entry = getCurEntry();
         if (entry.submitted) return;
         const code = btn.dataset.stepScore;
         const delta = parseFloat(btn.dataset.delta);
@@ -1751,9 +1800,10 @@
       });
     });
 
-    // Direct numeric inputs
+    // Direct numeric inputs (listen to both input & change for iOS/Safari/desktop reliability)
     document.querySelectorAll("[data-score-input]").forEach((inp) => {
-      inp.addEventListener("input", () => {
+      const handleNumericInput = () => {
+        const entry = getCurEntry();
         if (entry.submitted) return;
         const code = inp.dataset.scoreInput;
         const crit = mObj.criteria.find((c) => c.code === code);
@@ -1761,24 +1811,25 @@
         if (raw === "") {
           delete entry.scores[code];
         } else {
-          let num = parseFloat(raw);
-          if (Number.isNaN(num)) return;
-          if (num < 0) num = 0;
-          if (crit && num > crit.max) {
-            num = crit.max;
+          const num = parseScoreValue(raw, crit ? crit.max : 100);
+          if (num === null) return;
+          if (crit && parseFloat(raw) > crit.max) {
             inp.value = String(num);
           }
           entry.scores[code] = num;
         }
         commitLocalEdit(state.mode, fac.slug, g.id);
         refreshScoreDomWithoutScroll(fac, g, entry, code);
-      });
+      };
+      inp.addEventListener("input", handleNumericInput);
+      inp.addEventListener("change", handleNumericInput);
     });
 
     // Metadata inputs
     const topicEl = document.getElementById("psMetaTopic");
     if (topicEl) {
       topicEl.addEventListener("input", () => {
+        const entry = getCurEntry();
         if (entry.submitted) return;
         entry.meta.topic = topicEl.value;
         commitLocalEdit(state.mode, fac.slug, g.id);
@@ -1787,6 +1838,7 @@
     const timeEl = document.getElementById("psMetaTime");
     if (timeEl) {
       timeEl.addEventListener("input", () => {
+        const entry = getCurEntry();
         if (entry.submitted) return;
         entry.meta.actualTime = timeEl.value;
         commitLocalEdit(state.mode, fac.slug, g.id);
@@ -1796,6 +1848,7 @@
     // AI Declaration chips
     document.querySelectorAll("[data-ai-opt]").forEach((chip) => {
       chip.addEventListener("click", () => {
+        const entry = getCurEntry();
         if (entry.submitted) return;
         const val = chip.dataset.aiOpt;
         entry.meta.aiDeclaration = entry.meta.aiDeclaration === val ? "" : val;
@@ -1807,6 +1860,7 @@
     // Checklists (Core/Cross or Outline 8)
     document.querySelectorAll("[data-chk-group]").forEach((chip) => {
       chip.addEventListener("click", () => {
+        const entry = getCurEntry();
         if (entry.submitted) return;
         const grp = chip.dataset.chkGroup;
         const val = chip.dataset.chkVal;
@@ -1823,11 +1877,14 @@
     [["psFbGood", "good"], ["psFbGap", "gap"], ["psFbNext", "next"]].forEach(([id, key]) => {
       const ta = document.getElementById(id);
       if (ta) {
-        ta.addEventListener("input", () => {
+        const handleFb = () => {
+          const entry = getCurEntry();
           if (entry.submitted) return;
           entry.feedback[key] = ta.value;
           commitLocalEdit(state.mode, fac.slug, g.id);
-        });
+        };
+        ta.addEventListener("input", handleFb);
+        ta.addEventListener("change", handleFb);
       }
     });
 
@@ -1835,6 +1892,7 @@
     const clearBtn = document.getElementById("psClearGroupBtn");
     if (clearBtn) {
       clearBtn.addEventListener("click", () => {
+        const entry = getCurEntry();
         if (!confirm(`ต้องการล้างคะแนนและบันทึกของกลุ่มที่ ${g.id} (${g.short}) ในชื่อ ${fac.short} ใช่หรือไม่?`)) return;
         entry.scores = {};
         entry.meta = { topic: "", core: [], cross: [], outline: [], actualTime: "", aiDeclaration: "" };
@@ -1868,6 +1926,7 @@
     }
     if (stampTimerBtn) {
       stampTimerBtn.addEventListener("click", () => {
+        const entry = getCurEntry();
         const txt = formatTimer(state.timerElapsedSec);
         entry.meta.actualTime = txt;
         if (timeEl) timeEl.value = txt;
@@ -4464,9 +4523,9 @@
       }
     });
 
-    // Cross-tab localStorage sync fallback between present-score.html and present-result.html
+    // Cross-tab localStorage sync fallback for dashboard and result tabs (NEVER overwrite active score-entry tab!)
     window.addEventListener("storage", (ev) => {
-      if (ev.key === storageKey()) {
+      if (ev.key === storageKey() && state.view !== "score") {
         loadLocalStore();
         state.lastSyncTime = new Date();
         updateSyncIndicator();
