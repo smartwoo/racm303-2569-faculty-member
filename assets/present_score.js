@@ -33,48 +33,48 @@
 
   const GROUPS = [
     {
-      id: 1, hsOrder: 9, short: "กุฉินารายณ์", area: "รพร.กุฉินารายณ์ จ.กาฬสินธุ์",
-      advisors: "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์", hsTime: "14.40–15.15", epiTime: "08.30–08.55", students: 20,
+      id: 1, hsOrder: 9, epiOrder: 7, short: "กุฉินารายณ์", area: "รพร.กุฉินารายณ์ จ.กาฬสินธุ์",
+      advisors: "อ. นพ.ณัฐวุฒิ เอี่ยงธนรัตน์", hsTime: "14.40–15.15", epiTime: "11.15–11.40", students: 20,
       hsTopic: "Chained by Design: Home Containment as the Emergence Psychiatric Capacity of Kuchinarai's Primary Care"
     },
     {
-      id: 2, hsOrder: 1, short: "ด่านซ้าย", area: "รพร.ด่านซ้าย จ.เลย",
-      advisors: "ผศ. พญ.ฉัฐญาณ์ / อ. พญ.วริษา", hsTime: "08.30–09.05", epiTime: "08.55–09.20", students: 19,
+      id: 2, hsOrder: 1, epiOrder: 9, short: "ด่านซ้าย", area: "รพร.ด่านซ้าย จ.เลย",
+      advisors: "ผศ. พญ.ฉัฐญาณ์ / อ. พญ.วริษา", hsTime: "08.30–09.05", epiTime: "12.05–12.30", students: 19,
       hsTopic: "Analyzing interconnected components of health risks associated with pesticide and insecticide use within Ban Thung Thoeng Moo 11"
     },
     {
-      id: 3, hsOrder: 6, short: "ตะกั่วป่า", area: "รพ.ตะกั่วป่า จ.พังงา",
-      advisors: "อ. นพ.ฉัตรชัย อิ่มอารมย์", hsTime: "11.25–12.00", epiTime: "09.20–09.45", students: 18,
+      id: 3, hsOrder: 6, epiOrder: 6, short: "ตะกั่วป่า", area: "รพ.ตะกั่วป่า จ.พังงา",
+      advisors: "อ. นพ.ฉัตรชัย อิ่มอารมย์", hsTime: "11.25–12.00", epiTime: "10.50–11.15", students: 18,
       hsTopic: "Connecting DCS Care Across the Andaman"
     },
     {
-      id: 4, hsOrder: 2, short: "ท่าวังผา", area: "รพ.ท่าวังผา จ.น่าน",
-      advisors: "อ. นพ.จักรกฤษณ์ เอื้อสุนทรวัฒนา", hsTime: "09.05–09.40", epiTime: "09.45–10.10", students: 18,
+      id: 4, hsOrder: 2, epiOrder: 5, short: "ท่าวังผา", area: "รพ.ท่าวังผา จ.น่าน",
+      advisors: "อ. นพ.จักรกฤษณ์ เอื้อสุนทรวัฒนา", hsTime: "09.05–09.40", epiTime: "10.10–10.35", students: 18,
       hsTopic: "การป้องกัน รักษา และดูแลโรค Stroke ของชุมชนบ้านฝายมูล ม.1 ต.ป่าคา อ.ท่าวังผา จ.น่าน"
     },
     {
-      id: 5, hsOrder: 7, short: "เพชรบูรณ์ 1", area: "รพ.เพชรบูรณ์ (กลุ่ม 1) จ.เพชรบูรณ์",
-      advisors: "ผศ. นพ.สัมฤทธิ์ / นพ.พีรสิชฌ์", hsTime: "13.30–14.05", epiTime: "10.10–10.35", students: 18,
+      id: 5, hsOrder: 7, epiOrder: 1, short: "เพชรบูรณ์ 1", area: "รพ.เพชรบูรณ์ (กลุ่ม 1) จ.เพชรบูรณ์",
+      advisors: "ผศ. นพ.สัมฤทธิ์ / นพ.พีรสิชฌ์", hsTime: "13.30–14.05", epiTime: "08.30–08.55", students: 18,
       hsTopic: "ฟืนคื้นชีพผู้ป่วยจิตรเวช"
     },
     {
-      id: 6, hsOrder: 8, short: "เพชรบูรณ์ 2", area: "รพ.เพชรบูรณ์ (กลุ่ม 2) จ.เพชรบูรณ์",
-      advisors: "อ. นพ.ปวินท์ ศรีวิเชียร", hsTime: "14.05–14.40", epiTime: "10.50–11.15", students: 18,
+      id: 6, hsOrder: 8, epiOrder: 2, short: "เพชรบูรณ์ 2", area: "รพ.เพชรบูรณ์ (กลุ่ม 2) จ.เพชรบูรณ์",
+      advisors: "อ. นพ.ปวินท์ ศรีวิเชียร", hsTime: "14.05–14.40", epiTime: "08.55–09.20", students: 18,
       hsTopic: "THE DM.238 หวานเจี๊ยบ"
     },
     {
-      id: 7, hsOrder: 3, short: "อุบลรัตน์", area: "รพ.อุบลรัตน์ จ.ขอนแก่น",
-      advisors: "อ. นพ.ภูษิต ประคองสาย", hsTime: "09.40–10.15", epiTime: "11.15–11.40", students: 18,
+      id: 7, hsOrder: 3, epiOrder: 8, short: "อุบลรัตน์", area: "รพ.อุบลรัตน์ จ.ขอนแก่น",
+      advisors: "อ. นพ.ภูษิต ประคองสาย", hsTime: "09.40–10.15", epiTime: "11.40–12.05", students: 18,
       hsTopic: "บทบาท ภาระงาน และการสนับสนุนจากระบบสุขภาพต่ออาสาสมัครสาธารณสุขประจำหมู่บ้าน"
     },
     {
-      id: 8, hsOrder: 5, short: "ท่าสองยาง", area: "รพ.ท่าสองยาง จ.ตาก",
-      advisors: "ผศ. นพ.วิชช์ / นพ.ภรัณยู", hsTime: "10.50–11.25", epiTime: "11.40–12.05", students: 20,
+      id: 8, hsOrder: 5, epiOrder: 3, short: "ท่าสองยาง", area: "รพ.ท่าสองยาง จ.ตาก",
+      advisors: "ผศ. นพ.วิชช์ / นพ.ภรัณยู", hsTime: "10.50–11.25", epiTime: "09.20–09.45", students: 20,
       hsTopic: "One Hospital Many world"
     },
     {
-      id: 9, hsOrder: 4, short: "อุ้มผาง", area: "รพ.อุ้มผาง จ.ตาก",
-      advisors: "รศ. พญ.เริงฤดี ปธานวนิช", hsTime: "10.15–10.50", epiTime: "12.05–12.30", students: 20,
+      id: 9, hsOrder: 4, epiOrder: 4, short: "อุ้มผาง", area: "รพ.อุ้มผาง จ.ตาก",
+      advisors: "รศ. พญ.เริงฤดี ปธานวนิช", hsTime: "10.15–10.50", epiTime: "09.45–10.10", students: 20,
       hsTopic: "From Context to Actions: Understanding Border Community Hospitals actions toward Border Health Issues"
     }
   ];
@@ -266,7 +266,7 @@
         "7. สรุปผล",
         "8. การนำไปใช้ประโยชน์"
       ],
-      signals: "ครบ 7 นาที (หมดเวลานำเสนอ): กดกริ่ง 1 ครั้ง · นาทีที่ 23 (เตรียมสลับกลุ่ม 2 นาที): ยกป้ายเตือน · หมดเวลา 25 นาที: ยกป้าย+กดกริ่ง 2 ครั้ง · พักเบรก 10.35–10.50 น. (หลังกลุ่ม 5)",
+      signals: "ครบ 7 นาที (หมดเวลานำเสนอ): กดกริ่ง 1 ครั้ง · นาทีที่ 23 (เตรียมสลับกลุ่ม 2 นาที): ยกป้ายเตือน · หมดเวลา 25 นาที: ยกป้าย+กดกริ่ง 2 ครั้ง · พักเบรก 10.35–10.50 น. (หลังลำดับที่ 5 ท่าวังผา)",
       aiNote: "การใช้หรือไม่ใช้ AI ไม่ได้นำมาคิดคะแนนแยกต่างหาก แต่ทุกกลุ่มต้องระบุอย่างโปร่งใสพร้อมยืนยันว่าไม่ป้อนข้อมูลระบุตัวตนผู้เข้าร่วมวิจัยเข้าสู่ระบบ AI สาธารณะ และกรรมการสามารถซักถามตรวจสอบกระบวนการคิดในวง Q&A 18 นาทีได้",
       criteria: [
         {
@@ -393,22 +393,22 @@
 
   function getOrderedGroups(modeId) {
     const m = modeId || (typeof state !== "undefined" ? state.mode : resolvedInitialMode);
-    return [...GROUPS].sort((a, b) => (m === "hs" ? a.hsOrder - b.hsOrder : a.id - b.id));
+    return [...GROUPS].sort((a, b) => (m === "hs" ? a.hsOrder - b.hsOrder : a.epiOrder - b.epiOrder));
   }
 
   function getDisplayOrder(g, modeId) {
     const m = modeId || state.mode;
-    return m === "hs" ? g.hsOrder : g.id;
+    return m === "hs" ? g.hsOrder : g.epiOrder;
   }
 
   function getGroupSlotLabel(g, modeId) {
     const m = modeId || state.mode;
-    return m === "hs" ? `ลำดับ ${g.hsOrder}` : `กลุ่ม ${g.id}`;
+    return `ลำดับ ${m === "hs" ? g.hsOrder : g.epiOrder}`;
   }
 
   function getGroupSlotLong(g, modeId) {
     const m = modeId || state.mode;
-    return m === "hs" ? `ลำดับที่ ${g.hsOrder}` : `กลุ่มที่ ${g.id}`;
+    return `ลำดับที่ ${m === "hs" ? g.hsOrder : g.epiOrder}`;
   }
 
   function getDefaultTopic(g, modeId) {
@@ -4745,7 +4745,7 @@
           <table class="ps-table">
             <thead>
               <tr>
-                <th>${state.mode === "hs" ? "ลำดับ" : "กลุ่ม"}</th>
+                <th>ลำดับ</th>
                 <th class="is-left">พื้นที่ภาคสนาม</th>
                 ${state.mode === "hs" ? `<th class="is-left">หัวข้อนำเสนอ (ระบบสุขภาพ · 29 ธ.ค. 69)</th>` : ""}
                 <th class="is-left">อาจารย์ที่ปรึกษาประจำกลุ่ม</th>
@@ -4757,7 +4757,7 @@
                 const ord = getDisplayOrder(g, state.mode);
                 const rowHtml = `
                   <tr>
-                    <td><strong>${state.mode === "hs" ? `ลำดับที่ ${ord}` : `กลุ่มที่ ${ord}`}</strong></td>
+                    <td><strong>ลำดับที่ ${ord}</strong></td>
                     <td class="is-left"><strong>${esc(g.short)}</strong><br><small style="color:var(--ink-soft)">${esc(g.area)} (${g.students} คน)</small></td>
                     ${state.mode === "hs" ? `<td class="is-left" style="max-width:360px">${esc(g.hsTopic || "—")}</td>` : ""}
                     <td class="is-left">${esc(g.advisors)}</td>
@@ -4767,7 +4767,7 @@
                 if (state.mode === "hs" && g.hsOrder === 6) {
                   return rowHtml + `<tr class="ps-lunch-row"><td colspan="5">🍽️ พักรับประทานอาหารกลางวัน · 12.00–13.30 น.</td></tr>`;
                 }
-                if (state.mode === "epi" && g.id === 5) {
+                if (state.mode === "epi" && g.epiOrder === 5) {
                   return rowHtml + `<tr class="ps-lunch-row"><td colspan="4">☕ พักเบรก · 10.35–10.50 น.</td></tr>`;
                 }
                 return rowHtml;
