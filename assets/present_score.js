@@ -3379,8 +3379,8 @@
   };
   function getStageBgmTrackKey(slideKind) {
     if (["intro", "cat_score", "cat_reveal"].includes(slideKind)) return "intro";
-    if (["bottom7to9_show", "bottom7to9_fb", "mid4to6_show", "mid4to6_fb", "epi_ranks9to4_scores"].includes(slideKind)) return "mid";
-    if (["rank3_score", "rank3_reveal", "dual21_scores", "epi_top3_scores", "epi_rank3_reveal"].includes(slideKind)) return "crown";
+    if (["bottom7to9_show", "bottom7to9_fb", "mid4to6_show", "mid4to6_fb", "epi_ranks9to4_scores", "epi_top3_scores", "epi_rank3_reveal"].includes(slideKind)) return "mid";
+    if (["rank3_score", "rank3_reveal", "dual21_scores"].includes(slideKind)) return "crown";
     if (["dual21_reveal", "epi_dual21_reveal", "finale"].includes(slideKind)) return "winner";
     return "";
   }
